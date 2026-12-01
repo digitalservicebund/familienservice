@@ -492,12 +492,12 @@ export interface ApiFamilienleistungFamilienleistung
     draftAndPublish: true;
   };
   attributes: {
-    beschreibung: Schema.Attribute.Blocks;
+    beschreibung: Schema.Attribute.RichText;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
     FAQ: Schema.Attribute.Component<'faq.faq-eintrag', true>;
-    kurzbeschreibung: Schema.Attribute.Text;
+    kurzbeschreibung: Schema.Attribute.RichText;
     lebenslagen: Schema.Attribute.Relation<
       'manyToMany',
       'api::lebenslage.lebenslage'

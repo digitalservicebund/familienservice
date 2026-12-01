@@ -34,10 +34,10 @@
       "mappedBy": "familienleistung"
     },
     "kurzbeschreibung": {
-      "type": "text"
+      "type": "richtext"
     },
     "beschreibung": {
-      "type": "blocks"
+      "type": "richtext"
     },
     "FAQ": {
       "type": "component",
