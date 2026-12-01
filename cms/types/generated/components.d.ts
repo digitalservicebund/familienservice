@@ -7,7 +7,7 @@ export interface FaqFaqEintrag extends Struct.ComponentSchema {
     icon: 'bulletList';
   };
   attributes: {
-    antwort: Schema.Attribute.Blocks & Schema.Attribute.Required;
+    antwort: Schema.Attribute.RichText & Schema.Attribute.Required;
     frage: Schema.Attribute.String & Schema.Attribute.Required;
   };
 }
