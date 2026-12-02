@@ -8,8 +8,8 @@ A prototype of the Familienservice platform and further microfrontends that toge
 
 This repository is a [pnpm workspace](https://pnpm.io/workspaces).
 
-- `web/`: The main application, an [Astro](https://astro.build) app. It is built as a static site and served via nginx from the Docker image `familienservice-web`, which the pipeline deploys to staging. It is styled with the [KERN UX](https://www.kern-ux.de) design system (`@kern-ux/native`, see the [component docs](https://www.kern-ux.de/komponenten)).
-- `cms/`: A [Strapi](https://strapi.io) CMS (spike) with a PostgreSQL. It has no content types yet and is not yet connected to the web app. The pipeline deploys its Docker image `familienservice-cms` to staging together with the web app.
+- `web/`: The main application, an [Astro](https://astro.build) app. It renders its pages on the server on every request ([Node adapter](https://docs.astro.build/en/guides/integrations-guide/node/)), with Content from the CMS at `STRAPI_URL`, read with the read-only API token `STRAPI_API_TOKEN`.
+- `cms/`: A [Strapi](https://strapi.io) CMS (spike) with a PostgreSQL. The web app reads the published Familienleistungen from it (see [cms/README.md](cms/README.md)). The pipeline deploys its Docker image `familienservice-cms` to staging together with the web app.
 - `resources/familienportal/`: Content crawled from [familienportal.de](https://familienportal.de) as Markdown, used as the data basis for the prototype. See its [README](resources/familienportal/README.md) for details.
 
 Going forward, we plan to add further microfrontends as separate packages. Each of them can then either be embedded into the web app as an [island](https://docs.astro.build/en/concepts/islands/) or run standalone. _This will follow in a separate PR._
@@ -22,6 +22,7 @@ Going forward, we plan to add further microfrontends as separate packages. Each 
 - [pnpm](https://pnpm.io/installation) 12
 - [lefthook](https://lefthook.dev/install/) for the pre-commit hooks (lint + format)
 - [Docker](https://docs.docker.com/get-docker/) for the local CMS database and for building the production images
+- [1Password CLI](https://developer.1password.com/docs/cli/get-started/) (`op`): the CMS and the web app start via `op run`, which resolves the secrets in their `.env` files
 
 ### Setup
 
@@ -31,8 +32,12 @@ cd familienservice
 nvm install       # Node version from .nvmrc
 pnpm install
 lefthook install
+cp -n cms/.env.example cms/.env   # then fill it, see cms/README.md
+cp -n web/.env.example web/.env
 pnpm start        # http://localhost:4321
 ```
+
+The web app reads the CMS with a read-only API token. After the first start, create one in your local CMS and store it in 1Password, see [Read access for the web app](cms/README.md#read-access-for-the-web-app).
 
 Run `pnpm test`, `pnpm lint`, `pnpm format` and `pnpm typecheck` to check your changes.
 
@@ -43,14 +48,14 @@ All commands are run from the repository root:
 | Command                                  | Action                                                                                       |
 | :--------------------------------------- | :------------------------------------------------------------------------------------------- |
 | `pnpm start`                             | Starts the CMS database, the CMS and the web dev server (see [cms/README.md](cms/README.md)) |
-| `pnpm start:web`                         | Starts the web dev server at `localhost:4321`                                                |
+| `pnpm start:web`                         | Starts the web dev server at `localhost:4321` (via `op run`)                                 |
 | `pnpm start:cms`                         | Starts the Strapi CMS at `localhost:1337/admin` (via `op run`)                               |
 | `pnpm start:cms:db` / `pnpm stop:cms:db` | Starts / stops the CMS database (PostgreSQL via Docker Compose)                              |
 | `pnpm build`                             | Builds the web app and the CMS                                                               |
 | `pnpm build:web`                         | Builds the web app to `./web/dist/`                                                          |
 | `pnpm build:cms`                         | Builds the CMS to `./cms/dist/`                                                              |
 | `pnpm build:web:image`                   | Builds the Docker image of the web app                                                       |
-| `pnpm start:web:image`                   | Runs the Docker image of the web app at `localhost:3000`                                     |
+| `pnpm start:web:image`                   | Runs the Docker image of the web app at `localhost:3000`, with the local CMS (via `op run`)  |
 | `pnpm build:cms:image`                   | Builds the Docker image of the CMS (see [cms/README.md](cms/README.md))                      |
 | `pnpm test` / `pnpm test:watch`          | Runs the tests once / in watch mode with Vitest                                              |
 | `pnpm test:coverage`                     | Runs the tests and writes coverage to `./coverage/`                                          |
