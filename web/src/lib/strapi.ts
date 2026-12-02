@@ -4,9 +4,8 @@ import { join } from "node:path";
 /**
  * Reads Familienleistungen from the Strapi REST API (cms/). Only published entries are returned.
  *
- * Every request sends the read-only API token STRAPI_API_TOKEN: the public role in Strapi has no
- * permissions, so nothing is readable without it (see cms/README.md). STRAPI_URL and the token are
- * read at runtime; STRAPI_URL defaults to the local CMS dev server.
+ * Every request sends the read-only API token STRAPI_API_TOKEN: the Strapi REST API is only usable
+ * with an API token (see cms/README.md).
  */
 
 export type FaqEintrag = { frage: string; antwort: string };
