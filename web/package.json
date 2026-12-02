@@ -3,14 +3,20 @@
   "version": "0.0.1",
   "type": "module",
   "scripts": {
-    "dev": "astro dev",
+    "dev": "op run --env-file=.env -- astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "start": "op run --env-file=.env -- node ./dist/server/entry.mjs",
     "astro": "astro"
   },
   "dependencies": {
+    "@astrojs/node": "^11.1.14",
     "@kern-ux/native": "^2.9.0",
-    "astro": "^7.4.13"
+    "astro": "^7.4.13",
+    "markdown-it": "^14.3.3"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "^14.2.0"
   },
   "engines": {
     "node": "^26"
