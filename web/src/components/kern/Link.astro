@@ -1,0 +1,13 @@
+---
+// KERN link (https://www.kern-ux.de/komponenten/link). Links outside running text get an icon
+// (e.g. in a link list); links inside running text get none.
+interface Props {
+  href: string;
+  size?: "default" | "small";
+  icon?: "arrow-forward" | "arrow-back";
+}
+
+const { href, size = "default", icon } = Astro.props;
+---
+
+<a class:list={["kern-link", size === "small" && "kern-link--small"]} href={href}>{icon && <span class={`kern-icon kern-icon--${icon}`} aria-hidden="true" />}<slot /></a>

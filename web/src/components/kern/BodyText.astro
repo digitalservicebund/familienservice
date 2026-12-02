@@ -1,0 +1,11 @@
+---
+// KERN body text (https://www.kern-ux.de/komponenten/text/body): one paragraph. Markdown from
+// the CMS gets the same class per paragraph from renderMarkdown.
+interface Props {
+  size?: "small" | "default" | "large";
+}
+
+const { size = "default" } = Astro.props;
+---
+
+<p class:list={["kern-body", size !== "default" && `kern-body--${size}`]}><slot /></p>

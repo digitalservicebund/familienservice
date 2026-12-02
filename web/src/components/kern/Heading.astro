@@ -1,0 +1,14 @@
+---
+// KERN heading (https://www.kern-ux.de/komponenten/text/heading). The semantic level sets the
+// visual size (see heading.ts).
+import { type HeadingLevel, headingClasses } from "./heading";
+
+interface Props {
+  level: HeadingLevel;
+}
+
+const { level } = Astro.props;
+const Tag = `h${level}` as const;
+---
+
+<Tag class={headingClasses[level]}><slot /></Tag>
