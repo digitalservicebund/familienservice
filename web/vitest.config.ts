@@ -9,6 +9,8 @@ export default getViteConfig(
   {
     test: {
       include: ["tests/**/*.test.ts"],
+      // Every Strapi request needs the API token (src/lib/strapi.ts); the tests mock fetch.
+      env: { STRAPI_API_TOKEN: "test-token" },
     },
   },
   { root: fileURLToPath(new URL(".", import.meta.url)) },
