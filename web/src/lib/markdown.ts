@@ -1,0 +1,55 @@
+import MarkdownIt from "markdown-it";
+
+import { type HeadingLevel, headingClasses } from "../components/kern/heading";
+
+/**
+ * Renders Markdown from the CMS as HTML with KERN classes (body text, lists, tables, links,
+ * headings), so it needs no styled wrapper. Raw HTML in the Markdown is escaped.
+ */
+
+type Token = ReturnType<MarkdownIt["parse"]>[number];
+
+const kernClasses: Record<string, string> = {
+  paragraph_open: "kern-body",
+  bullet_list_open: "kern-list kern-list--bullet",
+  ordered_list_open: "kern-list kern-list--number",
+  table_open: "kern-table",
+  thead_open: "kern-table__head",
+  tbody_open: "kern-table__body",
+  tr_open: "kern-table__row",
+  th_open: "kern-table__header",
+  td_open: "kern-table__cell",
+  link_open: "kern-link",
+};
+
+function addKernClasses(tokens: Token[], topHeadingLevel: HeadingLevel) {
+  for (const [index, token] of tokens.entries()) {
+    if (token.type === "heading_open") {
+      // Below the page heading: "#" becomes topHeadingLevel; KERN has sizes up to <h4>
+      const level = Math.min(Number(token.tag.slice(1)) + topHeadingLevel - 1, 4) as HeadingLevel;
+      token.tag = tokens[index + 2].tag = `h${level}`; // heading_open, inline, heading_close
+      token.attrJoin("class", headingClasses[level]);
+    } else if (token.type in kernClasses) {
+      // Markdown tables only have <th> in the header row
+      if (token.type === "th_open") token.attrSet("scope", "col");
+      token.attrJoin("class", kernClasses[token.type]);
+    }
+    if (token.children) addKernClasses(token.children, topHeadingLevel);
+  }
+}
+
+const markdownIt = new MarkdownIt({ html: false });
+markdownIt.core.ruler.push("kern", (state) =>
+  addKernClasses(state.tokens, state.env.topHeadingLevel),
+);
+
+/**
+ * @param topHeadingLevel level of a Markdown "#" heading, i.e. the first level below the
+ *   surrounding page heading (default <h2>, below the <h1> of the page)
+ */
+export function renderMarkdown(
+  markdown: string | null | undefined,
+  topHeadingLevel: Exclude<HeadingLevel, 1> = 2,
+): string {
+  return markdown ? markdownIt.render(markdown, { topHeadingLevel }) : "";
+}
