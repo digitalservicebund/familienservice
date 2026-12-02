@@ -24,7 +24,7 @@
     "start:cms": "pnpm --filter @familienservice/cms dev",
     "start:cms:db": "pnpm --filter @familienservice/cms db:up",
     "start:web": "pnpm --filter @familienservice/web dev",
-    "start:web:image": "docker run --init --rm -p 3000:3000 familienservice-web",
+    "start:web:image": "op run --env-file=web/.env -- docker run --init --rm -p 3000:3000 -e STRAPI_URL=http://host.docker.internal:1337 -e STRAPI_API_TOKEN familienservice-web",
     "stop:cms:db": "pnpm --filter @familienservice/cms db:down",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",

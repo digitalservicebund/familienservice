@@ -30,6 +30,17 @@ On the first start, Strapi asks you to create the first admin user.
 
 To start everything at once, use `pnpm start`. It starts the database, then runs Strapi (`start:cms`) and the frontend dev server (`start:web`) in parallel.
 
+### Access: only with an API token or as an admin
+
+There is no access without authentication:
+
+- **REST API (`/api/…`):** only with an API token (`Authorization: Bearer <token>`). This project deliberately does not use the Users & Permissions plugin. Without it, there is no **Public** role whose permissions someone could open up in the admin, and no sign-up or login for end users.
+- **Admin panel (`/admin`):** only for logged-in admin users.
+
+Exception: files uploaded to the media library are served under `/uploads/…` to anyone who knows the URL.
+
+The web app (`../web`) reads with a read-only API token. Create it once per environment (locally again after a database reset)
+
 ## How this setup works
 
 ### Created with the official init script
@@ -43,6 +54,7 @@ Changes compared to the generated project:
 
 - Package name `@familienservice/cms`; part of the root pnpm workspace. The generated `pnpm-workspace.yaml` was removed, its `allowBuilds` moved to the root one.
 - Removed `@strapi/plugin-cloud` and the `deploy` script (we do not use Strapi Cloud). Telemetry is disabled in `package.json` (`strapi.telemetryDisabled`).
+- Removed `@strapi/plugin-users-permissions` and its secret `JWT_SECRET`: the REST API is only for API tokens (see above).
 - Secrets via 1Password (see below), PostgreSQL via `docker-compose.yaml`.
 - Formatted with oxfmt like the rest of the repository.
 

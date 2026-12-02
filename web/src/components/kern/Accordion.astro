@@ -1,0 +1,21 @@
+---
+// KERN accordion (https://www.kern-ux.de/komponenten/accordion): native <details>, so it opens
+// and closes without JavaScript. The content goes into the default slot. Wrap several accordions
+// in an AccordionGroup.
+interface Props {
+  title: string;
+  /** Initially open */
+  open?: boolean;
+}
+
+const { title, open = false } = Astro.props;
+---
+
+<details class="kern-accordion" open={open}>
+  <summary class="kern-accordion__header">
+    <span class="kern-title">{title}</span>
+  </summary>
+  <section class="kern-accordion__body">
+    <slot />
+  </section>
+</details>
