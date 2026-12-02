@@ -20,7 +20,6 @@ beforeEach(() => {
   vi.stubEnv("API_TOKEN_SALT", "api-token-salt");
   vi.stubEnv("TRANSFER_TOKEN_SALT", "transfer-token-salt");
   vi.stubEnv("ENCRYPTION_KEY", "encryption-key");
-  vi.stubEnv("JWT_SECRET", "jwt-secret");
 });
 
 afterEach(() => {
@@ -35,7 +34,6 @@ describe("register", () => {
       "admin.apiToken.salt": "api-token-salt",
       "admin.transfer.token.salt": "transfer-token-salt",
       "admin.secrets.encryptionKey": "encryption-key",
-      "plugin::users-permissions.jwtSecret": "jwt-secret",
     });
   });
 
@@ -44,9 +42,9 @@ describe("register", () => {
   });
 
   it("fails if a secret is missing", () => {
-    vi.stubEnv("JWT_SECRET", undefined);
+    vi.stubEnv("ENCRYPTION_KEY", undefined);
 
-    expect(() => registerWithFakeStrapi()).toThrow("JWT_SECRET is not set");
+    expect(() => registerWithFakeStrapi()).toThrow("ENCRYPTION_KEY is not set");
   });
 
   it("fails if an env var still holds a 1Password reference", () => {

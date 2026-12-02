@@ -24,14 +24,6 @@ const deniedTypes = [
 ];
 
 const config = (): Core.Config.Plugin => ({
-  "users-permissions": {
-    config: {
-      jwtManagement: "refresh",
-      sessions: {
-        httpOnly: true,
-      },
-    },
-  },
   upload: {
     config: {
       security: {

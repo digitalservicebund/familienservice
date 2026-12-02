@@ -42,7 +42,6 @@ function setStrapiSecrets(strapi: Core.Strapi) {
   strapi.config.set("admin.apiToken.salt", getSecret("API_TOKEN_SALT"));
   strapi.config.set("admin.transfer.token.salt", getSecret("TRANSFER_TOKEN_SALT"));
   strapi.config.set("admin.secrets.encryptionKey", getSecret("ENCRYPTION_KEY"));
-  strapi.config.set("plugin::users-permissions.jwtSecret", getSecret("JWT_SECRET"));
 }
 
 export default {
