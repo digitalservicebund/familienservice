@@ -8978,8 +8978,8 @@ snapshots:
   '@codemirror/commands@6.11.2':
     dependencies:
       '@codemirror/language': 6.13.1
-      '@codemirror/state': 6.7.1
-      '@codemirror/view': 6.43.0
+      '@codemirror/state': 6.7.6
+      '@codemirror/view': 6.44.0
       '@lezer/common': 1.5.7
 
   '@codemirror/lang-json@6.0.1':
@@ -8989,9 +8989,9 @@ snapshots:
 
   '@codemirror/language@6.13.1':
     dependencies:
-      '@codemirror/state': 6.7.1
+      '@codemirror/state': 6.7.6
       '@codemirror/streamparser': 6.0.0
-      '@codemirror/view': 6.43.0
+      '@codemirror/view': 6.44.0
       '@lezer/common': 1.5.7
       '@lezer/highlight': 1.2.5
       '@lezer/lr': 1.4.13
