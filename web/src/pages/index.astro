@@ -1,5 +1,6 @@
 ---
 import BodyText from "../components/kern/BodyText.astro";
+import Button from "../components/kern/Button.astro";
 import Heading from "../components/kern/Heading.astro";
 import Link from "../components/kern/Link.astro";
 import Layout from "../layouts/Layout.astro";
@@ -16,6 +17,12 @@ try {
 
 <Layout title="Familienleistungen – Familienservice">
   <Heading level={1}>Familienleistungen</Heading>
+  <section class="einstieg">
+    <Heading level={2}>Was ist für Sie wichtig, wenn Sie Eltern werden?</Heading>
+    <BodyText>Beantworten Sie ein paar Fragen und erhalten Sie Ihre persönliche Übersicht.</BodyText>
+    <Button href="/konfigurator">Zum Konfigurator</Button>
+  </section>
+
   {
     familienleistungen === undefined ? (
       <BodyText>Die Familienleistungen können gerade nicht geladen werden.</BodyText>
@@ -32,3 +39,9 @@ try {
     )
   }
 </Layout>
+
+<style>
+  .einstieg {
+    margin-block: var(--kern-metric-space-large, 24px) var(--kern-metric-space-x-large, 32px);
+  }
+</style>

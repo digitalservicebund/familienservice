@@ -1,0 +1,66 @@
+---
+// Result page: the given answers and the checklist. The checklist is dummy content for now and
+// does not depend on the answers yet.
+import Badge from "../../components/kern/Badge.astro";
+import BodyText from "../../components/kern/BodyText.astro";
+import Heading from "../../components/kern/Heading.astro";
+import Link from "../../components/kern/Link.astro";
+import TaskList from "../../components/kern/TaskList.astro";
+import KonfiguratorLayout from "../../layouts/KonfiguratorLayout.astro";
+import { antwortenAus, checkliste, fragePfad, fragen, mitAntworten } from "../../lib/konfigurator";
+
+const antworten = antwortenAus(Astro.url.searchParams);
+const anzahlSchritte = checkliste.reduce((summe, abschnitt) => summe + abschnitt.schritte.length, 0);
+---
+
+<KonfiguratorLayout title="Wenn Sie Eltern werden" zurueck={{ href: "/", label: "Startseite" }}>
+  <Heading level={1}>Wenn Sie Eltern werden</Heading>
+  <BodyText>
+    Behalten Sie alle wichtigen Termine, Anträge und Behördengänge vor und nach der Geburt im Blick.
+  </BodyText>
+
+  <div class="angaben">
+    <span class="kern-label">Ihre Angaben:</span>
+    {
+      antworten.size > 0 ? (
+        [...antworten.values()].map((antwort) => <Badge>{antwort.kurz}</Badge>)
+      ) : (
+        <span class="kern-body">keine</span>
+      )
+    }
+    <span class="angaben__aktionen">
+      <Link href={mitAntworten(fragePfad(fragen[0]), antworten)} size="small">Ändern</Link>
+      <Link href={fragePfad(fragen[0])} size="small">Zurücksetzen</Link>
+    </span>
+  </div>
+
+  <p class="kern-label anzahl">{anzahlSchritte} Schritte</p>
+
+  <TaskList
+    groups={checkliste.map((abschnitt) => ({
+      title: abschnitt.titel,
+      tasks: abschnitt.schritte.map((schritt) => ({ title: schritt.titel, done: schritt.erledigt })),
+    }))}
+  />
+</KonfiguratorLayout>
+
+<style>
+  .angaben {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--kern-metric-space-small, 8px);
+    margin-block: var(--kern-metric-space-large, 24px);
+    padding: var(--kern-metric-space-small, 8px) var(--kern-metric-space-default, 16px);
+    border-radius: var(--kern-metric-border-radius-default, 4px);
+    background: var(--kern-color-layout-layer-surface-contextual, #f3f4f7);
+  }
+  .angaben__aktionen {
+    display: flex;
+    gap: var(--kern-metric-space-default, 16px);
+    margin-left: auto;
+  }
+  .anzahl {
+    margin-bottom: var(--kern-metric-space-default, 16px);
+  }
+</style>
