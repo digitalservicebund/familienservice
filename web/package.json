@@ -10,7 +10,7 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/node": "^11.1.14",
+    "@astrojs/node": "^11.1.15",
     "@kern-ux/native": "^2.9.0",
     "astro": "^7.4.13",
     "markdown-it": "^14.3.3"
