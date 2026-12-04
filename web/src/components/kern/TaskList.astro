@@ -1,0 +1,37 @@
+---
+// KERN task list (https://www.kern-ux.de/komponenten/tasklist): one heading per group with its
+// tasks; done tasks get an "Erledigt" badge.
+import Badge from "./Badge.astro";
+
+interface Props {
+  groups: { title: string; tasks: { title: string; done?: boolean }[] }[];
+}
+
+const { groups } = Astro.props;
+---
+
+<div class="kern-task-list-group">
+  {
+    groups.map((group) => (
+      <section class="kern-task-list">
+        <div class="kern-task-list__header">
+          <h2 class="kern-heading">{group.title}</h2>
+        </div>
+        <ul class="kern-task-list__list">
+          {group.tasks.map((task) => (
+            <li class="kern-task-list__item">
+              <div class="kern-task-list__title">
+                <p class="kern-body">{task.title}</p>
+              </div>
+              {task.done && (
+                <div class="kern-task-list__status">
+                  <Badge variant="success" icon>Erledigt</Badge>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</div>

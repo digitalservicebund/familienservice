@@ -1,0 +1,40 @@
+---
+// Page frame of the Konfigurator prototype: a back link on top, the prototype note at the bottom.
+import Prototyphinweis from "../components/Prototyphinweis.astro";
+import Link from "../components/kern/Link.astro";
+import Layout from "./Layout.astro";
+
+interface Props {
+  title: string;
+  zurueck: { href: string; label: string };
+}
+
+const { title, zurueck } = Astro.props;
+---
+
+<Layout title={`${title} – Familienservice`}>
+  <div class="konfigurator">
+    <p class="konfigurator__zurueck">
+      <Link href={zurueck.href} size="small" icon="chevron-left">{zurueck.label}</Link>
+    </p>
+    <slot />
+    <Prototyphinweis />
+  </div>
+</Layout>
+
+<style>
+  .konfigurator {
+    max-width: 48rem;
+    padding-block: var(--kern-metric-space-large, 24px);
+  }
+  .konfigurator__zurueck {
+    margin-bottom: var(--kern-metric-space-default, 16px);
+  }
+  .konfigurator :global(.kern-progress) {
+    margin-bottom: var(--kern-metric-space-large, 24px);
+  }
+  .konfigurator :global(.kern-btn-wrapper),
+  .konfigurator :global(form .kern-btn) {
+    margin-top: var(--kern-metric-space-large, 24px);
+  }
+</style>

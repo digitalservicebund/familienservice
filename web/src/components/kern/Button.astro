@@ -1,0 +1,20 @@
+---
+// KERN button (https://www.kern-ux.de/komponenten/button). With `href` it renders a link that
+// looks like a button (for navigation, e.g. "Zum Konfigurator"), otherwise a <button>.
+interface Props {
+  variant?: "primary" | "secondary" | "tertiary";
+  href?: string;
+  type?: "submit" | "button";
+}
+
+const { variant = "primary", href, type = "submit" } = Astro.props;
+const classes = ["kern-btn", `kern-btn--${variant}`];
+---
+
+{
+  href ? (
+    <a class:list={classes} href={href}><span class="kern-label"><slot /></span></a>
+  ) : (
+    <button class:list={classes} type={type}><span class="kern-label"><slot /></span></button>
+  )
+}
