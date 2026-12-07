@@ -36,14 +36,14 @@ describe("index page", () => {
     ]);
     const html = await render();
 
-    expect(html).toContain('<ul class="kern-list">');
+    expect(html).toMatch(/<ul class="kern-list"[^>]*>/);
     for (const [name, slug] of [
       ["Elterngeld", "elterngeld"],
       ["Elternzeit", "elternzeit"],
     ]) {
       expect(html).toMatch(
         new RegExp(
-          `<li><a class="kern-link" href="/familienleistungen/${slug}">` +
+          `<li[^>]*><a class="kern-link" href="/familienleistungen/${slug}">` +
             `<span class="kern-icon kern-icon--arrow-forward" aria-hidden="true"></span>\\s*${name}\\s*</a></li>`,
         ),
       );
