@@ -19,17 +19,6 @@ export const familienleistungen = [
 ] as const satisfies readonly FamilienleistungKurz[];
 
 export type FamilienleistungSlug = (typeof familienleistungen)[number]["slug"];
-const kindAlter = defineFakt({
-  schluessel: "kind_alter",
-  frage: "Wie alt ist Ihr Kind?",
-  antwortoptionen: [
-    { wert: "ungeboren", beschriftung: "Noch nicht geboren" },
-    { wert: "unter-4-monate", beschriftung: "Jünger als 4 Monate" },
-    { wert: "4-bis-31-monate", beschriftung: "4 bis 31 Monate" },
-    { wert: "32-monate-bis-7-jahre", beschriftung: "32 Monate bis 7 Jahre" },
-    { wert: "ab-8-jahre", beschriftung: "8 Jahre oder älter" },
-  ],
-});
 
 const rolle = defineFakt({
   schluessel: "rolle",
@@ -73,7 +62,7 @@ const wohnsitzDe = defineFakt({
 
 const kindImHaushalt = defineFakt({
   schluessel: "kind_im_haushalt",
-  frage: "Lebt das Kind bei Ihnen und betreuen Sie es selbst?",
+  frage: "Wird das Kind bei Ihnen leben und werden Sie es selbst betreuen?",
   antwortoptionen: [
     { wert: "ja", beschriftung: "Ja" },
     { wert: "nein", beschriftung: "Nein" },
@@ -100,7 +89,6 @@ const einkommen = defineFakt({
 });
 
 export const fakten: Fakt[] = [
-  kindAlter,
   rolle,
   erwerbsart,
   krankengeldGesetzlich,
@@ -114,34 +102,27 @@ export const bedingungen: Bedingung[] = [
   defineBedingung({
     familienleistung: "elterngeld",
     voraussetzung: 1,
-    fakt: kindAlter,
-    passendeWerte: ["ungeboren", "unter-4-monate", "4-bis-31-monate"],
-    fundstelle: "§ 4 Abs. 1 BEEG",
-  }),
-  defineBedingung({
-    familienleistung: "elterngeld",
-    voraussetzung: 2,
     fakt: wohnsitzDe,
     passendeWerte: ["ja"],
     fundstelle: "§ 1 Abs. 1 Nr. 1 BEEG",
   }),
   defineBedingung({
     familienleistung: "elterngeld",
-    voraussetzung: 3,
+    voraussetzung: 2,
     fakt: kindImHaushalt,
     passendeWerte: ["ja"],
     fundstelle: "§ 1 Abs. 1 Nr. 2, 3 BEEG",
   }),
   defineBedingung({
     familienleistung: "elterngeld",
-    voraussetzung: 4,
+    voraussetzung: 3,
     fakt: arbeitszeit,
     passendeWerte: ["gar-nicht", "bis-32-stunden"],
     fundstelle: "§ 1 Abs. 1 Nr. 4, Abs. 6 BEEG",
   }),
   defineBedingung({
     familienleistung: "elterngeld",
-    voraussetzung: 5,
+    voraussetzung: 4,
     fakt: einkommen,
     passendeWerte: ["bis-175000"],
     fundstelle: "§ 1 Abs. 8 BEEG",
@@ -156,20 +137,13 @@ export const bedingungen: Bedingung[] = [
   defineBedingung({
     familienleistung: "elternzeit",
     voraussetzung: 2,
-    fakt: kindAlter,
-    passendeWerte: ["ungeboren", "unter-4-monate", "4-bis-31-monate", "32-monate-bis-7-jahre"],
-    fundstelle: "§ 15 Abs. 2 BEEG",
-  }),
-  defineBedingung({
-    familienleistung: "elternzeit",
-    voraussetzung: 3,
     fakt: kindImHaushalt,
     passendeWerte: ["ja"],
     fundstelle: "§ 15 Abs. 1 BEEG",
   }),
   defineBedingung({
     familienleistung: "elternzeit",
-    voraussetzung: 4,
+    voraussetzung: 3,
     fakt: arbeitszeit,
     passendeWerte: ["gar-nicht", "bis-32-stunden"],
     fundstelle: "§ 15 Abs. 4 BEEG",
@@ -189,13 +163,6 @@ export const bedingungen: Bedingung[] = [
     fundstelle: "§ 1 Abs. 2 MuSchG",
   }),
   defineBedingung({
-    familienleistung: "mutterschutz",
-    voraussetzung: 3,
-    fakt: kindAlter,
-    passendeWerte: ["ungeboren", "unter-4-monate"],
-    fundstelle: "§ 17 Abs. 1 Nr. 3 MuSchG",
-  }),
-  defineBedingung({
     familienleistung: "mutterschaftsgeld",
     voraussetzung: 1,
     fakt: rolle,
@@ -205,20 +172,13 @@ export const bedingungen: Bedingung[] = [
   defineBedingung({
     familienleistung: "mutterschaftsgeld",
     voraussetzung: 2,
-    fakt: kindAlter,
-    passendeWerte: ["ungeboren", "unter-4-monate"],
-    fundstelle: "§ 3 Abs. 2 MuSchG",
-  }),
-  defineBedingung({
-    familienleistung: "mutterschaftsgeld",
-    voraussetzung: 3,
     fakt: erwerbsart,
     passendeWerte: ["angestellt", "ausbildung"],
     fundstelle: "§§ 19, 20 MuSchG",
   }),
   defineBedingung({
     familienleistung: "mutterschaftsgeld",
-    voraussetzung: 3,
+    voraussetzung: 2,
     fakt: krankengeldGesetzlich,
     passendeWerte: ["ja"],
     fundstelle: "§ 24i Abs. 1 SGB V",

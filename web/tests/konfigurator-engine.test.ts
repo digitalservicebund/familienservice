@@ -14,7 +14,6 @@ function status(antworten: Antworten) {
 }
 
 const schwangereAngestellte: Antworten = {
-  kind_alter: ["ungeboren"],
   rolle: ["schwanger-entbunden"],
   erwerbsart: ["angestellt"],
   krankengeld_gesetzlich: ["ja"],
@@ -28,8 +27,12 @@ const schwangereSelbststaendige: Antworten = {
   erwerbsart: ["selbststaendig"],
   arbeitszeit: ["bis-32-stunden"],
 };
+const schwangereBeamtin: Antworten = {
+  ...schwangereAngestellte,
+  erwerbsart: ["verbeamtet"],
+  krankengeld_gesetzlich: ["nein"],
+};
 const vaterVollzeit: Antworten = {
-  kind_alter: ["unter-4-monate"],
   rolle: ["anderer-elternteil"],
   erwerbsart: ["angestellt"],
   wohnsitz_de: ["ja"],
@@ -73,6 +76,16 @@ describe("evaluateFamilienleistung", () => {
     });
   });
 
+  // Known limitation of Stufe 1: should be "Beratung empfohlen" (Stufe 2)
+  it("Schwangere Beamtin: only Elterngeld", () => {
+    expect(status(schwangereBeamtin)).toEqual({
+      elterngeld: "erfuellt",
+      elternzeit: "nicht-erfuellt",
+      mutterschutz: "nicht-erfuellt",
+      mutterschaftsgeld: "nicht-erfuellt",
+    });
+  });
+
   it("counts one fitting answer of a Mehrfachauswahl", () => {
     const auchAngestellt = {
       ...schwangereSelbststaendige,
@@ -89,9 +102,7 @@ describe("evaluateFamilienleistung", () => {
       mutterschutz: "offen",
       mutterschaftsgeld: "offen",
     });
-    expect(evaluateFamilienleistung("elterngeld", { kind_alter: ["ungeboren"] }).status).toBe(
-      "offen",
-    );
+    expect(evaluateFamilienleistung("elterngeld", { wohnsitz_de: ["ja"] }).status).toBe("offen");
   });
 });
 
