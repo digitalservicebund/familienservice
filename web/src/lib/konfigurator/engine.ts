@@ -1,4 +1,4 @@
-import { type FamilienleistungSlug, aufgaben, bedingungen } from "./data";
+import { type FamilienleistungSlug, aufgaben, voraussetzungen } from "./data";
 import type { Aufgabe, Bedingung } from "./types";
 
 /** Fakt.schluessel -> chosen werte */
@@ -25,25 +25,19 @@ export function evaluateFamilienleistung(
   familienleistung: FamilienleistungSlug,
   antworten: Antworten,
 ): Ergebnis {
-  const bedingungenJeVoraussetzung = Map.groupBy(
-    bedingungen.filter((bedingung) => bedingung.familienleistung === familienleistung),
-    (bedingung) => bedingung.voraussetzung,
-  );
-
   let offen = false;
 
-  // alternativen = the Bedingungen of one Voraussetzung
-  for (const alternativen of bedingungenJeVoraussetzung.values()) {
+  for (const voraussetzung of voraussetzungen[familienleistung]) {
     // One Bedingung fits -> Voraussetzung met, check the next one
-    if (alternativen.some((bedingung) => isErfuellt(bedingung, antworten))) {
+    if (voraussetzung.some((bedingung) => isErfuellt(bedingung, antworten))) {
       continue;
     }
 
     // All answered, none fits -> Voraussetzung failed, the other Voraussetzungen don't matter
-    if (alternativen.every((bedingung) => Object.hasOwn(antworten, bedingung.fakt.schluessel))) {
+    if (voraussetzung.every((bedingung) => Object.hasOwn(antworten, bedingung.fakt.schluessel))) {
       return {
         status: "nicht-erfuellt",
-        fundstelle: alternativen.map((bedingung) => bedingung.fundstelle).join(", "),
+        fundstelle: voraussetzung.map((bedingung) => bedingung.fundstelle).join(", "),
       };
     }
 

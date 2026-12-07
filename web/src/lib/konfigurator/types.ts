@@ -11,15 +11,17 @@ export type Fakt<Wert extends string = string> = {
   antwortoptionen: Antwortoption<Wert>[];
 };
 
-export type Bedingung<Wert extends string = string> = {
-  familienleistung: FamilienleistungSlug;
-  /** Number of the Voraussetzung: all must be met; if Bedingungen share one, one of them is enough */
-  voraussetzung: number;
-  fakt: Fakt<Wert>;
-  /** NoInfer: Wert is taken from fakt only, so only its werte are allowed */
-  passendeWerte: NoInfer<Wert>[];
+export type Bedingung = {
+  fakt: Fakt;
+  passendeWerte: string[];
   fundstelle: string;
 };
+
+/**
+ * All Voraussetzungen of a Familienleistung must be met.
+ * Within one Voraussetzung, one of its Bedingungen is enough.
+ */
+export type Voraussetzung = Bedingung[];
 
 export type Aufgabe = {
   id: number;

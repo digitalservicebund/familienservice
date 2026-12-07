@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { aufgaben, bedingungen, fakten } from "../src/lib/konfigurator/data";
+import { aufgaben, fakten, voraussetzungen } from "../src/lib/konfigurator/data";
+
+const bedingungen = Object.values(voraussetzungen).flat(2);
 
 describe("Konfigurator-Daten", () => {
   it("has unique keys", () => {
@@ -22,7 +24,7 @@ describe("Konfigurator-Daten", () => {
 
   it("has passende Werte for every Bedingung", () => {
     for (const bedingung of bedingungen) {
-      const name = `${bedingung.familienleistung} ${bedingung.voraussetzung} ${bedingung.fakt.schluessel}`;
+      const name = `${bedingung.fakt.schluessel} (${bedingung.fundstelle})`;
       expect(bedingung.passendeWerte, name).not.toHaveLength(0);
     }
   });

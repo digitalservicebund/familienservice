@@ -1,14 +1,18 @@
 import type { FamilienleistungKurz } from "../strapi";
-import type { Aufgabe, Bedingung, Fakt } from "./types";
+import type { Aufgabe, Bedingung, Fakt, Voraussetzung } from "./types";
 
-// Keeps the werte as literal types ("ungeboren" | …) instead of string
+// Keeps the werte as literal types ("ja" | "nein") instead of string
 function defineFakt<Wert extends string>(fakt: Fakt<Wert>): Fakt<Wert> {
   return fakt;
 }
 
-// Allows only passendeWerte that are werte of the fakt
-function defineBedingung<Wert extends string>(bedingung: Bedingung<Wert>): Bedingung {
-  return bedingung;
+// NoInfer: Wert is taken from fakt only, so passendeWerte must be werte of the fakt
+function bedingung<Wert extends string>(
+  fakt: Fakt<Wert>,
+  passendeWerte: NoInfer<Wert>[],
+  fundstelle: string,
+): Bedingung {
+  return { fakt, passendeWerte, fundstelle };
 }
 
 export const familienleistungen = [
@@ -98,92 +102,30 @@ export const fakten: Fakt[] = [
   einkommen,
 ];
 
-export const bedingungen: Bedingung[] = [
-  defineBedingung({
-    familienleistung: "elterngeld",
-    voraussetzung: 1,
-    fakt: wohnsitzDe,
-    passendeWerte: ["ja"],
-    fundstelle: "§ 1 Abs. 1 Nr. 1 BEEG",
-  }),
-  defineBedingung({
-    familienleistung: "elterngeld",
-    voraussetzung: 2,
-    fakt: kindImHaushalt,
-    passendeWerte: ["ja"],
-    fundstelle: "§ 1 Abs. 1 Nr. 2, 3 BEEG",
-  }),
-  defineBedingung({
-    familienleistung: "elterngeld",
-    voraussetzung: 3,
-    fakt: arbeitszeit,
-    passendeWerte: ["gar-nicht", "bis-32-stunden"],
-    fundstelle: "§ 1 Abs. 1 Nr. 4, Abs. 6 BEEG",
-  }),
-  defineBedingung({
-    familienleistung: "elterngeld",
-    voraussetzung: 4,
-    fakt: einkommen,
-    passendeWerte: ["bis-175000"],
-    fundstelle: "§ 1 Abs. 8 BEEG",
-  }),
-  defineBedingung({
-    familienleistung: "elternzeit",
-    voraussetzung: 1,
-    fakt: erwerbsart,
-    passendeWerte: ["angestellt", "ausbildung"],
-    fundstelle: "§ 15 Abs. 1, § 20 Abs. 1 BEEG",
-  }),
-  defineBedingung({
-    familienleistung: "elternzeit",
-    voraussetzung: 2,
-    fakt: kindImHaushalt,
-    passendeWerte: ["ja"],
-    fundstelle: "§ 15 Abs. 1 BEEG",
-  }),
-  defineBedingung({
-    familienleistung: "elternzeit",
-    voraussetzung: 3,
-    fakt: arbeitszeit,
-    passendeWerte: ["gar-nicht", "bis-32-stunden"],
-    fundstelle: "§ 15 Abs. 4 BEEG",
-  }),
-  defineBedingung({
-    familienleistung: "mutterschutz",
-    voraussetzung: 1,
-    fakt: rolle,
-    passendeWerte: ["schwanger-entbunden"],
-    fundstelle: "§ 1 MuSchG",
-  }),
-  defineBedingung({
-    familienleistung: "mutterschutz",
-    voraussetzung: 2,
-    fakt: erwerbsart,
-    passendeWerte: ["angestellt", "ausbildung", "schule-studium"],
-    fundstelle: "§ 1 Abs. 2 MuSchG",
-  }),
-  defineBedingung({
-    familienleistung: "mutterschaftsgeld",
-    voraussetzung: 1,
-    fakt: rolle,
-    passendeWerte: ["schwanger-entbunden"],
-    fundstelle: "§§ 19, 20 MuSchG",
-  }),
-  defineBedingung({
-    familienleistung: "mutterschaftsgeld",
-    voraussetzung: 2,
-    fakt: erwerbsart,
-    passendeWerte: ["angestellt", "ausbildung"],
-    fundstelle: "§§ 19, 20 MuSchG",
-  }),
-  defineBedingung({
-    familienleistung: "mutterschaftsgeld",
-    voraussetzung: 2,
-    fakt: krankengeldGesetzlich,
-    passendeWerte: ["ja"],
-    fundstelle: "§ 24i Abs. 1 SGB V",
-  }),
-];
+export const voraussetzungen: Record<FamilienleistungSlug, Voraussetzung[]> = {
+  elterngeld: [
+    [bedingung(wohnsitzDe, ["ja"], "§ 1 Abs. 1 Nr. 1 BEEG")],
+    [bedingung(kindImHaushalt, ["ja"], "§ 1 Abs. 1 Nr. 2, 3 BEEG")],
+    [bedingung(arbeitszeit, ["gar-nicht", "bis-32-stunden"], "§ 1 Abs. 1 Nr. 4, Abs. 6 BEEG")],
+    [bedingung(einkommen, ["bis-175000"], "§ 1 Abs. 8 BEEG")],
+  ],
+  elternzeit: [
+    [bedingung(erwerbsart, ["angestellt", "ausbildung"], "§ 15 Abs. 1, § 20 Abs. 1 BEEG")],
+    [bedingung(kindImHaushalt, ["ja"], "§ 15 Abs. 1 BEEG")],
+    [bedingung(arbeitszeit, ["gar-nicht", "bis-32-stunden"], "§ 15 Abs. 4 BEEG")],
+  ],
+  mutterschutz: [
+    [bedingung(rolle, ["schwanger-entbunden"], "§ 1 MuSchG")],
+    [bedingung(erwerbsart, ["angestellt", "ausbildung", "schule-studium"], "§ 1 Abs. 2 MuSchG")],
+  ],
+  mutterschaftsgeld: [
+    [bedingung(rolle, ["schwanger-entbunden"], "§§ 19, 20 MuSchG")],
+    [
+      bedingung(erwerbsart, ["angestellt", "ausbildung"], "§§ 19, 20 MuSchG"),
+      bedingung(krankengeldGesetzlich, ["ja"], "§ 24i Abs. 1 SGB V"),
+    ],
+  ],
+};
 
 export const aufgaben: Aufgabe[] = [
   { id: 1, titel: "Frauenärztliche Praxis suchen", abschnitt: "vor-der-geburt" },
