@@ -1,0 +1,55 @@
+---
+// One question per page. The form sends the answer, plus the answers given so far as hidden
+// fields, to the next question or to the result page.
+import Button from "../../components/kern/Button.astro";
+import Heading from "../../components/kern/Heading.astro";
+import Link from "../../components/kern/Link.astro";
+import Progress from "../../components/kern/Progress.astro";
+import RadioGroup from "../../components/kern/RadioGroup.astro";
+import KonfiguratorLayout from "../../layouts/KonfiguratorLayout.astro";
+import { ERGEBNIS_PFAD, KONFIGURATOR_PFAD, faktPfad, getAntwortenFromUrl, mitAntworten } from "../../lib/konfigurator/urls";
+import { fakten } from "../../lib/konfigurator/data";
+
+const index = fakten.findIndex((fakt) => fakt.schluessel === Astro.params.fakt);
+const fakt = fakten[index];
+if (!fakt) Astro.response.status = 404;
+
+const antworten = getAntwortenFromUrl(Astro.url);
+const andereAntworten = Object.entries(antworten).filter(([schluessel]) => schluessel !== fakt?.schluessel);
+const vorheriger = fakten[index - 1];
+const naechster = fakten[index + 1];
+const zurueck = mitAntworten(vorheriger ? faktPfad(vorheriger) : KONFIGURATOR_PFAD, antworten);
+---
+
+{
+  fakt ? (
+    <KonfiguratorLayout title={fakt.frage} zurueck={{ href: zurueck, label: "Zurück" }}>
+      <Progress value={index + 1} max={fakten.length} label={`Frage ${index + 1} von ${fakten.length}`} />
+      <p class="kern-preline">Personalisieren</p>
+      <form method="get" action={naechster ? faktPfad(naechster) : ERGEBNIS_PFAD}>
+        {andereAntworten.flatMap(([schluessel, werte]) =>
+          werte.map((wert) => <input type="hidden" name={schluessel} value={wert} />),
+        )}
+        <RadioGroup
+          name={fakt.schluessel}
+          legend={fakt.frage}
+          options={fakt.antwortoptionen.map((antwortoption) => ({
+            value: antwortoption.wert,
+            label: antwortoption.beschriftung,
+          }))}
+          value={antworten[fakt.schluessel]?.[0]}
+          required
+          legendIsHeading
+        />
+        <Button>Weiter</Button>
+      </form>
+    </KonfiguratorLayout>
+  ) : (
+    <KonfiguratorLayout title="Nicht gefunden" zurueck={{ href: KONFIGURATOR_PFAD, label: "Zum Anfang" }}>
+      <Heading level={1}>Diese Frage gibt es nicht</Heading>
+      <p>
+        <Link href={KONFIGURATOR_PFAD}>Konfigurator neu starten</Link>
+      </p>
+    </KonfiguratorLayout>
+  )
+}

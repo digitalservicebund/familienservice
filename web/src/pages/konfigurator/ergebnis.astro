@@ -1,16 +1,38 @@
 ---
-// Result page: the given answers and the checklist. The checklist is dummy content for now and
-// does not depend on the answers yet.
+// Result page: the given answers, the Familienleistungen with their status and the relevant Aufgaben.
 import Badge from "../../components/kern/Badge.astro";
 import BodyText from "../../components/kern/BodyText.astro";
 import Heading from "../../components/kern/Heading.astro";
 import Link from "../../components/kern/Link.astro";
 import TaskList from "../../components/kern/TaskList.astro";
 import KonfiguratorLayout from "../../layouts/KonfiguratorLayout.astro";
-import { antwortenAus, checkliste, fragePfad, fragen, mitAntworten } from "../../lib/konfigurator";
+import { faktPfad, getAntwortenFromUrl, mitAntworten } from "../../lib/konfigurator/urls";
+import { type Status, evaluateFamilienleistung, getRelevanteAufgaben } from "../../lib/konfigurator/engine";
+import { fakten, familienleistungen } from "../../lib/konfigurator/data";
+import type { Aufgabe } from "../../lib/konfigurator/types";
 
-const antworten = antwortenAus(Astro.url.searchParams);
-const anzahlSchritte = checkliste.reduce((summe, abschnitt) => summe + abschnitt.schritte.length, 0);
+const antworten = getAntwortenFromUrl(Astro.url);
+const gewaehlt = fakten.flatMap((fakt) =>
+  fakt.antwortoptionen.filter((antwortoption) =>
+    antworten[fakt.schluessel]?.includes(antwortoption.wert),
+  ),
+);
+const ergebnisse = familienleistungen.map((familienleistung) => ({
+  familienleistung,
+  ergebnis: evaluateFamilienleistung(familienleistung.slug, antworten),
+}));
+const aufgaben = getRelevanteAufgaben(antworten);
+
+const statusAnzeige: Record<Status, { text: string; variant: "success" | "info" | "warning" }> = {
+  erfuellt: { text: "Voraussetzungen erfüllt", variant: "success" },
+  offen: { text: "Noch offen", variant: "info" },
+  "nicht-erfuellt": { text: "Voraussetzungen nicht erfüllt", variant: "warning" },
+};
+
+const abschnitte: { titel: string; abschnitt: Aufgabe["abschnitt"] }[] = [
+  { titel: "Vor der Geburt", abschnitt: "vor-der-geburt" },
+  { titel: "Nach der Geburt", abschnitt: "nach-der-geburt" },
+];
 ---
 
 <KonfiguratorLayout title="Wenn Sie Eltern werden" zurueck={{ href: "/", label: "Startseite" }}>
@@ -22,24 +44,37 @@ const anzahlSchritte = checkliste.reduce((summe, abschnitt) => summe + abschnitt
   <div class="angaben">
     <span class="kern-label">Ihre Angaben:</span>
     {
-      antworten.size > 0 ? (
-        [...antworten.values()].map((antwort) => <Badge>{antwort.kurz}</Badge>)
+      gewaehlt.length > 0 ? (
+        gewaehlt.map((antwortoption) => <Badge>{antwortoption.beschriftung}</Badge>)
       ) : (
         <span class="kern-body">keine</span>
       )
     }
     <span class="angaben__aktionen">
-      <Link href={mitAntworten(fragePfad(fragen[0]), antworten)} size="small">Ändern</Link>
-      <Link href={fragePfad(fragen[0])} size="small">Zurücksetzen</Link>
+      <Link href={mitAntworten(faktPfad(fakten[0]), antworten)} size="small">Ändern</Link>
+      <Link href={faktPfad(fakten[0])} size="small">Zurücksetzen</Link>
     </span>
   </div>
 
-  <p class="kern-label anzahl">{anzahlSchritte} Schritte</p>
+  <Heading level={2}>Familienleistungen</Heading>
+  <ul class="familienleistungen">
+    {
+      ergebnisse.map(({ familienleistung, ergebnis }) => (
+        <li>
+          <span class="kern-body">{familienleistung.name}</span>
+          <Badge variant={statusAnzeige[ergebnis.status].variant}>{statusAnzeige[ergebnis.status].text}</Badge>
+          {ergebnis.status === "nicht-erfuellt" && <span class="kern-body">({ergebnis.fundstelle})</span>}
+        </li>
+      ))
+    }
+  </ul>
+
+  <p class="kern-label anzahl">{aufgaben.length} Schritte</p>
 
   <TaskList
-    groups={checkliste.map((abschnitt) => ({
-      title: abschnitt.titel,
-      tasks: abschnitt.schritte.map((schritt) => ({ title: schritt.titel, done: schritt.erledigt })),
+    groups={abschnitte.map(({ titel, abschnitt }) => ({
+      title: titel,
+      tasks: aufgaben.filter((aufgabe) => aufgabe.abschnitt === abschnitt).map((aufgabe) => ({ title: aufgabe.titel })),
     }))}
   />
 </KonfiguratorLayout>
@@ -59,6 +94,19 @@ const anzahlSchritte = checkliste.reduce((summe, abschnitt) => summe + abschnitt
     display: flex;
     gap: var(--kern-metric-space-default, 16px);
     margin-left: auto;
+  }
+  .familienleistungen {
+    display: grid;
+    gap: var(--kern-metric-space-small, 8px);
+    margin-block: var(--kern-metric-space-default, 16px) var(--kern-metric-space-large, 24px);
+    padding: 0;
+    list-style: none;
+  }
+  .familienleistungen li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--kern-metric-space-small, 8px);
   }
   .anzahl {
     margin-bottom: var(--kern-metric-space-default, 16px);
