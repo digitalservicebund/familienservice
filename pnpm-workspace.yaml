@@ -12,6 +12,7 @@ allowBuilds:
 # Security fixes for dependencies of Strapi, which pins vulnerable versions.
 # Remove an entry once Strapi ships the fixed version itself.
 overrides:
+  "dompurify@3": "^3.5.1"
   "minimatch@11": "^11.0.8"
   "tar@7": "^7.5.24"
   "ws@8": "^8.23.0"
