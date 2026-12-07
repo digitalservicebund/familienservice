@@ -231,8 +231,8 @@ importers:
         specifier: ^11.1.15
         version: 11.1.15(astro@7.4.14(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
       '@kern-ux/native':
-        specifier: ^2.9.0
-        version: 2.9.0
+        specifier: ^2.10.1
+        version: 2.10.1
       astro:
         specifier: ^7.4.14
         version: 7.4.14(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)
@@ -1658,8 +1658,8 @@ packages:
   '@juggle/resize-observer@3.4.0':
     resolution: {integrity: sha512-dfLbk+PwWvFzSxwk3n5ySL0hfBog779o8h68wK/7/APo/7cgyWp5jcXockbxdk5kFRkbeXWm4Fbi9FrdN381sA==}
 
-  '@kern-ux/native@2.9.0':
-    resolution: {integrity: sha512-IFIwY/bp9oxAELzYy+duQXWKSPg4TPXWDZlga4JHzVySPKrGU6mboVnpyxVvTikq3BM+SPEenSMStWFzdt1jwg==}
+  '@kern-ux/native@2.10.1':
+    resolution: {integrity: sha512-HJvdaNBKYUzYFfX6BJEi30QBa/wLThP/aLDofOZBr9ommmJ6EJB8Gi5kwWeuYqF/j7kQGsMgCs3Vb0+JEwK2YQ==}
 
   '@koa/cors@5.0.0':
     resolution: {integrity: sha512-x/iUDjcS90W69PryLDIMgFyV21YLTnG9zOpPXS7Bkt2b8AsY3zZsIpOLBkYr9fBcF3HbkKaER5hOBZLfpLgYNw==}
@@ -9684,7 +9684,7 @@ snapshots:
 
   '@juggle/resize-observer@3.4.0': {}
 
-  '@kern-ux/native@2.9.0': {}
+  '@kern-ux/native@2.10.1': {}
 
   '@koa/cors@5.0.0':
     dependencies:
