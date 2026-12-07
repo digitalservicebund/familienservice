@@ -1,4 +1,4 @@
-import MarkdownIt from "markdown-it";
+import MarkdownIt, { type Token } from "markdown-it";
 
 import { type HeadingLevel, headingClasses } from "../components/kern/heading";
 
@@ -6,8 +6,6 @@ import { type HeadingLevel, headingClasses } from "../components/kern/heading";
  * Renders Markdown from the CMS as HTML with KERN classes (body text, lists, tables, links,
  * headings), so it needs no styled wrapper. Raw HTML in the Markdown is escaped.
  */
-
-type Token = ReturnType<MarkdownIt["parse"]>[number];
 
 const kernClasses: Record<string, string> = {
   paragraph_open: "kern-body",
@@ -40,7 +38,8 @@ function addKernClasses(tokens: Token[], topHeadingLevel: HeadingLevel) {
 
 const markdownIt = new MarkdownIt({ html: false });
 markdownIt.core.ruler.push("kern", (state) =>
-  addKernClasses(state.tokens, state.env.topHeadingLevel),
+  // Set by renderMarkdown
+  addKernClasses(state.tokens, state.env.topHeadingLevel as HeadingLevel),
 );
 
 /**
