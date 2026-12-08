@@ -7,7 +7,7 @@ function defineFakt<Wert extends string>(fakt: Fakt<Wert>): Fakt<Wert> {
 }
 
 // NoInfer: Wert is taken from fakt only, so passendeWerte must be werte of the fakt
-function bedingung<Wert extends string>(
+function defineBedingung<Wert extends string>(
   fakt: Fakt<Wert>,
   passendeWerte: NoInfer<Wert>[],
   fundstelle: string,
@@ -104,25 +104,37 @@ export const fakten: Fakt[] = [
 
 export const voraussetzungen: Record<FamilienleistungSlug, Voraussetzung[]> = {
   elterngeld: [
-    [bedingung(wohnsitzDe, ["ja"], "§ 1 Abs. 1 Nr. 1 BEEG")],
-    [bedingung(kindImHaushalt, ["ja"], "§ 1 Abs. 1 Nr. 2, 3 BEEG")],
-    [bedingung(arbeitszeit, ["gar-nicht", "bis-32-stunden"], "§ 1 Abs. 1 Nr. 4, Abs. 6 BEEG")],
-    [bedingung(einkommen, ["bis-175000"], "§ 1 Abs. 8 BEEG")],
+    [defineBedingung(wohnsitzDe, ["ja"], "§ 1 Abs. 1 Nr. 1 BEEG")],
+    [defineBedingung(kindImHaushalt, ["ja"], "§ 1 Abs. 1 Nr. 2, 3 BEEG")],
+    [
+      defineBedingung(
+        arbeitszeit,
+        ["gar-nicht", "bis-32-stunden"],
+        "§ 1 Abs. 1 Nr. 4, Abs. 6 BEEG",
+      ),
+    ],
+    [defineBedingung(einkommen, ["bis-175000"], "§ 1 Abs. 8 BEEG")],
   ],
   elternzeit: [
-    [bedingung(erwerbsart, ["angestellt", "ausbildung"], "§ 15 Abs. 1, § 20 Abs. 1 BEEG")],
-    [bedingung(kindImHaushalt, ["ja"], "§ 15 Abs. 1 BEEG")],
-    [bedingung(arbeitszeit, ["gar-nicht", "bis-32-stunden"], "§ 15 Abs. 4 BEEG")],
+    [defineBedingung(erwerbsart, ["angestellt", "ausbildung"], "§ 15 Abs. 1, § 20 Abs. 1 BEEG")],
+    [defineBedingung(kindImHaushalt, ["ja"], "§ 15 Abs. 1 BEEG")],
+    [defineBedingung(arbeitszeit, ["gar-nicht", "bis-32-stunden"], "§ 15 Abs. 4 BEEG")],
   ],
   mutterschutz: [
-    [bedingung(rolle, ["schwanger-entbunden"], "§ 1 MuSchG")],
-    [bedingung(erwerbsart, ["angestellt", "ausbildung", "schule-studium"], "§ 1 Abs. 2 MuSchG")],
+    [defineBedingung(rolle, ["schwanger-entbunden"], "§ 1 MuSchG")],
+    [
+      defineBedingung(
+        erwerbsart,
+        ["angestellt", "ausbildung", "schule-studium"],
+        "§ 1 Abs. 2 MuSchG",
+      ),
+    ],
   ],
   mutterschaftsgeld: [
-    [bedingung(rolle, ["schwanger-entbunden"], "§§ 19, 20 MuSchG")],
+    [defineBedingung(rolle, ["schwanger-entbunden"], "§§ 19, 20 MuSchG")],
     [
-      bedingung(erwerbsart, ["angestellt", "ausbildung"], "§§ 19, 20 MuSchG"),
-      bedingung(krankengeldGesetzlich, ["ja"], "§ 24i Abs. 1 SGB V"),
+      defineBedingung(erwerbsart, ["angestellt", "ausbildung"], "§§ 19, 20 MuSchG"),
+      defineBedingung(krankengeldGesetzlich, ["ja"], "§ 24i Abs. 1 SGB V"),
     ],
   ],
 };
