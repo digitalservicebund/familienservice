@@ -1,0 +1,46 @@
+---
+// KERN radio buttons in a fieldset (https://www.kern-ux.de/komponenten/form-inputs/radio). The
+// legend is the question, so screen readers read it with every option.
+interface Props {
+  name: string;
+  legend: string;
+  options: { value: string; label: string }[];
+  /** Value of the initially checked option */
+  value?: string;
+  required?: boolean;
+  /** Render the legend as the page's <h1>, for pages that ask a single question */
+  legendIsHeading?: boolean;
+}
+
+const { name, legend, options, value, required = false, legendIsHeading = false } = Astro.props;
+---
+
+<fieldset class="kern-fieldset">
+  {
+    legendIsHeading ? (
+      <legend class="kern-label kern-label--large">
+        <h1 class="kern-heading-large">{legend}</h1>
+      </legend>
+    ) : (
+      <legend class="kern-label kern-label--large">{legend}</legend>
+    )
+  }
+  <div class:list={["kern-fieldset__body", options.length === 2 && "kern-fieldset__body--horizontal"]}>
+    {
+      options.map((option, index) => (
+        <div class="kern-form-check">
+          <input
+            class="kern-form-check__radio"
+            type="radio"
+            id={`${name}-${index}`}
+            name={name}
+            value={option.value}
+            checked={option.value === value}
+            required={required}
+          />
+          <label class="kern-label" for={`${name}-${index}`}>{option.label}</label>
+        </div>
+      ))
+    }
+  </div>
+</fieldset>

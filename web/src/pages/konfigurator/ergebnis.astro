@@ -1,0 +1,113 @@
+---
+// Result page: the given answers, the Familienleistungen with their status and the relevant tasks.
+import Badge from "../../components/kern/Badge.astro";
+import BodyText from "../../components/kern/BodyText.astro";
+import Heading from "../../components/kern/Heading.astro";
+import Link from "../../components/kern/Link.astro";
+import TaskList from "../../components/kern/TaskList.astro";
+import KonfiguratorLayout from "../../layouts/KonfiguratorLayout.astro";
+import { factPath, getAnswersFromUrl, withAnswers } from "../../lib/konfigurator/urls";
+import { type Status, evaluateFamilienleistung, getRelevantTasks } from "../../lib/konfigurator/engine";
+import { facts, familienleistungen } from "../../lib/konfigurator/data";
+import type { Task } from "../../lib/konfigurator/types";
+
+const answers = getAnswersFromUrl(Astro.url);
+const selectedOptions = facts.flatMap((fact) =>
+  fact.answerOptions.filter((answerOption) => answers[fact.key]?.includes(answerOption.value)),
+);
+const evaluations = familienleistungen.map((familienleistung) => ({
+  familienleistung,
+  status: evaluateFamilienleistung(familienleistung, answers),
+}));
+const tasks = getRelevantTasks(answers);
+
+const statusDisplay: Record<Status, { text: string; variant: "success" | "info" | "warning" }> = {
+  met: { text: "Voraussetzungen erfüllt", variant: "success" },
+  open: { text: "Noch offen", variant: "warning" },
+  unmet: { text: "Voraussetzungen nicht erfüllt", variant: "info" },
+};
+
+const sections: { title: string; section: Task["section"] }[] = [
+  { title: "Vor der Geburt", section: "before-birth" },
+  { title: "Nach der Geburt", section: "after-birth" },
+];
+---
+
+<KonfiguratorLayout title="Wenn Sie Eltern werden" back={{ href: "/", label: "Startseite" }}>
+  <Heading level={1}>Wenn Sie Eltern werden</Heading>
+  <BodyText>
+    Behalten Sie alle wichtigen Termine, Anträge und Behördengänge vor und nach der Geburt im Blick.
+  </BodyText>
+
+  <div class="answers">
+    <span class="kern-label">Ihre Angaben:</span>
+    {
+      selectedOptions.length > 0 ? (
+        selectedOptions.map((answerOption) => <Badge>{answerOption.label}</Badge>)
+      ) : (
+        <span class="kern-body">keine</span>
+      )
+    }
+    <span class="answers__actions">
+      <Link href={withAnswers(factPath(facts[0]), answers)} size="small">Ändern</Link>
+      <Link href={factPath(facts[0])} size="small">Zurücksetzen</Link>
+    </span>
+  </div>
+
+  <Heading level={2}>Familienleistungen</Heading>
+  <ul class="familienleistungen">
+    {
+      evaluations.map(({ familienleistung, status }) => (
+        <li>
+          <span class="kern-body">{familienleistung.name}</span>
+          <Badge variant={statusDisplay[status].variant} icon>
+            {statusDisplay[status].text}
+          </Badge>
+        </li>
+      ))
+    }
+  </ul>
+
+  <p class="kern-label count">{tasks.length} Schritte</p>
+
+  <TaskList
+    groups={sections.map(({ title, section }) => ({
+      title,
+      tasks: tasks.filter((task) => task.section === section).map((task) => ({ title: task.title })),
+    }))}
+  />
+</KonfiguratorLayout>
+
+<style>
+  .answers {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--kern-metric-space-small, 8px);
+    margin-block: var(--kern-metric-space-large, 24px);
+    padding: var(--kern-metric-space-small, 8px) var(--kern-metric-space-default, 16px);
+    border-radius: var(--kern-metric-border-radius-default, 4px);
+    background: var(--kern-color-layout-layer-surface-contextual, #f3f4f7);
+  }
+  .answers__actions {
+    display: flex;
+    gap: var(--kern-metric-space-default, 16px);
+    margin-left: auto;
+  }
+  .familienleistungen {
+    display: grid;
+    gap: var(--kern-metric-space-small, 8px);
+    margin-block: var(--kern-metric-space-default, 16px) var(--kern-metric-space-large, 24px);
+    padding: 0;
+    list-style: none;
+  }
+  .familienleistungen li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--kern-metric-space-small, 8px);
+  }
+  .count {
+    margin-bottom: var(--kern-metric-space-default, 16px);
+  }
+</style>

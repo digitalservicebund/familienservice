@@ -1,0 +1,17 @@
+---
+// KERN progress bar (https://www.kern-ux.de/komponenten/progress): a native <progress> with a
+// visible label like "Frage 1 von 2".
+interface Props {
+  value: number;
+  max: number;
+  label: string;
+}
+
+const { value, max, label } = Astro.props;
+const id = "kern-progress";
+---
+
+<div class="kern-progress">
+  <label class="kern-label" for={id}>{label}</label>
+  <progress id={id} max={max} value={value}></progress>
+</div>

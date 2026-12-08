@@ -1,0 +1,11 @@
+---
+// KERN badge (https://www.kern-ux.de/komponenten/badge), optionally with the variant's icon.
+interface Props {
+  variant?: "info" | "success" | "warning" | "danger";
+  icon?: boolean;
+}
+
+const { variant = "info", icon = false } = Astro.props;
+---
+
+<span class:list={["kern-badge", `kern-badge--${variant}`]}>{icon && <span class={`kern-icon kern-icon--${variant}`} aria-hidden="true" />}<span class="kern-label"><slot /></span></span>
