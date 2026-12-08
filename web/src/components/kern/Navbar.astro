@@ -1,0 +1,24 @@
+---
+interface Props {
+  items: { href: string; label: string; icon?: "home"; current?: "page" | "true" }[];
+}
+
+const { items } = Astro.props;
+---
+
+<ul class="kern-navbar">
+  {
+    items.map((item) => (
+      <li class="kern-navbar__item">
+        <a
+          class:list={["kern-navbar__link", item.current && "kern-navbar__link--current"]}
+          href={item.href}
+          aria-current={item.current}
+        >
+          {item.icon && <span class={`kern-icon kern-icon--${item.icon}`} aria-hidden="true" />}
+          <span class:list={["kern-label", item.icon && "kern-sr-only"]}>{item.label}</span>
+        </a>
+      </li>
+    ))
+  }
+</ul>
