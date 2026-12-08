@@ -1,0 +1,29 @@
+---
+import { KONFIGURATOR_PATH } from "../lib/konfigurator/urls";
+import Kopfzeile from "./kern/Kopfzeile.astro";
+import Navbar from "./kern/Navbar.astro";
+
+const { pathname } = Astro.url;
+
+// "true" instead of "page" on the pages below an item, e.g. a single Familienleistung
+function currentState(href: string): "page" | "true" | undefined {
+  if (pathname === href || pathname === `${href}/`) return "page";
+  if (pathname.startsWith(`${href}/`)) return "true";
+  return undefined;
+}
+
+const navigationItems = [
+  { href: "/", label: "Startseite", icon: "home" as const },
+  { href: "/familienleistungen", label: "Familienleistungen" },
+  { href: KONFIGURATOR_PATH, label: "Konfigurator" },
+].map((item) => ({ ...item, current: currentState(item.href) }));
+---
+
+<header class="kern-header kern-header--border-bottom">
+  <Kopfzeile />
+  <div class="kern-container kern-mt-md">
+    <nav aria-label="Hauptnavigation">
+      <Navbar items={navigationItems} />
+    </nav>
+  </div>
+</header>

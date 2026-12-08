@@ -25,7 +25,7 @@ const back = withAnswers(previous ? factPath(previous) : KONFIGURATOR_PATH, answ
   fact ? (
     <KonfiguratorLayout title={fact.question} back={{ href: back, label: "Zurück" }}>
       <Progress value={index + 1} max={facts.length} label={`Frage ${index + 1} von ${facts.length}`} />
-      <p class="kern-preline">Personalisieren</p>
+      <p class="kern-preline kern-preline--large">Personalisieren</p>
       <form method="get" action={next ? factPath(next) : RESULT_PATH}>
         {otherAnswers.flatMap(([key, values]) =>
           values.map((value) => <input type="hidden" name={key} value={value} />),

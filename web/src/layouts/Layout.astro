@@ -5,7 +5,7 @@ import "@kern-ux/native/dist/kern.min.css";
 import "@kern-ux/native/dist/fonts/fira-sans.css";
 import "../styles/global.css";
 
-import Kopfzeile from "../components/kern/Kopfzeile.astro";
+import Header from "../components/Header.astro";
 
 interface Props {
   title: string;
@@ -24,8 +24,8 @@ const { title } = Astro.props;
     <title>{title}</title>
   </head>
   <body>
-    <Kopfzeile />
-    <main class="kern-container">
+    <Header />
+    <main class="kern-container kern-py-lg">
       <slot />
     </main>
   </body>

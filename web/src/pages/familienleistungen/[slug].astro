@@ -16,14 +16,16 @@ if (!familienleistung) Astro.response.status = 404;
   familienleistung ? (
     <Layout title={`${familienleistung.name} – Familienservice`}>
       <p>
-        <Link href="/">Alle Familienleistungen</Link>
+        <Link href="/familienleistungen" size="small" icon="arrow-back">
+          Alle Familienleistungen
+        </Link>
       </p>
       <Heading level={1}>{familienleistung.name}</Heading>
       {familienleistung.kurzbeschreibung && <BodyText size="large">{familienleistung.kurzbeschreibung}</BodyText>}
       <Fragment set:html={renderMarkdown(familienleistung.beschreibung)} />
 
       {familienleistung.FAQ.length > 0 && (
-        <section>
+        <section class="kern-mt-xl">
           <Heading level={2}>Häufige Fragen</Heading>
           <AccordionGroup>
             {familienleistung.FAQ.map((eintrag) => (
@@ -39,7 +41,7 @@ if (!familienleistung) Astro.response.status = 404;
     <Layout title="Nicht gefunden – Familienservice">
       <Heading level={1}>Diese Familienleistung gibt es nicht</Heading>
       <p>
-        <Link href="/">Zu allen Familienleistungen</Link>
+        <Link href="/familienleistungen">Zu allen Familienleistungen</Link>
       </p>
     </Layout>
   )

@@ -83,7 +83,7 @@ describe("Konfigurator result page", () => {
     expect(html).toContain("Anderer Elternteil");
     expect(html).toContain("Voraussetzungen nicht erfüllt");
     expect(html).toContain("12 Schritte");
-    expect(html).toContain('<h2 class="kern-heading">Vor der Geburt</h2>');
+    expect(html).toContain('<h2 class="kern-heading-large">Vor der Geburt</h2>');
     expect(html).toContain('class="kern-task-list__item"');
     expect(html).not.toContain("Elterngeld beantragen");
   });

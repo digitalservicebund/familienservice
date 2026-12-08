@@ -15,7 +15,7 @@ const { title, back } = Astro.props;
 <Layout title={`${title} – Familienservice`}>
   <div class="konfigurator">
     <p class="konfigurator__back">
-      <Link href={back.href} size="small" icon="chevron-left">{back.label}</Link>
+      <Link href={back.href} size="small" icon="arrow-back">{back.label}</Link>
     </p>
     <slot />
     <PrototypeNotice />
@@ -25,7 +25,6 @@ const { title, back } = Astro.props;
 <style>
   .konfigurator {
     max-width: 48rem;
-    padding-block: var(--kern-metric-space-large, 24px);
   }
   .konfigurator__back {
     margin-bottom: var(--kern-metric-space-default, 16px);

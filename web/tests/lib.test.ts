@@ -28,7 +28,9 @@ describe("renderMarkdown", () => {
     expect(html).toContain('<ul class="kern-list kern-list--bullet">');
     expect(html).toContain('<a href="https://example.org" class="kern-link">Antrag</a>');
     expect(html).toContain('<ol class="kern-list kern-list--number">');
-    expect(html).toContain('<table class="kern-table">');
+    expect(html).toContain(
+      '<div class="kern-table-responsive" tabindex="0">\n<table class="kern-table">',
+    );
     expect(html).toContain('<thead class="kern-table__head">');
     expect(html).toContain('<tr class="kern-table__row">');
     expect(html).toContain('<th scope="col" class="kern-table__header">Monat</th>');

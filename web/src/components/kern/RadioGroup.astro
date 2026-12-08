@@ -18,14 +18,14 @@ const { name, legend, options, value, required = false, legendIsHeading = false 
 <fieldset class="kern-fieldset">
   {
     legendIsHeading ? (
-      <legend class="kern-fieldset__legend-heading">
+      <legend class="kern-label kern-label--large">
         <h1 class="kern-heading-large">{legend}</h1>
       </legend>
     ) : (
       <legend class="kern-label kern-label--large">{legend}</legend>
     )
   }
-  <div class="kern-fieldset__body">
+  <div class:list={["kern-fieldset__body", options.length === 2 && "kern-fieldset__body--horizontal"]}>
     {
       options.map((option, index) => (
         <div class="kern-form-check">
@@ -44,9 +44,3 @@ const { name, legend, options, value, required = false, legendIsHeading = false 
     }
   </div>
 </fieldset>
-
-<style>
-  .kern-fieldset__legend-heading {
-    margin-bottom: var(--kern-metric-space-default, 16px);
-  }
-</style>

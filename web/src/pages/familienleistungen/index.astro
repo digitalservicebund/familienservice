@@ -1,0 +1,34 @@
+---
+import BodyText from "../../components/kern/BodyText.astro";
+import Heading from "../../components/kern/Heading.astro";
+import Link from "../../components/kern/Link.astro";
+import Layout from "../../layouts/Layout.astro";
+import { type FamilienleistungKurz, getFamilienleistungen } from "../../lib/strapi";
+
+// The page stays usable when the CMS is down; the error goes to the server log
+let familienleistungen: FamilienleistungKurz[] | undefined;
+try {
+  familienleistungen = await getFamilienleistungen();
+} catch (error) {
+  console.error(error);
+}
+---
+
+<Layout title="Familienleistungen – Familienservice">
+  <Heading level={1}>Familienleistungen</Heading>
+  {
+    familienleistungen === undefined ? (
+      <BodyText>Die Familienleistungen können gerade nicht geladen werden.</BodyText>
+    ) : (
+      <ul class="kern-list">
+        {familienleistungen.map((familienleistung) => (
+          <li>
+            <Link href={`/familienleistungen/${familienleistung.slug}`} icon="arrow-forward">
+              {familienleistung.name}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</Layout>

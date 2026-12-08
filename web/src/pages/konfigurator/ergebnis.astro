@@ -23,8 +23,8 @@ const tasks = getRelevantTasks(answers);
 
 const statusDisplay: Record<Status, { text: string; variant: "success" | "info" | "warning" }> = {
   met: { text: "Voraussetzungen erfüllt", variant: "success" },
-  open: { text: "Noch offen", variant: "info" },
-  unmet: { text: "Voraussetzungen nicht erfüllt", variant: "warning" },
+  open: { text: "Noch offen", variant: "warning" },
+  unmet: { text: "Voraussetzungen nicht erfüllt", variant: "info" },
 };
 
 const sections: { title: string; section: Task["section"] }[] = [
@@ -60,7 +60,9 @@ const sections: { title: string; section: Task["section"] }[] = [
       evaluations.map(({ familienleistung, status }) => (
         <li>
           <span class="kern-body">{familienleistung.name}</span>
-          <Badge variant={statusDisplay[status].variant}>{statusDisplay[status].text}</Badge>
+          <Badge variant={statusDisplay[status].variant} icon>
+            {statusDisplay[status].text}
+          </Badge>
         </li>
       ))
     }

@@ -43,6 +43,12 @@ markdownIt.core.ruler.push("kern", (state) =>
   addKernClasses(state.tokens, state.env.topHeadingLevel),
 );
 
+// KERN responsive table: scrolls horizontally on small screens, also with the keyboard
+markdownIt.renderer.rules.table_open = (tokens, index, options, _env, renderer) =>
+  `<div class="kern-table-responsive" tabindex="0">\n${renderer.renderToken(tokens, index, options)}`;
+markdownIt.renderer.rules.table_close = (tokens, index, options, _env, renderer) =>
+  `${renderer.renderToken(tokens, index, options)}</div>\n`;
+
 /**
  * @param topHeadingLevel level of a Markdown "#" heading, i.e. the first level below the
  *   surrounding page heading (default <h2>, below the <h1> of the page)
