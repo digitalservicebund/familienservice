@@ -1,5 +1,4 @@
-import type { FamilienleistungKurz } from "../strapi";
-import type { Condition, Fact, Requirement, Task } from "./types";
+import type { Condition, Fact, Familienleistung, Task } from "./types";
 
 // Keeps the values as literal types ("ja" | "nein") instead of string
 function defineFact<Value extends string>(fact: Fact<Value>): Fact<Value> {
@@ -13,15 +12,6 @@ function defineCondition<Value extends string>(
 ): Condition {
   return { fact, matchingValues };
 }
-
-export const familienleistungen = [
-  { name: "Elterngeld", slug: "elterngeld" },
-  { name: "Elternzeit", slug: "elternzeit" },
-  { name: "Mutterschutz", slug: "mutterschutz" },
-  { name: "Mutterschaftsgeld", slug: "mutterschaftsgeld" },
-] as const satisfies readonly FamilienleistungKurz[];
-
-export type FamilienleistungSlug = (typeof familienleistungen)[number]["slug"];
 
 const role = defineFact({
   key: "rolle",
@@ -101,30 +91,55 @@ export const facts: Fact[] = [
   income,
 ];
 
-export const requirements: Record<FamilienleistungSlug, Requirement[]> = {
-  elterngeld: [
+const elterngeld: Familienleistung = {
+  name: "Elterngeld",
+  slug: "elterngeld", // Must match the slug from Strapi
+  requirements: [
     [defineCondition(residenceInGermany, ["ja"])],
     [defineCondition(childInHousehold, ["ja"])],
     [defineCondition(workingHours, ["gar-nicht", "bis-32-stunden"])],
     [defineCondition(income, ["bis-175000"])],
   ],
-  elternzeit: [
+};
+
+const elternzeit: Familienleistung = {
+  name: "Elternzeit",
+  slug: "elternzeit",
+  requirements: [
     [defineCondition(employment, ["angestellt", "ausbildung"])],
     [defineCondition(childInHousehold, ["ja"])],
     [defineCondition(workingHours, ["gar-nicht", "bis-32-stunden"])],
   ],
-  mutterschutz: [
+};
+
+const mutterschutz: Familienleistung = {
+  name: "Mutterschutz",
+  slug: "mutterschutz",
+  requirements: [
     [defineCondition(role, ["schwanger-entbunden"])],
     [defineCondition(employment, ["angestellt", "ausbildung", "schule-studium"])],
   ],
-  mutterschaftsgeld: [
+};
+
+const mutterschaftsgeld: Familienleistung = {
+  name: "Mutterschaftsgeld",
+  slug: "mutterschaftsgeld",
+  requirements: [
     [defineCondition(role, ["schwanger-entbunden"])],
     [
       defineCondition(employment, ["angestellt", "ausbildung"]),
+      // OR
       defineCondition(statutoryKrankengeld, ["ja"]),
     ],
   ],
 };
+
+export const familienleistungen: Familienleistung[] = [
+  elterngeld,
+  elternzeit,
+  mutterschutz,
+  mutterschaftsgeld,
+];
 
 export const tasks: Task[] = [
   { id: 1, title: "Frauenärztliche Praxis suchen", section: "before-birth" },
@@ -140,13 +155,13 @@ export const tasks: Task[] = [
     id: 6,
     title: "Mutterschaftsgeld beantragen",
     section: "before-birth",
-    familienleistung: "mutterschaftsgeld",
+    familienleistung: mutterschaftsgeld,
   },
   {
     id: 7,
     title: "Elterngeld planen",
     section: "before-birth",
-    familienleistung: "elterngeld",
+    familienleistung: elterngeld,
   },
   { id: 8, title: "Vaterschaftsanerkennung", section: "before-birth" },
   { id: 9, title: "Sorgerechtserklärung", section: "before-birth" },
@@ -159,12 +174,12 @@ export const tasks: Task[] = [
     id: 15,
     title: "Elterngeld beantragen",
     section: "after-birth",
-    familienleistung: "elterngeld",
+    familienleistung: elterngeld,
   },
   {
     id: 16,
     title: "Elternzeit beim Arbeitgeber anmelden",
     section: "after-birth",
-    familienleistung: "elternzeit",
+    familienleistung: elternzeit,
   },
 ];

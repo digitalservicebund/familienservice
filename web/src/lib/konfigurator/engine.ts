@@ -1,5 +1,5 @@
-import { type FamilienleistungSlug, requirements, tasks } from "./data";
-import type { Condition, Task } from "./types";
+import { tasks } from "./data";
+import type { Condition, Familienleistung, Task } from "./types";
 
 /** Fact.key -> chosen values */
 export type Answers = Record<string, string[]>;
@@ -18,12 +18,12 @@ function isMet(condition: Condition, answers: Answers): boolean {
  * met if every requirement is met, open otherwise.
  */
 export function evaluateFamilienleistung(
-  familienleistung: FamilienleistungSlug,
+  familienleistung: Familienleistung,
   answers: Answers,
 ): Status {
   let anyOpen = false;
 
-  for (const requirement of requirements[familienleistung]) {
+  for (const requirement of familienleistung.requirements) {
     // One condition fits -> requirement met, check the next one
     if (requirement.some((condition) => isMet(condition, answers))) {
       continue;

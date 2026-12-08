@@ -17,7 +17,7 @@ const selectedOptions = facts.flatMap((fact) =>
 );
 const evaluations = familienleistungen.map((familienleistung) => ({
   familienleistung,
-  status: evaluateFamilienleistung(familienleistung.slug, answers),
+  status: evaluateFamilienleistung(familienleistung, answers),
 }));
 const tasks = getRelevantTasks(answers);
 

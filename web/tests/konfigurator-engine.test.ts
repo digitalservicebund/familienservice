@@ -9,7 +9,10 @@ import { familienleistungen, tasks } from "../src/lib/konfigurator/data";
 
 function status(answers: Answers) {
   return Object.fromEntries(
-    familienleistungen.map(({ slug }) => [slug, evaluateFamilienleistung(slug, answers)]),
+    familienleistungen.map((familienleistung) => [
+      familienleistung.slug,
+      evaluateFamilienleistung(familienleistung, answers),
+    ]),
   );
 }
 
@@ -84,7 +87,7 @@ describe("evaluateFamilienleistung", () => {
       erwerbsart: ["selbststaendig", "angestellt"],
     };
 
-    expect(evaluateFamilienleistung("elternzeit", alsoEmployed)).toBe("met");
+    expect(status(alsoEmployed).elternzeit).toBe("met");
   });
 
   it("stays open while answers are missing", () => {
@@ -94,7 +97,7 @@ describe("evaluateFamilienleistung", () => {
       mutterschutz: "open",
       mutterschaftsgeld: "open",
     });
-    expect(evaluateFamilienleistung("elterngeld", { wohnsitz_de: ["ja"] })).toBe("open");
+    expect(status({ wohnsitz_de: ["ja"] }).elterngeld).toBe("open");
   });
 });
 

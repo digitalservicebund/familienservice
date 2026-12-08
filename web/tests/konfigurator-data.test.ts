@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
 
-import { facts, requirements, tasks } from "../src/lib/konfigurator/data";
+import { facts, familienleistungen, tasks } from "../src/lib/konfigurator/data";
 
-const conditions = Object.values(requirements).flat(2);
+const conditions = familienleistungen.flatMap((familienleistung) =>
+  familienleistung.requirements.flat(),
+);
 
 describe("Konfigurator data", () => {
   it("has unique keys", () => {
     const isUnique = (keys: unknown[]) => new Set(keys).size === keys.length;
 
+    expect(isUnique(familienleistungen.map((familienleistung) => familienleistung.slug))).toBe(
+      true,
+    );
     expect(isUnique(facts.map((fact) => fact.key))).toBe(true);
     for (const fact of facts) {
       expect(isUnique(fact.answerOptions.map((answerOption) => answerOption.value)), fact.key).toBe(

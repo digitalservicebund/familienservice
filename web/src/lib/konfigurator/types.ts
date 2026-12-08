@@ -1,4 +1,4 @@
-import type { FamilienleistungSlug } from "./data";
+import type { FamilienleistungKurz } from "../strapi";
 
 export type AnswerOption<Value extends string = string> = {
   value: Value;
@@ -22,9 +22,13 @@ export type Condition = {
  */
 export type Requirement = Condition[];
 
+export type Familienleistung = FamilienleistungKurz & {
+  requirements: Requirement[];
+};
+
 export type Task = {
   id: number;
   title: string;
   section: "before-birth" | "after-birth";
-  familienleistung?: FamilienleistungSlug;
+  familienleistung?: Familienleistung;
 };
