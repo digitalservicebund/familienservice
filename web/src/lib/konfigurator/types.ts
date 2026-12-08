@@ -1,31 +1,31 @@
 import type { FamilienleistungSlug } from "./data";
 
-export type Antwortoption<Wert extends string = string> = {
-  wert: Wert;
-  beschriftung: string;
+export type AnswerOption<Value extends string = string> = {
+  value: Value;
+  label: string;
 };
 
-export type Fakt<Wert extends string = string> = {
-  schluessel: string;
-  frage: string;
-  antwortoptionen: Antwortoption<Wert>[];
+export type Fact<Value extends string = string> = {
+  key: string;
+  question: string;
+  answerOptions: AnswerOption<Value>[];
 };
 
-export type Bedingung = {
-  fakt: Fakt;
-  passendeWerte: string[];
-  fundstelle: string;
+export type Condition = {
+  fact: Fact;
+  matchingValues: string[];
+  citation: string;
 };
 
 /**
- * All Voraussetzungen of a Familienleistung must be met.
- * Within one Voraussetzung, one of its Bedingungen is enough.
+ * All requirements of a Familienleistung must be met.
+ * Within one requirement, one of its conditions is enough.
  */
-export type Voraussetzung = Bedingung[];
+export type Requirement = Condition[];
 
-export type Aufgabe = {
+export type Task = {
   id: number;
-  titel: string;
-  abschnitt: "vor-der-geburt" | "nach-der-geburt";
+  title: string;
+  section: "before-birth" | "after-birth";
   familienleistung?: FamilienleistungSlug;
 };

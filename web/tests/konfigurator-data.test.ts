@@ -1,31 +1,30 @@
 import { describe, expect, it } from "vitest";
 
-import { aufgaben, fakten, voraussetzungen } from "../src/lib/konfigurator/data";
+import { facts, requirements, tasks } from "../src/lib/konfigurator/data";
 
-const bedingungen = Object.values(voraussetzungen).flat(2);
+const conditions = Object.values(requirements).flat(2);
 
-describe("Konfigurator-Daten", () => {
+describe("Konfigurator data", () => {
   it("has unique keys", () => {
-    const eindeutig = (schluessel: unknown[]) => new Set(schluessel).size === schluessel.length;
+    const isUnique = (keys: unknown[]) => new Set(keys).size === keys.length;
 
-    expect(eindeutig(fakten.map((fakt) => fakt.schluessel))).toBe(true);
-    for (const fakt of fakten) {
-      expect(
-        eindeutig(fakt.antwortoptionen.map((antwortoption) => antwortoption.wert)),
-        fakt.schluessel,
-      ).toBe(true);
+    expect(isUnique(facts.map((fact) => fact.key))).toBe(true);
+    for (const fact of facts) {
+      expect(isUnique(fact.answerOptions.map((answerOption) => answerOption.value)), fact.key).toBe(
+        true,
+      );
     }
-    expect(eindeutig(aufgaben.map((aufgabe) => aufgabe.id))).toBe(true);
+    expect(isUnique(tasks.map((task) => task.id))).toBe(true);
   });
 
-  it("asks every Fakt a Bedingung depends on", () => {
-    for (const bedingung of bedingungen) expect(fakten).toContain(bedingung.fakt);
+  it("asks every fact a condition depends on", () => {
+    for (const condition of conditions) expect(facts).toContain(condition.fact);
   });
 
-  it("has passende Werte for every Bedingung", () => {
-    for (const bedingung of bedingungen) {
-      const name = `${bedingung.fakt.schluessel} (${bedingung.fundstelle})`;
-      expect(bedingung.passendeWerte, name).not.toHaveLength(0);
+  it("has matching values for every condition", () => {
+    for (const condition of conditions) {
+      const name = `${condition.fact.key} (${condition.citation})`;
+      expect(condition.matchingValues, name).not.toHaveLength(0);
     }
   });
 });

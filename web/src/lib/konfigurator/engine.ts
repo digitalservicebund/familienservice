@@ -1,60 +1,61 @@
-import { type FamilienleistungSlug, aufgaben, voraussetzungen } from "./data";
-import type { Aufgabe, Bedingung } from "./types";
+import { type FamilienleistungSlug, requirements, tasks } from "./data";
+import type { Condition, Task } from "./types";
 
-/** Fakt.schluessel -> chosen werte */
-export type Antworten = Record<string, string[]>;
+/** Fact.key -> chosen values */
+export type Answers = Record<string, string[]>;
 
-export type Ergebnis =
-  | { status: "erfuellt" }
-  | { status: "offen" }
-  | { status: "nicht-erfuellt"; fundstelle: string };
+export type Evaluation =
+  | { status: "met" }
+  | { status: "open" }
+  | { status: "unmet"; citation: string };
 
-export type Status = Ergebnis["status"];
+export type Status = Evaluation["status"];
 
-function isErfuellt(bedingung: Bedingung, antworten: Antworten): boolean {
-  return (antworten[bedingung.fakt.schluessel] ?? []).some((wert) =>
-    bedingung.passendeWerte.includes(wert),
+function isMet(condition: Condition, answers: Answers): boolean {
+  return (answers[condition.fact.key] ?? []).some((value) =>
+    condition.matchingValues.includes(value),
   );
 }
 
 /**
- * nicht-erfuellt as soon as all Bedingungen of a Voraussetzung are answered and none fits,
- * erfuellt if every Voraussetzung is met, offen otherwise.
+ * A requirement is met if one of its conditions fits.
+ * unmet as soon as a requirement can no longer be met (all its conditions answered, none fits),
+ * met if every requirement is met, open otherwise.
  */
 export function evaluateFamilienleistung(
   familienleistung: FamilienleistungSlug,
-  antworten: Antworten,
-): Ergebnis {
-  let offen = false;
+  answers: Answers,
+): Evaluation {
+  let anyOpen = false;
 
-  for (const voraussetzung of voraussetzungen[familienleistung]) {
-    // One Bedingung fits -> Voraussetzung met, check the next one
-    if (voraussetzung.some((bedingung) => isErfuellt(bedingung, antworten))) {
+  for (const requirement of requirements[familienleistung]) {
+    // One condition fits -> requirement met, check the next one
+    if (requirement.some((condition) => isMet(condition, answers))) {
       continue;
     }
 
-    // All answered, none fits -> Voraussetzung failed, the other Voraussetzungen don't matter
-    if (voraussetzung.every((bedingung) => Object.hasOwn(antworten, bedingung.fakt.schluessel))) {
+    // All answered, none fits -> requirement failed, the other requirements don't matter
+    if (requirement.every((condition) => Object.hasOwn(answers, condition.fact.key))) {
       return {
-        status: "nicht-erfuellt",
-        fundstelle: voraussetzung.map((bedingung) => bedingung.fundstelle).join(", "),
+        status: "unmet",
+        citation: requirement.map((condition) => condition.citation).join(", "),
       };
     }
 
     // Some still unanswered -> may still be met; keep checking, a later one may fail
-    offen = true;
+    anyOpen = true;
   }
 
-  // None failed -> offen if any is still open, otherwise all are met
-  return { status: offen ? "offen" : "erfuellt" };
+  // None failed -> open if any is still open, otherwise all are met
+  return { status: anyOpen ? "open" : "met" };
 }
 
-export function getRelevanteAufgaben(antworten: Antworten): Aufgabe[] {
-  return aufgaben.filter(
-    (aufgabe) =>
-      // Aufgaben without a Familienleistung are always relevant
-      !aufgabe.familienleistung ||
-      // Otherwise relevant while the Voraussetzungen for its Familienleistung are erfuellt or still offen
-      evaluateFamilienleistung(aufgabe.familienleistung, antworten).status !== "nicht-erfuellt",
+export function getRelevantTasks(answers: Answers): Task[] {
+  return tasks.filter(
+    (task) =>
+      // Tasks without a Familienleistung are always relevant
+      !task.familienleistung ||
+      // Otherwise relevant while the requirements for its Familienleistung are met or still open
+      evaluateFamilienleistung(task.familienleistung, answers).status !== "unmet",
   );
 }

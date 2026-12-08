@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  type Antworten,
+  type Answers,
   evaluateFamilienleistung,
-  getRelevanteAufgaben,
+  getRelevantTasks,
 } from "../src/lib/konfigurator/engine";
-import { aufgaben, familienleistungen } from "../src/lib/konfigurator/data";
+import { familienleistungen, tasks } from "../src/lib/konfigurator/data";
 
-function status(antworten: Antworten) {
+function status(answers: Answers) {
   return Object.fromEntries(
-    familienleistungen.map(({ slug }) => [slug, evaluateFamilienleistung(slug, antworten).status]),
+    familienleistungen.map(({ slug }) => [slug, evaluateFamilienleistung(slug, answers).status]),
   );
 }
 
-const schwangereAngestellte: Antworten = {
+const pregnantEmployee: Answers = {
   rolle: ["schwanger-entbunden"],
   erwerbsart: ["angestellt"],
   krankengeld_gesetzlich: ["ja"],
@@ -22,17 +22,17 @@ const schwangereAngestellte: Antworten = {
   arbeitszeit: ["gar-nicht"],
   einkommen: ["bis-175000"],
 };
-const schwangereSelbststaendige: Antworten = {
-  ...schwangereAngestellte,
+const pregnantSelfEmployed: Answers = {
+  ...pregnantEmployee,
   erwerbsart: ["selbststaendig"],
   arbeitszeit: ["bis-32-stunden"],
 };
-const schwangereBeamtin: Antworten = {
-  ...schwangereAngestellte,
+const pregnantCivilServant: Answers = {
+  ...pregnantEmployee,
   erwerbsart: ["verbeamtet"],
   krankengeld_gesetzlich: ["nein"],
 };
-const vaterVollzeit: Antworten = {
+const fatherFullTime: Answers = {
   rolle: ["anderer-elternteil"],
   erwerbsart: ["angestellt"],
   wohnsitz_de: ["ja"],
@@ -41,83 +41,83 @@ const vaterVollzeit: Antworten = {
 };
 
 describe("evaluateFamilienleistung", () => {
-  it("Schwangere Angestellte: everything erfuellt", () => {
-    expect(status(schwangereAngestellte)).toEqual({
-      elterngeld: "erfuellt",
-      elternzeit: "erfuellt",
-      mutterschutz: "erfuellt",
-      mutterschaftsgeld: "erfuellt",
+  it("pregnant employee: everything met", () => {
+    expect(status(pregnantEmployee)).toEqual({
+      elterngeld: "met",
+      elternzeit: "met",
+      mutterschutz: "met",
+      mutterschaftsgeld: "met",
     });
   });
 
-  it("Schwangere Selbstständige: Mutterschaftsgeld via the Krankengeld alternative", () => {
-    expect(status(schwangereSelbststaendige)).toEqual({
-      elterngeld: "erfuellt",
-      elternzeit: "nicht-erfuellt",
-      mutterschutz: "nicht-erfuellt",
-      mutterschaftsgeld: "erfuellt",
+  it("pregnant self-employed: Mutterschaftsgeld via the Krankengeld alternative", () => {
+    expect(status(pregnantSelfEmployed)).toEqual({
+      elterngeld: "met",
+      elternzeit: "unmet",
+      mutterschutz: "unmet",
+      mutterschaftsgeld: "met",
     });
-    expect(evaluateFamilienleistung("elternzeit", schwangereSelbststaendige)).toEqual({
-      status: "nicht-erfuellt",
-      fundstelle: "§ 15 Abs. 1, § 20 Abs. 1 BEEG",
+    expect(evaluateFamilienleistung("elternzeit", pregnantSelfEmployed)).toEqual({
+      status: "unmet",
+      citation: "§ 15 Abs. 1, § 20 Abs. 1 BEEG",
     });
   });
 
-  it("Vater, Vollzeit: nothing erfuellt, despite skipped questions", () => {
-    expect(status(vaterVollzeit)).toEqual({
-      elterngeld: "nicht-erfuellt",
-      elternzeit: "nicht-erfuellt",
-      mutterschutz: "nicht-erfuellt",
-      mutterschaftsgeld: "nicht-erfuellt",
+  it("father, full-time: nothing met, despite skipped questions", () => {
+    expect(status(fatherFullTime)).toEqual({
+      elterngeld: "unmet",
+      elternzeit: "unmet",
+      mutterschutz: "unmet",
+      mutterschaftsgeld: "unmet",
     });
-    expect(evaluateFamilienleistung("elterngeld", vaterVollzeit)).toEqual({
-      status: "nicht-erfuellt",
-      fundstelle: "§ 1 Abs. 1 Nr. 4, Abs. 6 BEEG",
+    expect(evaluateFamilienleistung("elterngeld", fatherFullTime)).toEqual({
+      status: "unmet",
+      citation: "§ 1 Abs. 1 Nr. 4, Abs. 6 BEEG",
     });
   });
 
   // Known limitation of Stufe 1: should be "Beratung empfohlen" (Stufe 2)
-  it("Schwangere Beamtin: only Elterngeld", () => {
-    expect(status(schwangereBeamtin)).toEqual({
-      elterngeld: "erfuellt",
-      elternzeit: "nicht-erfuellt",
-      mutterschutz: "nicht-erfuellt",
-      mutterschaftsgeld: "nicht-erfuellt",
+  it("pregnant civil servant (Beamtin): only Elterngeld", () => {
+    expect(status(pregnantCivilServant)).toEqual({
+      elterngeld: "met",
+      elternzeit: "unmet",
+      mutterschutz: "unmet",
+      mutterschaftsgeld: "unmet",
     });
   });
 
-  it("counts one fitting answer of a Mehrfachauswahl", () => {
-    const auchAngestellt = {
-      ...schwangereSelbststaendige,
+  it("counts one matching answer of a multiple choice", () => {
+    const alsoEmployed = {
+      ...pregnantSelfEmployed,
       erwerbsart: ["selbststaendig", "angestellt"],
     };
 
-    expect(evaluateFamilienleistung("elternzeit", auchAngestellt).status).toBe("erfuellt");
+    expect(evaluateFamilienleistung("elternzeit", alsoEmployed).status).toBe("met");
   });
 
-  it("stays offen while answers are missing", () => {
+  it("stays open while answers are missing", () => {
     expect(status({})).toEqual({
-      elterngeld: "offen",
-      elternzeit: "offen",
-      mutterschutz: "offen",
-      mutterschaftsgeld: "offen",
+      elterngeld: "open",
+      elternzeit: "open",
+      mutterschutz: "open",
+      mutterschaftsgeld: "open",
     });
-    expect(evaluateFamilienleistung("elterngeld", { wohnsitz_de: ["ja"] }).status).toBe("offen");
+    expect(evaluateFamilienleistung("elterngeld", { wohnsitz_de: ["ja"] }).status).toBe("open");
   });
 });
 
-describe("getRelevanteAufgaben", () => {
-  it("drops the Aufgaben of nicht-erfuellt Familienleistungen", () => {
-    const titel = getRelevanteAufgaben(vaterVollzeit).map((aufgabe) => aufgabe.titel);
+describe("getRelevantTasks", () => {
+  it("drops the tasks of Familienleistungen with unmet requirements", () => {
+    const titles = getRelevantTasks(fatherFullTime).map((task) => task.title);
 
-    expect(titel).not.toContain("Elterngeld beantragen");
-    expect(titel).not.toContain("Elternzeit beim Arbeitgeber anmelden");
-    expect(titel).not.toContain("Mutterschaftsgeld beantragen");
-    expect(titel).toContain("Anmeldung beim Standesamt");
-    expect(titel).toHaveLength(12);
+    expect(titles).not.toContain("Elterngeld beantragen");
+    expect(titles).not.toContain("Elternzeit beim Arbeitgeber anmelden");
+    expect(titles).not.toContain("Mutterschaftsgeld beantragen");
+    expect(titles).toContain("Anmeldung beim Standesamt");
+    expect(titles).toHaveLength(12);
   });
 
-  it("keeps all Aufgaben while everything is offen", () => {
-    expect(getRelevanteAufgaben({})).toEqual(aufgaben);
+  it("keeps all tasks while everything is open", () => {
+    expect(getRelevantTasks({})).toEqual(tasks);
   });
 });

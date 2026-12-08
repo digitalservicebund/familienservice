@@ -1,86 +1,84 @@
 ---
-// Result page: the given answers, the Familienleistungen with their status and the relevant Aufgaben.
+// Result page: the given answers, the Familienleistungen with their status and the relevant tasks.
 import Badge from "../../components/kern/Badge.astro";
 import BodyText from "../../components/kern/BodyText.astro";
 import Heading from "../../components/kern/Heading.astro";
 import Link from "../../components/kern/Link.astro";
 import TaskList from "../../components/kern/TaskList.astro";
 import KonfiguratorLayout from "../../layouts/KonfiguratorLayout.astro";
-import { faktPfad, getAntwortenFromUrl, mitAntworten } from "../../lib/konfigurator/urls";
-import { type Status, evaluateFamilienleistung, getRelevanteAufgaben } from "../../lib/konfigurator/engine";
-import { fakten, familienleistungen } from "../../lib/konfigurator/data";
-import type { Aufgabe } from "../../lib/konfigurator/types";
+import { factPath, getAnswersFromUrl, withAnswers } from "../../lib/konfigurator/urls";
+import { type Status, evaluateFamilienleistung, getRelevantTasks } from "../../lib/konfigurator/engine";
+import { facts, familienleistungen } from "../../lib/konfigurator/data";
+import type { Task } from "../../lib/konfigurator/types";
 
-const antworten = getAntwortenFromUrl(Astro.url);
-const gewaehlt = fakten.flatMap((fakt) =>
-  fakt.antwortoptionen.filter((antwortoption) =>
-    antworten[fakt.schluessel]?.includes(antwortoption.wert),
-  ),
+const answers = getAnswersFromUrl(Astro.url);
+const selectedOptions = facts.flatMap((fact) =>
+  fact.answerOptions.filter((answerOption) => answers[fact.key]?.includes(answerOption.value)),
 );
-const ergebnisse = familienleistungen.map((familienleistung) => ({
+const evaluations = familienleistungen.map((familienleistung) => ({
   familienleistung,
-  ergebnis: evaluateFamilienleistung(familienleistung.slug, antworten),
+  evaluation: evaluateFamilienleistung(familienleistung.slug, answers),
 }));
-const aufgaben = getRelevanteAufgaben(antworten);
+const tasks = getRelevantTasks(answers);
 
-const statusAnzeige: Record<Status, { text: string; variant: "success" | "info" | "warning" }> = {
-  erfuellt: { text: "Voraussetzungen erfüllt", variant: "success" },
-  offen: { text: "Noch offen", variant: "info" },
-  "nicht-erfuellt": { text: "Voraussetzungen nicht erfüllt", variant: "warning" },
+const statusDisplay: Record<Status, { text: string; variant: "success" | "info" | "warning" }> = {
+  met: { text: "Voraussetzungen erfüllt", variant: "success" },
+  open: { text: "Noch offen", variant: "info" },
+  unmet: { text: "Voraussetzungen nicht erfüllt", variant: "warning" },
 };
 
-const abschnitte: { titel: string; abschnitt: Aufgabe["abschnitt"] }[] = [
-  { titel: "Vor der Geburt", abschnitt: "vor-der-geburt" },
-  { titel: "Nach der Geburt", abschnitt: "nach-der-geburt" },
+const sections: { title: string; section: Task["section"] }[] = [
+  { title: "Vor der Geburt", section: "before-birth" },
+  { title: "Nach der Geburt", section: "after-birth" },
 ];
 ---
 
-<KonfiguratorLayout title="Wenn Sie Eltern werden" zurueck={{ href: "/", label: "Startseite" }}>
+<KonfiguratorLayout title="Wenn Sie Eltern werden" back={{ href: "/", label: "Startseite" }}>
   <Heading level={1}>Wenn Sie Eltern werden</Heading>
   <BodyText>
     Behalten Sie alle wichtigen Termine, Anträge und Behördengänge vor und nach der Geburt im Blick.
   </BodyText>
 
-  <div class="angaben">
+  <div class="answers">
     <span class="kern-label">Ihre Angaben:</span>
     {
-      gewaehlt.length > 0 ? (
-        gewaehlt.map((antwortoption) => <Badge>{antwortoption.beschriftung}</Badge>)
+      selectedOptions.length > 0 ? (
+        selectedOptions.map((answerOption) => <Badge>{answerOption.label}</Badge>)
       ) : (
         <span class="kern-body">keine</span>
       )
     }
-    <span class="angaben__aktionen">
-      <Link href={mitAntworten(faktPfad(fakten[0]), antworten)} size="small">Ändern</Link>
-      <Link href={faktPfad(fakten[0])} size="small">Zurücksetzen</Link>
+    <span class="answers__actions">
+      <Link href={withAnswers(factPath(facts[0]), answers)} size="small">Ändern</Link>
+      <Link href={factPath(facts[0])} size="small">Zurücksetzen</Link>
     </span>
   </div>
 
   <Heading level={2}>Familienleistungen</Heading>
   <ul class="familienleistungen">
     {
-      ergebnisse.map(({ familienleistung, ergebnis }) => (
+      evaluations.map(({ familienleistung, evaluation }) => (
         <li>
           <span class="kern-body">{familienleistung.name}</span>
-          <Badge variant={statusAnzeige[ergebnis.status].variant}>{statusAnzeige[ergebnis.status].text}</Badge>
-          {ergebnis.status === "nicht-erfuellt" && <span class="kern-body">({ergebnis.fundstelle})</span>}
+          <Badge variant={statusDisplay[evaluation.status].variant}>{statusDisplay[evaluation.status].text}</Badge>
+          {evaluation.status === "unmet" && <span class="kern-body">({evaluation.citation})</span>}
         </li>
       ))
     }
   </ul>
 
-  <p class="kern-label anzahl">{aufgaben.length} Schritte</p>
+  <p class="kern-label count">{tasks.length} Schritte</p>
 
   <TaskList
-    groups={abschnitte.map(({ titel, abschnitt }) => ({
-      title: titel,
-      tasks: aufgaben.filter((aufgabe) => aufgabe.abschnitt === abschnitt).map((aufgabe) => ({ title: aufgabe.titel })),
+    groups={sections.map(({ title, section }) => ({
+      title,
+      tasks: tasks.filter((task) => task.section === section).map((task) => ({ title: task.title })),
     }))}
   />
 </KonfiguratorLayout>
 
 <style>
-  .angaben {
+  .answers {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -90,7 +88,7 @@ const abschnitte: { titel: string; abschnitt: Aufgabe["abschnitt"] }[] = [
     border-radius: var(--kern-metric-border-radius-default, 4px);
     background: var(--kern-color-layout-layer-surface-contextual, #f3f4f7);
   }
-  .angaben__aktionen {
+  .answers__actions {
     display: flex;
     gap: var(--kern-metric-space-default, 16px);
     margin-left: auto;
@@ -108,7 +106,7 @@ const abschnitte: { titel: string; abschnitt: Aufgabe["abschnitt"] }[] = [
     align-items: center;
     gap: var(--kern-metric-space-small, 8px);
   }
-  .anzahl {
+  .count {
     margin-bottom: var(--kern-metric-space-default, 16px);
   }
 </style>

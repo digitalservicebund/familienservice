@@ -3,18 +3,18 @@ import BodyText from "../../components/kern/BodyText.astro";
 import Button from "../../components/kern/Button.astro";
 import Heading from "../../components/kern/Heading.astro";
 import KonfiguratorLayout from "../../layouts/KonfiguratorLayout.astro";
-import { ERGEBNIS_PFAD, faktPfad } from "../../lib/konfigurator/urls";
-import { fakten } from "../../lib/konfigurator/data";
+import { RESULT_PATH, factPath } from "../../lib/konfigurator/urls";
+import { facts } from "../../lib/konfigurator/data";
 ---
 
-<KonfiguratorLayout title="Eltern werden" zurueck={{ href: "/", label: "Abbrechen" }}>
+<KonfiguratorLayout title="Eltern werden" back={{ href: "/", label: "Abbrechen" }}>
   <Heading level={1}>Eltern werden</Heading>
   <BodyText>
     Beantworten Sie uns einige Fragen, damit wir passende nächste Schritte und Leistungen für Ihre
     Situation zusammenstellen können.
   </BodyText>
   <div class="kern-btn-wrapper">
-    <Button href={faktPfad(fakten[0])}>Weiter</Button>
-    <Button href={ERGEBNIS_PFAD} variant="tertiary">Überspringen</Button>
+    <Button href={factPath(facts[0])}>Weiter</Button>
+    <Button href={RESULT_PATH} variant="tertiary">Überspringen</Button>
   </div>
 </KonfiguratorLayout>

@@ -1,0 +1,52 @@
+---
+// One question per page. The form sends the answer, plus the answers given so far as hidden
+// fields, to the next question or to the result page.
+import Button from "../../components/kern/Button.astro";
+import Heading from "../../components/kern/Heading.astro";
+import Link from "../../components/kern/Link.astro";
+import Progress from "../../components/kern/Progress.astro";
+import RadioGroup from "../../components/kern/RadioGroup.astro";
+import KonfiguratorLayout from "../../layouts/KonfiguratorLayout.astro";
+import { KONFIGURATOR_PATH, RESULT_PATH, factPath, getAnswersFromUrl, withAnswers } from "../../lib/konfigurator/urls";
+import { facts } from "../../lib/konfigurator/data";
+
+const index = facts.findIndex((fact) => fact.key === Astro.params.fact);
+const fact = facts[index];
+if (!fact) Astro.response.status = 404;
+
+const answers = getAnswersFromUrl(Astro.url);
+const otherAnswers = Object.entries(answers).filter(([key]) => key !== fact?.key);
+const previous = facts[index - 1];
+const next = facts[index + 1];
+const back = withAnswers(previous ? factPath(previous) : KONFIGURATOR_PATH, answers);
+---
+
+{
+  fact ? (
+    <KonfiguratorLayout title={fact.question} back={{ href: back, label: "Zurück" }}>
+      <Progress value={index + 1} max={facts.length} label={`Frage ${index + 1} von ${facts.length}`} />
+      <p class="kern-preline">Personalisieren</p>
+      <form method="get" action={next ? factPath(next) : RESULT_PATH}>
+        {otherAnswers.flatMap(([key, values]) =>
+          values.map((value) => <input type="hidden" name={key} value={value} />),
+        )}
+        <RadioGroup
+          name={fact.key}
+          legend={fact.question}
+          options={fact.answerOptions}
+          value={answers[fact.key]?.[0]}
+          required
+          legendIsHeading
+        />
+        <Button>Weiter</Button>
+      </form>
+    </KonfiguratorLayout>
+  ) : (
+    <KonfiguratorLayout title="Nicht gefunden" back={{ href: KONFIGURATOR_PATH, label: "Zum Anfang" }}>
+      <Heading level={1}>Diese Frage gibt es nicht</Heading>
+      <p>
+        <Link href={KONFIGURATOR_PATH}>Konfigurator neu starten</Link>
+      </p>
+    </KonfiguratorLayout>
+  )
+}

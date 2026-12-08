@@ -1,8 +1,8 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { describe, expect, it } from "vitest";
 
-import FaktPage from "../src/pages/konfigurator/[fakt].astro";
-import ErgebnisPage from "../src/pages/konfigurator/ergebnis.astro";
+import FactPage from "../src/pages/konfigurator/[fact].astro";
+import ResultPage from "../src/pages/konfigurator/ergebnis.astro";
 import StartPage from "../src/pages/konfigurator/index.astro";
 
 async function render(
@@ -30,7 +30,7 @@ describe("Konfigurator start page", () => {
 
 describe("Konfigurator question page", () => {
   it("renders the question as KERN radio group with progress, sending to the next question", async () => {
-    const html = await (await render(FaktPage, "/konfigurator/rolle", { fakt: "rolle" })).text();
+    const html = await (await render(FactPage, "/konfigurator/rolle", { fact: "rolle" })).text();
 
     expect(html).toContain('<progress id="kern-progress" max="7" value="1">');
     expect(html).toContain("Frage 1 von 7");
@@ -41,8 +41,8 @@ describe("Konfigurator question page", () => {
   });
 
   it("keeps earlier answers and sends the last question to the result page", async () => {
-    const response = await render(FaktPage, "/konfigurator/einkommen?arbeitszeit=gar-nicht", {
-      fakt: "einkommen",
+    const response = await render(FactPage, "/konfigurator/einkommen?arbeitszeit=gar-nicht", {
+      fact: "einkommen",
     });
     const html = await response.text();
 
@@ -53,22 +53,22 @@ describe("Konfigurator question page", () => {
 
   it("preselects the given answer when going back", async () => {
     const html = await (
-      await render(FaktPage, "/konfigurator/rolle?rolle=anderer-elternteil", { fakt: "rolle" })
+      await render(FactPage, "/konfigurator/rolle?rolle=anderer-elternteil", { fact: "rolle" })
     ).text();
 
     expect(html).toMatch(/value="anderer-elternteil"[^>]*checked/);
   });
 
   it("answers unknown questions with 404", async () => {
-    const response = await render(FaktPage, "/konfigurator/gibtsnicht", { fakt: "gibtsnicht" });
+    const response = await render(FactPage, "/konfigurator/gibtsnicht", { fact: "gibtsnicht" });
 
     expect(response.status).toBe(404);
   });
 });
 
 describe("Konfigurator result page", () => {
-  it("shows the given answers, the Familienleistungen and the relevant Aufgaben", async () => {
-    const vaterVollzeit = new URLSearchParams({
+  it("shows the given answers, the Familienleistungen and the relevant tasks", async () => {
+    const fatherFullTime = new URLSearchParams({
       rolle: "anderer-elternteil",
       erwerbsart: "angestellt",
       wohnsitz_de: "ja",
@@ -76,7 +76,7 @@ describe("Konfigurator result page", () => {
       arbeitszeit: "mehr-als-32-stunden",
     });
     const html = await (
-      await render(ErgebnisPage, `/konfigurator/ergebnis?${vaterVollzeit}`)
+      await render(ResultPage, `/konfigurator/ergebnis?${fatherFullTime}`)
     ).text();
 
     expect(html).toContain("Wenn Sie Eltern werden");
@@ -90,7 +90,7 @@ describe("Konfigurator result page", () => {
   });
 
   it("works without answers (skipped)", async () => {
-    const html = await (await render(ErgebnisPage, "/konfigurator/ergebnis")).text();
+    const html = await (await render(ResultPage, "/konfigurator/ergebnis")).text();
 
     expect(html).toContain("Ihre Angaben:");
     expect(html).toContain("keine");

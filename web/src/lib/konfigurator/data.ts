@@ -1,18 +1,18 @@
 import type { FamilienleistungKurz } from "../strapi";
-import type { Aufgabe, Bedingung, Fakt, Voraussetzung } from "./types";
+import type { Condition, Fact, Requirement, Task } from "./types";
 
-// Keeps the werte as literal types ("ja" | "nein") instead of string
-function defineFakt<Wert extends string>(fakt: Fakt<Wert>): Fakt<Wert> {
-  return fakt;
+// Keeps the values as literal types ("ja" | "nein") instead of string
+function defineFact<Value extends string>(fact: Fact<Value>): Fact<Value> {
+  return fact;
 }
 
-// NoInfer: Wert is taken from fakt only, so passendeWerte must be werte of the fakt
-function defineBedingung<Wert extends string>(
-  fakt: Fakt<Wert>,
-  passendeWerte: NoInfer<Wert>[],
-  fundstelle: string,
-): Bedingung {
-  return { fakt, passendeWerte, fundstelle };
+function defineCondition<Value extends string>(
+  fact: Fact<Value>,
+  // NoInfer: don't infer 'Value' from 'matchingValues', only check them against it
+  matchingValues: NoInfer<Value>[],
+  citation: string,
+): Condition {
+  return { fact, matchingValues, citation };
 }
 
 export const familienleistungen = [
@@ -24,160 +24,160 @@ export const familienleistungen = [
 
 export type FamilienleistungSlug = (typeof familienleistungen)[number]["slug"];
 
-const rolle = defineFakt({
-  schluessel: "rolle",
-  frage: "Wer sind Sie für das Kind?",
-  antwortoptionen: [
-    { wert: "schwanger-entbunden", beschriftung: "Schwanger bzw. entbunden" },
-    { wert: "anderer-elternteil", beschriftung: "Anderer Elternteil" },
+const role = defineFact({
+  key: "rolle",
+  question: "Wer sind Sie für das Kind?",
+  answerOptions: [
+    { value: "schwanger-entbunden", label: "Schwanger bzw. entbunden" },
+    { value: "anderer-elternteil", label: "Anderer Elternteil" },
   ],
 });
 
-const erwerbsart = defineFakt({
-  schluessel: "erwerbsart",
-  frage: "Wie arbeiten Sie derzeit?",
-  antwortoptionen: [
-    { wert: "angestellt", beschriftung: "Angestellt" },
-    { wert: "ausbildung", beschriftung: "Ausbildung" },
-    { wert: "selbststaendig", beschriftung: "Selbstständig" },
-    { wert: "verbeamtet", beschriftung: "Verbeamtet" },
-    { wert: "schule-studium", beschriftung: "Schule/Studium" },
-    { wert: "ohne-arbeit", beschriftung: "Ohne Arbeit" },
+const employment = defineFact({
+  key: "erwerbsart",
+  question: "Wie arbeiten Sie derzeit?",
+  answerOptions: [
+    { value: "angestellt", label: "Angestellt" },
+    { value: "ausbildung", label: "Ausbildung" },
+    { value: "selbststaendig", label: "Selbstständig" },
+    { value: "verbeamtet", label: "Verbeamtet" },
+    { value: "schule-studium", label: "Schule/Studium" },
+    { value: "ohne-arbeit", label: "Ohne Arbeit" },
   ],
 });
 
-const krankengeldGesetzlich = defineFakt({
-  schluessel: "krankengeld_gesetzlich",
-  frage: "Sind Sie gesetzlich versichert mit Anspruch auf Krankengeld?",
-  antwortoptionen: [
-    { wert: "ja", beschriftung: "Ja" },
-    { wert: "nein", beschriftung: "Nein" },
+const statutoryKrankengeld = defineFact({
+  key: "krankengeld_gesetzlich",
+  question: "Sind Sie gesetzlich versichert mit Anspruch auf Krankengeld?",
+  answerOptions: [
+    { value: "ja", label: "Ja" },
+    { value: "nein", label: "Nein" },
   ],
 });
 
-const wohnsitzDe = defineFakt({
-  schluessel: "wohnsitz_de",
-  frage: "Wohnen Sie in Deutschland?",
-  antwortoptionen: [
-    { wert: "ja", beschriftung: "Ja" },
-    { wert: "nein", beschriftung: "Nein" },
+const residenceInGermany = defineFact({
+  key: "wohnsitz_de",
+  question: "Wohnen Sie in Deutschland?",
+  answerOptions: [
+    { value: "ja", label: "Ja" },
+    { value: "nein", label: "Nein" },
   ],
 });
 
-const kindImHaushalt = defineFakt({
-  schluessel: "kind_im_haushalt",
-  frage: "Wird das Kind bei Ihnen leben und werden Sie es selbst betreuen?",
-  antwortoptionen: [
-    { wert: "ja", beschriftung: "Ja" },
-    { wert: "nein", beschriftung: "Nein" },
+const childInHousehold = defineFact({
+  key: "kind_im_haushalt",
+  question: "Wird das Kind bei Ihnen leben und werden Sie es selbst betreuen?",
+  answerOptions: [
+    { value: "ja", label: "Ja" },
+    { value: "nein", label: "Nein" },
   ],
 });
 
-const arbeitszeit = defineFakt({
-  schluessel: "arbeitszeit",
-  frage: "Wie viele Stunden pro Woche wollen Sie arbeiten, solange das Kind klein ist?",
-  antwortoptionen: [
-    { wert: "gar-nicht", beschriftung: "Gar nicht" },
-    { wert: "bis-32-stunden", beschriftung: "Bis 32 Stunden" },
-    { wert: "mehr-als-32-stunden", beschriftung: "Mehr als 32 Stunden" },
+const workingHours = defineFact({
+  key: "arbeitszeit",
+  question: "Wie viele Stunden pro Woche wollen Sie arbeiten, solange das Kind klein ist?",
+  answerOptions: [
+    { value: "gar-nicht", label: "Gar nicht" },
+    { value: "bis-32-stunden", label: "Bis 32 Stunden" },
+    { value: "mehr-als-32-stunden", label: "Mehr als 32 Stunden" },
   ],
 });
 
-const einkommen = defineFakt({
-  schluessel: "einkommen",
-  frage: "Zu versteuerndes Einkommen im Jahr vor der Geburt (bei Paaren beide zusammen)?",
-  antwortoptionen: [
-    { wert: "bis-175000", beschriftung: "Bis 175.000 €" },
-    { wert: "mehr-als-175000", beschriftung: "Mehr als 175.000 €" },
+const income = defineFact({
+  key: "einkommen",
+  question: "Zu versteuerndes Einkommen im Jahr vor der Geburt (bei Paaren beide zusammen)?",
+  answerOptions: [
+    { value: "bis-175000", label: "Bis 175.000 €" },
+    { value: "mehr-als-175000", label: "Mehr als 175.000 €" },
   ],
 });
 
-export const fakten: Fakt[] = [
-  rolle,
-  erwerbsart,
-  krankengeldGesetzlich,
-  wohnsitzDe,
-  kindImHaushalt,
-  arbeitszeit,
-  einkommen,
+export const facts: Fact[] = [
+  role,
+  employment,
+  statutoryKrankengeld,
+  residenceInGermany,
+  childInHousehold,
+  workingHours,
+  income,
 ];
 
-export const voraussetzungen: Record<FamilienleistungSlug, Voraussetzung[]> = {
+export const requirements: Record<FamilienleistungSlug, Requirement[]> = {
   elterngeld: [
-    [defineBedingung(wohnsitzDe, ["ja"], "§ 1 Abs. 1 Nr. 1 BEEG")],
-    [defineBedingung(kindImHaushalt, ["ja"], "§ 1 Abs. 1 Nr. 2, 3 BEEG")],
+    [defineCondition(residenceInGermany, ["ja"], "§ 1 Abs. 1 Nr. 1 BEEG")],
+    [defineCondition(childInHousehold, ["ja"], "§ 1 Abs. 1 Nr. 2, 3 BEEG")],
     [
-      defineBedingung(
-        arbeitszeit,
+      defineCondition(
+        workingHours,
         ["gar-nicht", "bis-32-stunden"],
         "§ 1 Abs. 1 Nr. 4, Abs. 6 BEEG",
       ),
     ],
-    [defineBedingung(einkommen, ["bis-175000"], "§ 1 Abs. 8 BEEG")],
+    [defineCondition(income, ["bis-175000"], "§ 1 Abs. 8 BEEG")],
   ],
   elternzeit: [
-    [defineBedingung(erwerbsart, ["angestellt", "ausbildung"], "§ 15 Abs. 1, § 20 Abs. 1 BEEG")],
-    [defineBedingung(kindImHaushalt, ["ja"], "§ 15 Abs. 1 BEEG")],
-    [defineBedingung(arbeitszeit, ["gar-nicht", "bis-32-stunden"], "§ 15 Abs. 4 BEEG")],
+    [defineCondition(employment, ["angestellt", "ausbildung"], "§ 15 Abs. 1, § 20 Abs. 1 BEEG")],
+    [defineCondition(childInHousehold, ["ja"], "§ 15 Abs. 1 BEEG")],
+    [defineCondition(workingHours, ["gar-nicht", "bis-32-stunden"], "§ 15 Abs. 4 BEEG")],
   ],
   mutterschutz: [
-    [defineBedingung(rolle, ["schwanger-entbunden"], "§ 1 MuSchG")],
+    [defineCondition(role, ["schwanger-entbunden"], "§ 1 MuSchG")],
     [
-      defineBedingung(
-        erwerbsart,
+      defineCondition(
+        employment,
         ["angestellt", "ausbildung", "schule-studium"],
         "§ 1 Abs. 2 MuSchG",
       ),
     ],
   ],
   mutterschaftsgeld: [
-    [defineBedingung(rolle, ["schwanger-entbunden"], "§§ 19, 20 MuSchG")],
+    [defineCondition(role, ["schwanger-entbunden"], "§§ 19, 20 MuSchG")],
     [
-      defineBedingung(erwerbsart, ["angestellt", "ausbildung"], "§§ 19, 20 MuSchG"),
-      defineBedingung(krankengeldGesetzlich, ["ja"], "§ 24i Abs. 1 SGB V"),
+      defineCondition(employment, ["angestellt", "ausbildung"], "§§ 19, 20 MuSchG"),
+      defineCondition(statutoryKrankengeld, ["ja"], "§ 24i Abs. 1 SGB V"),
     ],
   ],
 };
 
-export const aufgaben: Aufgabe[] = [
-  { id: 1, titel: "Frauenärztliche Praxis suchen", abschnitt: "vor-der-geburt" },
-  { id: 2, titel: "Hebamme suchen", abschnitt: "vor-der-geburt" },
+export const tasks: Task[] = [
+  { id: 1, title: "Frauenärztliche Praxis suchen", section: "before-birth" },
+  { id: 2, title: "Hebamme suchen", section: "before-birth" },
   {
     id: 3,
-    titel: "Geburtseinrichtung suchen und Anmeldung der Geburt",
-    abschnitt: "vor-der-geburt",
+    title: "Geburtseinrichtung suchen und Anmeldung der Geburt",
+    section: "before-birth",
   },
-  { id: 4, titel: "Geburtsvorbereitungskurse besuchen", abschnitt: "vor-der-geburt" },
-  { id: 5, titel: "Kinderärztliche Praxis suchen", abschnitt: "vor-der-geburt" },
+  { id: 4, title: "Geburtsvorbereitungskurse besuchen", section: "before-birth" },
+  { id: 5, title: "Kinderärztliche Praxis suchen", section: "before-birth" },
   {
     id: 6,
-    titel: "Mutterschaftsgeld beantragen",
-    abschnitt: "vor-der-geburt",
+    title: "Mutterschaftsgeld beantragen",
+    section: "before-birth",
     familienleistung: "mutterschaftsgeld",
   },
   {
     id: 7,
-    titel: "Elterngeld planen",
-    abschnitt: "vor-der-geburt",
+    title: "Elterngeld planen",
+    section: "before-birth",
     familienleistung: "elterngeld",
   },
-  { id: 8, titel: "Vaterschaftsanerkennung", abschnitt: "vor-der-geburt" },
-  { id: 9, titel: "Sorgerechtserklärung", abschnitt: "vor-der-geburt" },
-  { id: 10, titel: "Kitaplatz oder Tagespflegeperson suchen", abschnitt: "vor-der-geburt" },
-  { id: 11, titel: "Anmeldung beim Standesamt", abschnitt: "nach-der-geburt" },
-  { id: 12, titel: "Anmeldung bei der Krankenkasse", abschnitt: "nach-der-geburt" },
-  { id: 13, titel: "Steuerliche Identifikationsnummer erhalten", abschnitt: "nach-der-geburt" },
-  { id: 14, titel: "Kindergeld beantragen", abschnitt: "nach-der-geburt" },
+  { id: 8, title: "Vaterschaftsanerkennung", section: "before-birth" },
+  { id: 9, title: "Sorgerechtserklärung", section: "before-birth" },
+  { id: 10, title: "Kitaplatz oder Tagespflegeperson suchen", section: "before-birth" },
+  { id: 11, title: "Anmeldung beim Standesamt", section: "after-birth" },
+  { id: 12, title: "Anmeldung bei der Krankenkasse", section: "after-birth" },
+  { id: 13, title: "Steuerliche Identifikationsnummer erhalten", section: "after-birth" },
+  { id: 14, title: "Kindergeld beantragen", section: "after-birth" },
   {
     id: 15,
-    titel: "Elterngeld beantragen",
-    abschnitt: "nach-der-geburt",
+    title: "Elterngeld beantragen",
+    section: "after-birth",
     familienleistung: "elterngeld",
   },
   {
     id: 16,
-    titel: "Elternzeit beim Arbeitgeber anmelden",
-    abschnitt: "nach-der-geburt",
+    title: "Elternzeit beim Arbeitgeber anmelden",
+    section: "after-birth",
     familienleistung: "elternzeit",
   },
 ];

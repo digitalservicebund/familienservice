@@ -1,36 +1,34 @@
 /**
- * Konfigurator user flow: an intro, one page per Fakt, then the result. Answers travel as query
+ * Konfigurator user flow: an intro, one page per fact, then the result. Answers travel as query
  * parameters from page to page and are neither sent anywhere nor stored.
  */
-import type { Antworten } from "./engine";
-import { fakten } from "./data";
-import type { Fakt } from "./types";
+import type { Answers } from "./engine";
+import { facts } from "./data";
+import type { Fact } from "./types";
 
-export const KONFIGURATOR_PFAD = "/konfigurator";
-export const ERGEBNIS_PFAD = `${KONFIGURATOR_PFAD}/ergebnis`;
+export const KONFIGURATOR_PATH = "/konfigurator";
+export const RESULT_PATH = `${KONFIGURATOR_PATH}/ergebnis`;
 
-export function faktPfad(fakt: Fakt): string {
-  return `${KONFIGURATOR_PFAD}/${fakt.schluessel}`;
+export function factPath(fact: Fact): string {
+  return `${KONFIGURATOR_PATH}/${fact.key}`;
 }
 
-/** The known answers from the query string; unknown Fakten and werte are dropped. */
-export function getAntwortenFromUrl(url: URL): Antworten {
-  const antworten: Antworten = {};
-  for (const fakt of fakten) {
-    const werte = fakt.antwortoptionen
-      .map((antwortoption) => antwortoption.wert)
-      .filter((wert) => url.searchParams.getAll(fakt.schluessel).includes(wert));
-    if (werte.length > 0) antworten[fakt.schluessel] = werte;
+/** The known answers from the query string; unknown facts and values are dropped. */
+export function getAnswersFromUrl(url: URL): Answers {
+  const answers: Answers = {};
+  for (const fact of facts) {
+    const values = fact.answerOptions
+      .map((answerOption) => answerOption.value)
+      .filter((value) => url.searchParams.getAll(fact.key).includes(value));
+    if (values.length > 0) answers[fact.key] = values;
   }
-  return antworten;
+  return answers;
 }
 
 /** Path with the given answers as query string, so they survive navigating back and forth. */
-export function mitAntworten(pfad: string, antworten: Antworten): string {
+export function withAnswers(path: string, answers: Answers): string {
   const query = new URLSearchParams(
-    Object.entries(antworten).flatMap(([schluessel, werte]) =>
-      werte.map((wert) => [schluessel, wert]),
-    ),
+    Object.entries(answers).flatMap(([key, values]) => values.map((value) => [key, value])),
   );
-  return query.size > 0 ? `${pfad}?${query}` : pfad;
+  return query.size > 0 ? `${path}?${query}` : path;
 }
