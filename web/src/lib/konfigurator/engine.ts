@@ -4,12 +4,7 @@ import type { Condition, Task } from "./types";
 /** Fact.key -> chosen values */
 export type Answers = Record<string, string[]>;
 
-export type Evaluation =
-  | { status: "met" }
-  | { status: "open" }
-  | { status: "unmet"; citation: string };
-
-export type Status = Evaluation["status"];
+export type Status = "met" | "open" | "unmet";
 
 function isMet(condition: Condition, answers: Answers): boolean {
   return (answers[condition.fact.key] ?? []).some((value) =>
@@ -25,7 +20,7 @@ function isMet(condition: Condition, answers: Answers): boolean {
 export function evaluateFamilienleistung(
   familienleistung: FamilienleistungSlug,
   answers: Answers,
-): Evaluation {
+): Status {
   let anyOpen = false;
 
   for (const requirement of requirements[familienleistung]) {
@@ -36,10 +31,7 @@ export function evaluateFamilienleistung(
 
     // All answered, none fits -> requirement failed, the other requirements don't matter
     if (requirement.every((condition) => Object.hasOwn(answers, condition.fact.key))) {
-      return {
-        status: "unmet",
-        citation: requirement.map((condition) => condition.citation).join(", "),
-      };
+      return "unmet";
     }
 
     // Some still unanswered -> may still be met; keep checking, a later one may fail
@@ -47,7 +39,7 @@ export function evaluateFamilienleistung(
   }
 
   // None failed -> open if any is still open, otherwise all are met
-  return { status: anyOpen ? "open" : "met" };
+  return anyOpen ? "open" : "met";
 }
 
 export function getRelevantTasks(answers: Answers): Task[] {
@@ -56,6 +48,6 @@ export function getRelevantTasks(answers: Answers): Task[] {
       // Tasks without a Familienleistung are always relevant
       !task.familienleistung ||
       // Otherwise relevant while the requirements for its Familienleistung are met or still open
-      evaluateFamilienleistung(task.familienleistung, answers).status !== "unmet",
+      evaluateFamilienleistung(task.familienleistung, answers) !== "unmet",
   );
 }

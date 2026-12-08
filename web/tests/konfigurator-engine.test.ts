@@ -9,7 +9,7 @@ import { familienleistungen, tasks } from "../src/lib/konfigurator/data";
 
 function status(answers: Answers) {
   return Object.fromEntries(
-    familienleistungen.map(({ slug }) => [slug, evaluateFamilienleistung(slug, answers).status]),
+    familienleistungen.map(({ slug }) => [slug, evaluateFamilienleistung(slug, answers)]),
   );
 }
 
@@ -57,10 +57,6 @@ describe("evaluateFamilienleistung", () => {
       mutterschutz: "unmet",
       mutterschaftsgeld: "met",
     });
-    expect(evaluateFamilienleistung("elternzeit", pregnantSelfEmployed)).toEqual({
-      status: "unmet",
-      citation: "§ 15 Abs. 1, § 20 Abs. 1 BEEG",
-    });
   });
 
   it("father, full-time: nothing met, despite skipped questions", () => {
@@ -69,10 +65,6 @@ describe("evaluateFamilienleistung", () => {
       elternzeit: "unmet",
       mutterschutz: "unmet",
       mutterschaftsgeld: "unmet",
-    });
-    expect(evaluateFamilienleistung("elterngeld", fatherFullTime)).toEqual({
-      status: "unmet",
-      citation: "§ 1 Abs. 1 Nr. 4, Abs. 6 BEEG",
     });
   });
 
@@ -92,7 +84,7 @@ describe("evaluateFamilienleistung", () => {
       erwerbsart: ["selbststaendig", "angestellt"],
     };
 
-    expect(evaluateFamilienleistung("elternzeit", alsoEmployed).status).toBe("met");
+    expect(evaluateFamilienleistung("elternzeit", alsoEmployed)).toBe("met");
   });
 
   it("stays open while answers are missing", () => {
@@ -102,7 +94,7 @@ describe("evaluateFamilienleistung", () => {
       mutterschutz: "open",
       mutterschaftsgeld: "open",
     });
-    expect(evaluateFamilienleistung("elterngeld", { wohnsitz_de: ["ja"] }).status).toBe("open");
+    expect(evaluateFamilienleistung("elterngeld", { wohnsitz_de: ["ja"] })).toBe("open");
   });
 });
 

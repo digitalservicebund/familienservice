@@ -14,7 +14,6 @@ export type Fact<Value extends string = string> = {
 export type Condition = {
   fact: Fact;
   matchingValues: string[];
-  citation: string;
 };
 
 /**

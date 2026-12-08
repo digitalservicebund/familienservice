@@ -10,9 +10,8 @@ function defineCondition<Value extends string>(
   fact: Fact<Value>,
   // NoInfer: don't infer 'Value' from 'matchingValues', only check them against it
   matchingValues: NoInfer<Value>[],
-  citation: string,
 ): Condition {
-  return { fact, matchingValues, citation };
+  return { fact, matchingValues };
 }
 
 export const familienleistungen = [
@@ -104,37 +103,25 @@ export const facts: Fact[] = [
 
 export const requirements: Record<FamilienleistungSlug, Requirement[]> = {
   elterngeld: [
-    [defineCondition(residenceInGermany, ["ja"], "§ 1 Abs. 1 Nr. 1 BEEG")],
-    [defineCondition(childInHousehold, ["ja"], "§ 1 Abs. 1 Nr. 2, 3 BEEG")],
-    [
-      defineCondition(
-        workingHours,
-        ["gar-nicht", "bis-32-stunden"],
-        "§ 1 Abs. 1 Nr. 4, Abs. 6 BEEG",
-      ),
-    ],
-    [defineCondition(income, ["bis-175000"], "§ 1 Abs. 8 BEEG")],
+    [defineCondition(residenceInGermany, ["ja"])],
+    [defineCondition(childInHousehold, ["ja"])],
+    [defineCondition(workingHours, ["gar-nicht", "bis-32-stunden"])],
+    [defineCondition(income, ["bis-175000"])],
   ],
   elternzeit: [
-    [defineCondition(employment, ["angestellt", "ausbildung"], "§ 15 Abs. 1, § 20 Abs. 1 BEEG")],
-    [defineCondition(childInHousehold, ["ja"], "§ 15 Abs. 1 BEEG")],
-    [defineCondition(workingHours, ["gar-nicht", "bis-32-stunden"], "§ 15 Abs. 4 BEEG")],
+    [defineCondition(employment, ["angestellt", "ausbildung"])],
+    [defineCondition(childInHousehold, ["ja"])],
+    [defineCondition(workingHours, ["gar-nicht", "bis-32-stunden"])],
   ],
   mutterschutz: [
-    [defineCondition(role, ["schwanger-entbunden"], "§ 1 MuSchG")],
-    [
-      defineCondition(
-        employment,
-        ["angestellt", "ausbildung", "schule-studium"],
-        "§ 1 Abs. 2 MuSchG",
-      ),
-    ],
+    [defineCondition(role, ["schwanger-entbunden"])],
+    [defineCondition(employment, ["angestellt", "ausbildung", "schule-studium"])],
   ],
   mutterschaftsgeld: [
-    [defineCondition(role, ["schwanger-entbunden"], "§§ 19, 20 MuSchG")],
+    [defineCondition(role, ["schwanger-entbunden"])],
     [
-      defineCondition(employment, ["angestellt", "ausbildung"], "§§ 19, 20 MuSchG"),
-      defineCondition(statutoryKrankengeld, ["ja"], "§ 24i Abs. 1 SGB V"),
+      defineCondition(employment, ["angestellt", "ausbildung"]),
+      defineCondition(statutoryKrankengeld, ["ja"]),
     ],
   ],
 };

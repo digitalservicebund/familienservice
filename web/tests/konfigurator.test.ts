@@ -82,7 +82,6 @@ describe("Konfigurator result page", () => {
     expect(html).toContain("Wenn Sie Eltern werden");
     expect(html).toContain("Anderer Elternteil");
     expect(html).toContain("Voraussetzungen nicht erfüllt");
-    expect(html).toContain("(§ 1 Abs. 1 Nr. 4, Abs. 6 BEEG)");
     expect(html).toContain("12 Schritte");
     expect(html).toContain('<h2 class="kern-heading">Vor der Geburt</h2>');
     expect(html).toContain('class="kern-task-list__item"');

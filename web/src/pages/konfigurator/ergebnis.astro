@@ -17,7 +17,7 @@ const selectedOptions = facts.flatMap((fact) =>
 );
 const evaluations = familienleistungen.map((familienleistung) => ({
   familienleistung,
-  evaluation: evaluateFamilienleistung(familienleistung.slug, answers),
+  status: evaluateFamilienleistung(familienleistung.slug, answers),
 }));
 const tasks = getRelevantTasks(answers);
 
@@ -57,11 +57,10 @@ const sections: { title: string; section: Task["section"] }[] = [
   <Heading level={2}>Familienleistungen</Heading>
   <ul class="familienleistungen">
     {
-      evaluations.map(({ familienleistung, evaluation }) => (
+      evaluations.map(({ familienleistung, status }) => (
         <li>
           <span class="kern-body">{familienleistung.name}</span>
-          <Badge variant={statusDisplay[evaluation.status].variant}>{statusDisplay[evaluation.status].text}</Badge>
-          {evaluation.status === "unmet" && <span class="kern-body">({evaluation.citation})</span>}
+          <Badge variant={statusDisplay[status].variant}>{statusDisplay[status].text}</Badge>
         </li>
       ))
     }

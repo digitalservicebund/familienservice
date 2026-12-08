@@ -23,8 +23,7 @@ describe("Konfigurator data", () => {
 
   it("has matching values for every condition", () => {
     for (const condition of conditions) {
-      const name = `${condition.fact.key} (${condition.citation})`;
-      expect(condition.matchingValues, name).not.toHaveLength(0);
+      expect(condition.matchingValues, condition.fact.key).not.toHaveLength(0);
     }
   });
 });
