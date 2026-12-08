@@ -13,7 +13,7 @@ function defineCondition<Value extends string>(
   return { fact, matchingValues };
 }
 
-const role = defineFact({
+const rolle = defineFact({
   key: "rolle",
   question: "Wer sind Sie für das Kind?",
   answerOptions: [
@@ -22,7 +22,7 @@ const role = defineFact({
   ],
 });
 
-const employment = defineFact({
+const erwerbsart = defineFact({
   key: "erwerbsart",
   question: "Wie arbeiten Sie derzeit?",
   answerOptions: [
@@ -35,7 +35,7 @@ const employment = defineFact({
   ],
 });
 
-const statutoryKrankengeld = defineFact({
+const krankengeldGesetzlich = defineFact({
   key: "krankengeld_gesetzlich",
   question: "Sind Sie gesetzlich versichert mit Anspruch auf Krankengeld?",
   answerOptions: [
@@ -44,7 +44,7 @@ const statutoryKrankengeld = defineFact({
   ],
 });
 
-const residenceInGermany = defineFact({
+const wohnsitzInDeutschland = defineFact({
   key: "wohnsitz_de",
   question: "Wohnen Sie in Deutschland?",
   answerOptions: [
@@ -53,7 +53,7 @@ const residenceInGermany = defineFact({
   ],
 });
 
-const childInHousehold = defineFact({
+const kindImHaushalt = defineFact({
   key: "kind_im_haushalt",
   question: "Wird das Kind bei Ihnen leben und werden Sie es selbst betreuen?",
   answerOptions: [
@@ -62,7 +62,7 @@ const childInHousehold = defineFact({
   ],
 });
 
-const workingHours = defineFact({
+const arbeitszeit = defineFact({
   key: "arbeitszeit",
   question: "Wie viele Stunden pro Woche wollen Sie arbeiten, solange das Kind klein ist?",
   answerOptions: [
@@ -72,7 +72,7 @@ const workingHours = defineFact({
   ],
 });
 
-const income = defineFact({
+const einkommen = defineFact({
   key: "einkommen",
   question: "Zu versteuerndes Einkommen im Jahr vor der Geburt (bei Paaren beide zusammen)?",
   answerOptions: [
@@ -82,23 +82,23 @@ const income = defineFact({
 });
 
 export const facts: Fact[] = [
-  role,
-  employment,
-  statutoryKrankengeld,
-  residenceInGermany,
-  childInHousehold,
-  workingHours,
-  income,
+  rolle,
+  erwerbsart,
+  krankengeldGesetzlich,
+  wohnsitzInDeutschland,
+  kindImHaushalt,
+  arbeitszeit,
+  einkommen,
 ];
 
 const elterngeld: Familienleistung = {
   name: "Elterngeld",
   slug: "elterngeld", // Must match the slug from Strapi
   requirements: [
-    [defineCondition(residenceInGermany, ["ja"])],
-    [defineCondition(childInHousehold, ["ja"])],
-    [defineCondition(workingHours, ["gar-nicht", "bis-32-stunden"])],
-    [defineCondition(income, ["bis-175000"])],
+    [defineCondition(wohnsitzInDeutschland, ["ja"])],
+    [defineCondition(kindImHaushalt, ["ja"])],
+    [defineCondition(arbeitszeit, ["gar-nicht", "bis-32-stunden"])],
+    [defineCondition(einkommen, ["bis-175000"])],
   ],
 };
 
@@ -106,9 +106,9 @@ const elternzeit: Familienleistung = {
   name: "Elternzeit",
   slug: "elternzeit",
   requirements: [
-    [defineCondition(employment, ["angestellt", "ausbildung"])],
-    [defineCondition(childInHousehold, ["ja"])],
-    [defineCondition(workingHours, ["gar-nicht", "bis-32-stunden"])],
+    [defineCondition(erwerbsart, ["angestellt", "ausbildung"])],
+    [defineCondition(kindImHaushalt, ["ja"])],
+    [defineCondition(arbeitszeit, ["gar-nicht", "bis-32-stunden"])],
   ],
 };
 
@@ -116,8 +116,8 @@ const mutterschutz: Familienleistung = {
   name: "Mutterschutz",
   slug: "mutterschutz",
   requirements: [
-    [defineCondition(role, ["schwanger-entbunden"])],
-    [defineCondition(employment, ["angestellt", "ausbildung", "schule-studium"])],
+    [defineCondition(rolle, ["schwanger-entbunden"])],
+    [defineCondition(erwerbsart, ["angestellt", "ausbildung", "schule-studium"])],
   ],
 };
 
@@ -125,11 +125,11 @@ const mutterschaftsgeld: Familienleistung = {
   name: "Mutterschaftsgeld",
   slug: "mutterschaftsgeld",
   requirements: [
-    [defineCondition(role, ["schwanger-entbunden"])],
+    [defineCondition(rolle, ["schwanger-entbunden"])],
     [
-      defineCondition(employment, ["angestellt", "ausbildung"]),
+      defineCondition(erwerbsart, ["angestellt", "ausbildung"]),
       // OR
-      defineCondition(statutoryKrankengeld, ["ja"]),
+      defineCondition(krankengeldGesetzlich, ["ja"]),
     ],
   ],
 };
