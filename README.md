@@ -41,6 +41,8 @@ The web app reads the CMS with a read-only API token. After the first start, cre
 
 Run `pnpm test`, `pnpm lint`, `pnpm format` and `pnpm typecheck` to check your changes.
 
+Tests live next to the file they test (`*.test.ts`). In `web/src/pages/` their names start with `_`, so Astro does not turn them into routes.
+
 ## Usage
 
 All commands are run from the repository root:

@@ -1,7 +1,7 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { describe, expect, it } from "vitest";
 
-import Heading from "../src/components/kern/Heading.astro";
+import Heading from "./Heading.astro";
 
 describe("Heading", () => {
   it.each([

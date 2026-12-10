@@ -1,7 +1,7 @@
 import type { Core } from "@strapi/strapi";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import app from "../src/index";
+import app from "./index";
 
 function registerWithFakeStrapi() {
   const strapi = { config: { set: vi.fn() }, server: { app: { keys: undefined } } };
