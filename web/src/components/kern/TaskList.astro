@@ -4,7 +4,8 @@
 import Heading from "./Heading.astro";
 
 interface Props {
-  groups: { title: string; tasks: { title: string }[] }[];
+  /** With an id, the item gets data-task-id, so scripts can show or hide it */
+  groups: { title: string; tasks: { id?: number; title: string }[] }[];
 }
 
 const { groups } = Astro.props;
@@ -19,7 +20,7 @@ const { groups } = Astro.props;
         </div>
         <ul class="kern-task-list__list">
           {group.tasks.map((task) => (
-            <li class="kern-task-list__item">
+            <li class="kern-task-list__item" data-task-id={task.id}>
               <div class="kern-task-list__title">
                 <div class="kern-task-list__content-wrapper">
                   <p class="kern-body">{task.title}</p>

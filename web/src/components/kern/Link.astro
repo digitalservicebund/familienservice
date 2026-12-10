@@ -5,9 +5,11 @@ interface Props {
   href: string;
   size?: "default" | "small";
   icon?: "arrow-forward" | "arrow-back";
+  /** Hooks for scripts, e.g. data-konfigurator-reset */
+  [data: `data-${string}`]: string | boolean | undefined;
 }
 
-const { href, size = "default", icon } = Astro.props;
+const { href, size = "default", icon, ...data } = Astro.props;
 ---
 
-<a class:list={["kern-link", size === "small" && "kern-link--small"]} href={href}>{icon && <span class={`kern-icon kern-icon--${icon}`} aria-hidden="true" />}<slot /></a>
+<a class:list={["kern-link", size === "small" && "kern-link--small"]} href={href} {...data}>{icon && <span class={`kern-icon kern-icon--${icon}`} aria-hidden="true" />}<slot /></a>
