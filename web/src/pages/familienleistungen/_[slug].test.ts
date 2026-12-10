@@ -1,8 +1,8 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import FamilienleistungPage from "../src/pages/familienleistungen/[slug].astro";
-import { mockStrapi } from "./strapi-mock";
+import FamilienleistungPage from "./[slug].astro";
+import { mockStrapi } from "../../lib/strapi-mock";
 
 afterEach(() => {
   vi.unstubAllGlobals();

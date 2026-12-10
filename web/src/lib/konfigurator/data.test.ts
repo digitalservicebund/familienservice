@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { facts, familienleistungen, tasks } from "../src/lib/konfigurator/data";
+import { facts, familienleistungen, tasks } from "./data";
 
 const conditions = familienleistungen.flatMap((familienleistung) =>
   familienleistung.requirements.flat(),
