@@ -4,16 +4,28 @@ import Button from "../components/kern/Button.astro";
 import Heading from "../components/kern/Heading.astro";
 import Link from "../components/kern/Link.astro";
 import Layout from "../layouts/Layout.astro";
-import { KONFIGURATOR_PATH } from "../lib/konfigurator/urls";
+import { FIRST_FACT_PATH, KONFIGURATOR_PATH } from "../lib/konfigurator/urls";
 ---
 
 <Layout title="Familienservice">
   <Heading level={1}>Was ist für Sie wichtig, wenn Sie Eltern werden?</Heading>
   <BodyText>Beantworten Sie ein paar Fragen und erhalten Sie Ihre persönliche Übersicht.</BodyText>
-  <div class="kern-mt-lg">
+  <div class="kern-mt-lg kern-btn-wrapper" data-konfigurator-start>
     <Button href={KONFIGURATOR_PATH}>Zum Konfigurator</Button>
+  </div>
+  {/* Shown in the browser instead if answers are stored on the device (lib/konfigurator/browser.ts) */}
+  <div class="kern-mt-lg kern-btn-wrapper" data-konfigurator-resume hidden>
+    <Button href={KONFIGURATOR_PATH} data-konfigurator-resume-link>Weiter, wo Sie aufgehört haben</Button>
+    <Button href={FIRST_FACT_PATH} variant="tertiary" data-konfigurator-reset>Neu starten</Button>
   </div>
   <div class="kern-mt-lg">
     <Link href="/familienleistungen" icon="arrow-forward">Alle Familienleistungen</Link>
   </div>
 </Layout>
+
+<script>
+  import { initHomepage, reloadWhenRestoredFromCache } from "../lib/konfigurator/browser";
+
+  initHomepage();
+  reloadWhenRestoredFromCache();
+</script>

@@ -32,8 +32,10 @@
     "typecheck": "tsc -p web && pnpm --filter @familienservice/cms typecheck"
   },
   "devDependencies": {
+    "@types/jsdom": "^30.0.0",
     "@types/node": "^26.6.11",
     "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "^31.0.1",
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
     "typescript": "^7.0.2",
