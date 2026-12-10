@@ -26,6 +26,11 @@ describe("Konfigurator data", () => {
     for (const condition of conditions) expect(facts).toContain(condition.fact);
   });
 
+  it("asks only facts a condition depends on", () => {
+    const usedFacts = conditions.map((condition) => condition.fact);
+    for (const fact of facts) expect(usedFacts, fact.key).toContain(fact);
+  });
+
   it("has matching values for every condition", () => {
     for (const condition of conditions) {
       expect(condition.matchingValues, condition.fact.key).not.toHaveLength(0);
