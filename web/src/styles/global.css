@@ -3,3 +3,9 @@
 body {
   margin: 0;
 }
+
+/* `hidden` must win over KERN display rules (e.g. flex on task list items and button wrappers):
+   the Konfigurator shows and hides server-rendered content in the browser. */
+[hidden] {
+  display: none !important;
+}
