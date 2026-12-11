@@ -6,6 +6,7 @@
  * the answers stay in the browsers of the people who have the link. Nothing is stored on our side:
  * the link does not expire and cannot be deleted.
  */
+import { facts } from "./data";
 import type { Answers } from "./engine";
 import { sanitizeAnswers } from "./storage";
 import { RESULT_PATH } from "./urls";
@@ -22,9 +23,11 @@ export function answersToFragment(answers: Answers): string {
 /** The known answers from a fragment (with or without "#"); anything else is dropped. */
 export function answersFromFragment(fragment: string): Answers {
   const params = new URLSearchParams(fragment.replace(/^#/, ""));
-  const raw: Record<string, string[]> = {};
-  for (const key of new Set(params.keys())) raw[key] = params.getAll(key);
-  return sanitizeAnswers(raw);
+  // Only the known facts are looked up: names from the link never become property names
+  // (e.g. "__proto__")
+  return sanitizeAnswers(
+    Object.fromEntries(facts.map((fact) => [fact.key, params.getAll(fact.key)])),
+  );
 }
 
 /** Absolute link to the result page with the answers, e.g. for copying. */

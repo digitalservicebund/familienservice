@@ -22,6 +22,14 @@ describe("Konfigurator answers in a shared link", () => {
     expect(answersToFragment({ rolle: ["gibtsnicht"] })).toBe("");
   });
 
+  it("does not let names from the link become property names", () => {
+    const answers = answersFromFragment("#__proto__=x&constructor=y&rolle=anderer-elternteil");
+
+    expect(answers).toEqual({ rolle: ["anderer-elternteil"] });
+    expect(Object.getPrototypeOf(answers)).toBe(Object.prototype);
+    expect(({} as Record<string, unknown>).x).toBeUndefined();
+  });
+
   it("handles empty and broken fragments", () => {
     expect(answersFromFragment("")).toEqual({});
     expect(answersFromFragment("#%E0%A4%A")).toEqual({});
