@@ -7,10 +7,24 @@
  * JavaScript nothing can be entered (and sent along with a form) by accident.
  */
 import { createChecklist, dispatchChecklistCreated } from "./checklist";
+import type { Answers } from "./engine";
+import { answersFromFragment, shareUrl } from "./share";
 import { clearAnswers, loadAnswers, saveAnswers } from "./storage";
 import { RESULT_PATH, resumePath } from "./urls";
 
-type Options = { storage?: Storage; navigate?: (path: string) => void };
+/** What sharing needs from `navigator`: copying and the device's share function, if any. */
+type ShareNavigator = {
+  clipboard?: Pick<Clipboard, "writeText">;
+  share?: (data: ShareData) => Promise<void>;
+};
+
+type Options = {
+  storage?: Storage;
+  navigate?: (path: string) => void;
+  /** The result page was opened with a shared link (see importSharedAnswers) */
+  shared?: boolean;
+  navigator?: ShareNavigator;
+};
 
 function defaultNavigate(path: string): void {
   window.location.assign(path);
@@ -77,8 +91,66 @@ export function initFactPage(
   form.hidden = false;
 }
 
+/**
+ * Shared link (see ./share.ts): takes over the answers from the URL fragment into the storage and
+ * removes them from the address bar. Returns whether the link held answers.
+ */
+export function importSharedAnswers(
+  { location, history }: Pick<Window, "location" | "history"> = window,
+  storage?: Storage,
+): boolean {
+  if (!location.hash) return false;
+  const answers = answersFromFragment(location.hash);
+  history.replaceState(history.state, "", location.pathname + location.search);
+  if (Object.keys(answers).length === 0) return false;
+  saveAnswers(answers, storage);
+  return true;
+}
+
+/** "Checkliste teilen": a dialog that explains what the link shows, with the link to copy or share. */
+function initShare(result: HTMLElement, answers: Answers, navigator?: ShareNavigator): void {
+  const share = result.querySelector<HTMLElement>("[data-share]");
+  const dialog = result.querySelector<HTMLDialogElement>("[data-share-dialog]");
+  const link = dialog?.querySelector<HTMLInputElement>("[data-share-link]");
+  const status = dialog?.querySelector<HTMLElement>("[data-share-status]");
+  if (!share || !dialog || !link || !status) return;
+
+  // Without answers there is nothing personal to share
+  share.hidden = Object.keys(answers).length === 0;
+  link.value = shareUrl(answers, result.ownerDocument.baseURI);
+
+  share.querySelector("[data-share-open]")?.addEventListener("click", () => {
+    status.textContent = "";
+    dialog.showModal();
+  });
+
+  dialog.querySelector("[data-share-copy]")?.addEventListener("click", async () => {
+    try {
+      if (!navigator?.clipboard) throw new Error("No clipboard");
+      await navigator.clipboard.writeText(link.value);
+      status.textContent = "Der Link ist kopiert.";
+    } catch {
+      link.select();
+      status.textContent = "Bitte kopieren Sie den Link selbst.";
+    }
+  });
+
+  const native = dialog.querySelector<HTMLElement>("[data-share-native]");
+  const nativeShare = navigator?.share?.bind(navigator);
+  if (native && nativeShare) {
+    native.hidden = false;
+    native.addEventListener("click", () => {
+      // Rejects when the user closes the share sheet: nothing to do
+      nativeShare({ title: "Checkliste: Wenn Sie Eltern werden", url: link.value }).catch(() => {});
+    });
+  }
+}
+
 /** Result page: shows the given answers, the status per Familienleistung and the relevant tasks. */
-export function initResultPage(root: ParentNode = document, { storage }: Options = {}): void {
+export function initResultPage(
+  root: ParentNode = document,
+  { storage, shared = false, navigator = globalThis.navigator }: Options = {},
+): void {
   const result = root.querySelector<HTMLElement>("[data-konfigurator-result]");
   if (!result) return;
 
@@ -108,6 +180,10 @@ export function initResultPage(root: ParentNode = document, { storage }: Options
   const count = result.querySelector<HTMLElement>("[data-task-count]");
   if (count) count.textContent = `${checklist.tasks.length} Schritte`;
 
+  const sharedNotice = result.querySelector<HTMLElement>("[data-shared-notice]");
+  if (sharedNotice) sharedNotice.hidden = !shared;
+
+  initShare(result, answers, navigator);
   initReset(result, storage);
   result.hidden = false;
   dispatchChecklistCreated(result.ownerDocument ?? document, checklist);

@@ -86,4 +86,13 @@ describe("Konfigurator result page", () => {
     expect(html).toContain('<h2 class="kern-heading-large">Vor der Geburt</h2>');
     expect(html).toContain('href="/konfigurator/rolle" data-konfigurator-reset');
   });
+
+  it("renders the share dialog without any answers or link in it", async () => {
+    const html = await (await render(ResultPage, "/konfigurator/ergebnis")).text();
+
+    expect(html).toMatch(/<dialog class="kern-dialog"[^>]*data-share-dialog/);
+    expect(html).toContain("Checkliste teilen");
+    expect(html).toMatch(/<input[^>]*id="share-link"[^>]*>/);
+    expect(html).not.toMatch(/<input[^>]*value=/);
+  });
 });
