@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { facts, familienleistungen, tasks } from "../src/lib/konfigurator/data";
+import { facts, familienleistungen, tasks } from "./data";
 
 const conditions = familienleistungen.flatMap((familienleistung) =>
   familienleistung.requirements.flat(),
@@ -24,6 +24,11 @@ describe("Konfigurator data", () => {
 
   it("asks every fact a condition depends on", () => {
     for (const condition of conditions) expect(facts).toContain(condition.fact);
+  });
+
+  it("asks only facts a condition depends on", () => {
+    const usedFacts = conditions.map((condition) => condition.fact);
+    for (const fact of facts) expect(usedFacts, fact.key).toContain(fact);
   });
 
   it("has matching values for every condition", () => {

@@ -8,7 +8,7 @@ import { getViteConfig } from "astro/config";
 export default getViteConfig(
   {
     test: {
-      include: ["tests/**/*.test.ts"],
+      include: ["src/**/*.test.ts"],
       // Every Strapi request needs the API token (src/lib/strapi.ts); the tests mock fetch.
       env: { STRAPI_API_TOKEN: "test-token" },
     },
