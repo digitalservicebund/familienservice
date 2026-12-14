@@ -1,0 +1,74 @@
+---
+// "Checkliste teilen" on the result page: a button and a KERN dialog
+// (https://www.kern-ux.de/komponenten/dialog) that says in plain language what the link shows
+// before it is copied or shared. The browser fills in the link and the answers
+// (lib/konfigurator/browser.ts); the answers are only in the link, never sent to us.
+import Button from "./kern/Button.astro";
+import { facts } from "../lib/konfigurator/data";
+---
+
+<div class="kern-btn-wrapper share" data-share hidden>
+  <Button type="button" variant="secondary" data-share-open>Checkliste teilen</Button>
+</div>
+
+<dialog class="kern-dialog" aria-labelledby="share-heading" data-share-dialog>
+  <header class="kern-dialog__header">
+    <h2 class="kern-title kern-title--large" id="share-heading">Checkliste teilen</h2>
+  </header>
+  <section class="kern-dialog__body">
+    <p class="kern-body">
+      Mit diesem Link sieht eine andere Person dieselbe Checkliste wie Sie. Zum Beispiel Ihre
+      Partnerin oder Ihr Partner.
+    </p>
+    <div>
+      <p class="kern-body kern-body--bold">Im Link stehen diese Angaben von Ihnen:</p>
+      <ul class="kern-list kern-list--bullet share__answers">
+        {
+          facts.flatMap((fact) =>
+            fact.answerOptions.map((answerOption) => (
+              <li class="kern-body" data-answer={`${fact.key}=${answerOption.value}`} hidden>
+                {fact.question} <strong>{answerOption.label}</strong>
+              </li>
+            )),
+          )
+        }
+      </ul>
+    </div>
+    <p class="kern-body">
+      Jede Person, die den Link hat, kann diese Angaben sehen. Teilen Sie den Link nur mit Menschen,
+      denen Sie vertrauen.
+    </p>
+    <p class="kern-body">
+      Der Link hat kein Ablaufdatum. Sie können ihn nicht löschen. Ihre Angaben werden dabei nicht
+      an uns geschickt und nicht bei uns gespeichert. Sie stehen nur im Link.
+    </p>
+    <div class="kern-form-input share__link">
+      <label class="kern-label" for="share-link">Link zu Ihrer Checkliste</label>
+      <input class="kern-form-input__input" id="share-link" type="text" readonly data-share-link />
+    </div>
+    <p class="kern-body" role="status" data-share-status></p>
+  </section>
+  <footer class="kern-dialog__footer">
+    <Button type="button" data-share-copy>Link kopieren</Button>
+    <Button type="button" variant="secondary" data-share-native hidden>Teilen</Button>
+    <form method="dialog" class="share__close">
+      <Button variant="tertiary">Schließen</Button>
+    </form>
+  </footer>
+</dialog>
+
+<style>
+  .share {
+    margin-block: var(--kern-metric-space-default, 16px) var(--kern-metric-space-large, 24px);
+  }
+  .share__answers {
+    margin-top: var(--kern-metric-space-small, 8px);
+  }
+  .share__link {
+    width: 100%;
+  }
+  /* The button inside the form is laid out like the other footer buttons */
+  .share__close {
+    display: contents;
+  }
+</style>

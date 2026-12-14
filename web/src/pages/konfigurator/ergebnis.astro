@@ -2,6 +2,7 @@
 // Result page: the given answers, the Familienleistungen with their status and the relevant tasks.
 // The server knows no answers: it renders every answer, every status and every task, and the
 // browser shows those that apply (lib/konfigurator/browser.ts).
+import ShareChecklist from "../../components/ShareChecklist.astro";
 import Badge from "../../components/kern/Badge.astro";
 import BodyText from "../../components/kern/BodyText.astro";
 import Heading from "../../components/kern/Heading.astro";
@@ -32,6 +33,19 @@ const sections: { title: string; section: Task["section"] }[] = [
   </BodyText>
 
   <div data-konfigurator-result hidden>
+    <div class="kern-alert kern-alert--info shared-notice" role="status" data-shared-notice hidden>
+      <div class="kern-alert__header">
+        <span class="kern-icon kern-icon--info" aria-hidden="true"></span>
+        <span class="kern-title">Diese Checkliste wurde mit Ihnen geteilt</span>
+      </div>
+      <div class="kern-alert__body">
+        <p class="kern-body">
+          Die Angaben aus dem Link sind jetzt in Ihrem Browser gespeichert. Sie können sie ändern
+          oder zurücksetzen.
+        </p>
+      </div>
+    </div>
+
     <div class="answers">
       <span class="kern-label">Ihre Angaben:</span>
       {
@@ -49,6 +63,8 @@ const sections: { title: string; section: Task["section"] }[] = [
         <Link href={FIRST_FACT_PATH} size="small" data-konfigurator-reset>Zurücksetzen</Link>
       </span>
     </div>
+
+    <ShareChecklist />
 
     <Heading level={2}>Familienleistungen</Heading>
     <ul class="familienleistungen">
@@ -82,13 +98,21 @@ const sections: { title: string; section: Task["section"] }[] = [
 </KonfiguratorLayout>
 
 <script>
-  import { initResultPage, reloadWhenRestoredFromCache } from "../../lib/konfigurator/browser";
+  import {
+    importSharedAnswers,
+    initResultPage,
+    reloadWhenRestoredFromCache,
+  } from "../../lib/konfigurator/browser";
 
-  initResultPage();
+  // A shared link brings its answers in the URL fragment, which never reaches the server
+  initResultPage(document, { shared: importSharedAnswers() });
   reloadWhenRestoredFromCache();
 </script>
 
 <style>
+  .shared-notice {
+    margin-top: var(--kern-metric-space-large, 24px);
+  }
   .answers {
     display: flex;
     flex-wrap: wrap;

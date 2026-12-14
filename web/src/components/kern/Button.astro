@@ -5,18 +5,19 @@ interface Props {
   variant?: "primary" | "secondary" | "tertiary";
   href?: string;
   type?: "submit" | "button";
+  hidden?: boolean;
   /** Hooks for scripts, e.g. data-konfigurator-reset */
   [data: `data-${string}`]: string | boolean | undefined;
 }
 
-const { variant = "primary", href, type = "submit", ...data } = Astro.props;
+const { variant = "primary", href, type = "submit", hidden, ...data } = Astro.props;
 const classes = ["kern-btn", `kern-btn--${variant}`];
 ---
 
 {
   href ? (
-    <a class:list={classes} href={href} {...data}><span class="kern-label"><slot /></span></a>
+    <a class:list={classes} href={href} hidden={hidden} {...data}><span class="kern-label"><slot /></span></a>
   ) : (
-    <button class:list={classes} type={type} {...data}><span class="kern-label"><slot /></span></button>
+    <button class:list={classes} type={type} hidden={hidden} {...data}><span class="kern-label"><slot /></span></button>
   )
 }

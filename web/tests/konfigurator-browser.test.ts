@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CHECKLIST_CREATED, type ChecklistCreatedDetail } from "../src/lib/konfigurator/checklist";
 import {
+  importSharedAnswers,
   initFactPage,
   initHomepage,
   initResultPage,
@@ -21,14 +22,22 @@ let dom: JSDOM | undefined;
 let window: JSDOM["window"];
 let document: Document;
 
-async function show(page: Parameters<AstroContainer["renderToString"]>[0], params = {}) {
+async function show(
+  page: Parameters<AstroContainer["renderToString"]>[0],
+  params = {},
+  url = "http://localhost/",
+) {
   const container = await AstroContainer.create();
   const html = await container.renderToString(page, { params });
   // Scripts are not run (the test calls the init functions itself); jsdom's "navigation not
   // implemented" messages on link clicks are not forwarded to the console
-  dom = new JSDOM(html, { url: "http://localhost/", virtualConsole: new VirtualConsole() });
+  dom = new JSDOM(html, { url, virtualConsole: new VirtualConsole() });
   window = dom.window;
   document = window.document;
+  // jsdom has no modal dialogs
+  window.HTMLDialogElement.prototype.showModal = function showModal() {
+    this.open = true;
+  };
   // The page code creates its event with the global CustomEvent, as in the browser
   vi.stubGlobal("CustomEvent", window.CustomEvent);
 }
@@ -145,7 +154,7 @@ describe("result page", () => {
 
     initResultPage(document, { storage });
 
-    expect(visible("[data-answer]")).toEqual([
+    expect(visible(".answers [data-answer]")).toEqual([
       "Anderer Elternteil",
       "Angestellt",
       "Ja",
@@ -168,7 +177,7 @@ describe("result page", () => {
 
     initResultPage(document, { storage });
 
-    expect(visible("[data-answer]")).toEqual([]);
+    expect(visible(".answers [data-answer]")).toEqual([]);
     expect(visible("[data-no-answers]")).toEqual(["keine"]);
     expect(visible("[data-status]")).toEqual(Array(4).fill("Noch offen"));
     expect(visible("[data-task-count]")).toEqual(["16 Schritte"]);
@@ -214,5 +223,132 @@ describe("back/forward cache", () => {
 
     target.dispatchEvent(pageshow(true));
     expect(reload).toHaveBeenCalledOnce();
+  });
+});
+
+describe("sharing the checklist", () => {
+  const father = {
+    rolle: ["anderer-elternteil"],
+    erwerbsart: ["angestellt"],
+    wohnsitz_de: ["ja"],
+    kind_im_haushalt: ["ja"],
+    arbeitszeit: ["mehr-als-32-stunden"],
+  };
+
+  function link(): string {
+    return document.querySelector<HTMLInputElement>("[data-share-link]")?.value ?? "";
+  }
+
+  function click(selector: string): void {
+    document.querySelector<HTMLElement>(selector)?.click();
+  }
+
+  it("offers no sharing without answers", async () => {
+    await show(ResultPage, {}, "http://localhost/konfigurator/ergebnis");
+
+    initResultPage(document, { storage });
+
+    expect(visible("[data-share-open]")).toEqual([]);
+  });
+
+  it("explains which answers the link shows, before it is shared", async () => {
+    saveAnswers({ rolle: ["schwanger-entbunden"] }, storage);
+    await show(ResultPage, {}, "http://localhost/konfigurator/ergebnis");
+    initResultPage(document, { storage });
+
+    click("[data-share-open]");
+
+    expect(document.querySelector<HTMLDialogElement>("[data-share-dialog]")?.open).toBe(true);
+    expect(visible("[data-share-dialog] [data-answer]")).toEqual([
+      "Wer sind Sie für das Kind? Schwanger bzw. entbunden",
+    ]);
+    expect(document.querySelector("[data-share-dialog]")?.textContent).toContain(
+      "Der Link hat kein Ablaufdatum.",
+    );
+    expect(link()).toBe("http://localhost/konfigurator/ergebnis#rolle=schwanger-entbunden");
+  });
+
+  it("copies the link", async () => {
+    saveAnswers({ rolle: ["schwanger-entbunden"] }, storage);
+    await show(ResultPage, {}, "http://localhost/konfigurator/ergebnis");
+    const writeText = vi.fn(async () => {});
+    initResultPage(document, { storage, navigator: { clipboard: { writeText } } });
+
+    click("[data-share-open]");
+    click("[data-share-copy]");
+    await vi.waitFor(() =>
+      expect(visible("[data-share-status]")).toEqual(["Der Link ist kopiert."]),
+    );
+
+    expect(writeText).toHaveBeenCalledWith(link());
+  });
+
+  it("asks to copy the link by hand if the browser can't", async () => {
+    saveAnswers({ rolle: ["schwanger-entbunden"] }, storage);
+    await show(ResultPage, {}, "http://localhost/konfigurator/ergebnis");
+    initResultPage(document, { storage, navigator: {} });
+
+    click("[data-share-copy]");
+
+    await vi.waitFor(() =>
+      expect(visible("[data-share-status]")).toEqual(["Bitte kopieren Sie den Link selbst."]),
+    );
+  });
+
+  it("uses the device's share function, if there is one", async () => {
+    saveAnswers({ rolle: ["schwanger-entbunden"] }, storage);
+    await show(ResultPage, {}, "http://localhost/konfigurator/ergebnis");
+    const share = vi.fn(async () => {});
+    initResultPage(document, { storage, navigator: { share } });
+
+    click("[data-share-native]");
+
+    expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: link() }));
+  });
+
+  it("hides the share function on devices without one", async () => {
+    saveAnswers({ rolle: ["schwanger-entbunden"] }, storage);
+    await show(ResultPage, {}, "http://localhost/konfigurator/ergebnis");
+
+    initResultPage(document, { storage, navigator: {} });
+
+    expect(document.querySelector<HTMLElement>("[data-share-native]")?.hidden).toBe(true);
+  });
+
+  it("shows the same checklist to the person who opens the link", async () => {
+    // Person A creates the link
+    saveAnswers(father, storage);
+    await show(ResultPage, {}, "http://localhost/konfigurator/ergebnis");
+    initResultPage(document, { storage });
+    const sharedLink = link();
+    const tasksOfA = visible("[data-task-id]");
+
+    // Person B opens it, in another browser
+    const storageOfB = memoryStorage();
+    await show(ResultPage, {}, sharedLink);
+    const shared = importSharedAnswers(window, storageOfB);
+    initResultPage(document, { storage: storageOfB, shared });
+
+    expect(shared).toBe(true);
+    expect(visible("[data-task-id]")).toEqual(tasksOfA);
+    expect(loadAnswers(storageOfB)).toEqual(father);
+    expect(visible("[data-shared-notice] .kern-title")).toEqual([
+      "Diese Checkliste wurde mit Ihnen geteilt",
+    ]);
+    // The answers don't stay in the address bar (nor in this history entry)
+    expect(window.location.href).toBe("http://localhost/konfigurator/ergebnis");
+  });
+
+  it("ignores links without usable answers, and shows no notice", async () => {
+    saveAnswers({ rolle: ["schwanger-entbunden"] }, storage);
+    await show(ResultPage, {}, "http://localhost/konfigurator/ergebnis#rolle=gibtsnicht");
+
+    const shared = importSharedAnswers(window, storage);
+    initResultPage(document, { storage, shared });
+
+    expect(shared).toBe(false);
+    expect(loadAnswers(storage)).toEqual({ rolle: ["schwanger-entbunden"] });
+    expect(visible("[data-shared-notice]")).toEqual([]);
+    expect(window.location.hash).toBe("");
   });
 });
