@@ -2,6 +2,9 @@ import type { Core } from "@strapi/strapi";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import app from "./index";
+import { seed } from "./seed";
+
+vi.mock("./seed", () => ({ seed: vi.fn() }));
 
 function registerWithFakeStrapi() {
   const strapi = { config: { set: vi.fn() }, server: { app: { keys: undefined } } };
@@ -53,5 +56,14 @@ describe("register", () => {
     expect(() => registerWithFakeStrapi()).toThrow(
       "Unresolved 1Password references in ADMIN_JWT_SECRET",
     );
+  });
+});
+
+describe("bootstrap", () => {
+  it("creates the missing Familienleistungen", async () => {
+    const strapi = {} as Core.Strapi;
+    await app.bootstrap({ strapi });
+
+    expect(seed).toHaveBeenCalledWith(strapi);
   });
 });
