@@ -1,7 +1,7 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { describe, expect, it } from "vitest";
 
-import Header from "../src/components/Header.astro";
+import Header from "./Header.astro";
 
 async function render(path: string) {
   const container = await AstroContainer.create();
