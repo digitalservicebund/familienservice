@@ -42,7 +42,7 @@ async function readSlugs(folder: string) {
   return entries
     .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
     .map((entry) => entry.name)
-    .sort();
+    .sort((first, second) => first.localeCompare(second));
 }
 
 export async function seed(
