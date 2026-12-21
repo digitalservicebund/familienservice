@@ -17,6 +17,12 @@ const { title, back } = Astro.props;
     <p class="konfigurator__back">
       <Link href={back.href} size="small" icon="arrow-back">{back.label}</Link>
     </p>
+    <noscript>
+      <p class="kern-body konfigurator__noscript">
+        Bitte aktivieren Sie JavaScript. Der Konfigurator verarbeitet Ihre Angaben nur in Ihrem
+        Browser und braucht dafür JavaScript.
+      </p>
+    </noscript>
     <slot />
     <PrototypeNotice />
   </div>
@@ -28,6 +34,9 @@ const { title, back } = Astro.props;
   }
   .konfigurator__back {
     margin-bottom: var(--kern-metric-space-default, 16px);
+  }
+  .konfigurator__noscript {
+    margin-block: var(--kern-metric-space-large, 24px);
   }
   .konfigurator :global(.kern-progress) {
     margin-bottom: var(--kern-metric-space-large, 24px);

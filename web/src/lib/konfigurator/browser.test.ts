@@ -1,0 +1,206 @@
+// The Konfigurator in the browser, on the markup the server renders: the pages are rendered with
+// Astro (in Node) and loaded into a jsdom window.
+import { experimental_AstroContainer as AstroContainer } from "astro/container";
+import { JSDOM, VirtualConsole } from "jsdom";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { CHECKLIST_CREATED, type ChecklistCreatedDetail } from "./checklist";
+import { initFactPage, initHomepage, initResultPage, reloadWhenRestoredFromCache } from "./browser";
+import { STORAGE_KEY, loadAnswers, saveAnswers } from "./storage";
+import HomePage from "../../pages/index.astro";
+import FactPage from "../../pages/konfigurator/[fact].astro";
+import ResultPage from "../../pages/konfigurator/ergebnis.astro";
+
+let dom: JSDOM | undefined;
+let window: JSDOM["window"];
+let document: Document;
+
+async function show(page: Parameters<AstroContainer["renderToString"]>[0], params = {}) {
+  const container = await AstroContainer.create();
+  const html = await container.renderToString(page, { params });
+  // Scripts are not run (the test calls the init functions itself); jsdom's "navigation not
+  // implemented" messages on link clicks are not forwarded to the console
+  dom = new JSDOM(html, { url: "http://localhost/", virtualConsole: new VirtualConsole() });
+  window = dom.window;
+  document = window.document;
+  // The page code creates its event with the global CustomEvent and stores the answers in the
+  // global localStorage, as in the browser
+  vi.stubGlobal("CustomEvent", window.CustomEvent);
+  vi.stubGlobal("localStorage", window.localStorage);
+}
+
+function visible(selector: string): string[] {
+  return [...document.querySelectorAll<HTMLElement>(selector)]
+    .filter((element) => !element.closest("[hidden]"))
+    .map((element) => element.textContent?.trim() ?? "");
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  dom?.window.close();
+  dom = undefined;
+});
+
+describe("homepage", () => {
+  it("starts the Konfigurator without stored answers", async () => {
+    await show(HomePage);
+
+    initHomepage(document);
+
+    expect(visible(".kern-btn")).toEqual(["Zum Konfigurator"]);
+  });
+
+  it("continues where the user left off, or starts over", async () => {
+    await show(HomePage);
+    saveAnswers({ rolle: ["anderer-elternteil"] });
+
+    initHomepage(document);
+
+    expect(visible(".kern-btn")).toEqual(["Weiter, wo Sie aufgehört haben", "Neu starten"]);
+    expect(document.querySelector("[data-konfigurator-resume-link]")?.getAttribute("href")).toBe(
+      "/konfigurator/erwerbsart",
+    );
+
+    document.querySelector<HTMLElement>("[data-konfigurator-reset]")?.click();
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+});
+
+describe("question page", () => {
+  it("preselects the stored answer and shows the form", async () => {
+    await show(FactPage, { fact: "rolle" });
+    saveAnswers({ rolle: ["anderer-elternteil"] });
+
+    initFactPage(document, { navigate: vi.fn() });
+
+    const checked = document.querySelector<HTMLInputElement>("input:checked");
+    expect(checked?.value).toBe("anderer-elternteil");
+    expect(document.querySelector("form")?.hidden).toBe(false);
+  });
+
+  it("stores the answer next to the others and goes on, without sending anything", async () => {
+    await show(FactPage, { fact: "erwerbsart" });
+    saveAnswers({ rolle: ["anderer-elternteil"] });
+    const navigate = vi.fn();
+    initFactPage(document, { navigate });
+
+    document.querySelector<HTMLInputElement>('input[value="selbststaendig"]')!.checked = true;
+    const submit = new window.Event("submit", { cancelable: true });
+    document.querySelector("form")!.dispatchEvent(submit);
+
+    expect(submit.defaultPrevented).toBe(true);
+    expect(loadAnswers()).toEqual({
+      rolle: ["anderer-elternteil"],
+      erwerbsart: ["selbststaendig"],
+    });
+    expect(navigate).toHaveBeenCalledWith("/konfigurator/krankengeld_gesetzlich");
+  });
+});
+
+describe("result page", () => {
+  it("creates a different checklist for different answers", async () => {
+    const tasksFor = async (answers: Record<string, string[]>) => {
+      await show(ResultPage);
+      saveAnswers(answers);
+      initResultPage(document);
+      return visible("[data-task-id]");
+    };
+
+    const mother = await tasksFor({ rolle: ["schwanger-entbunden"], erwerbsart: ["angestellt"] });
+    const father = await tasksFor({
+      rolle: ["anderer-elternteil"],
+      erwerbsart: ["angestellt"],
+      wohnsitz_de: ["ja"],
+      kind_im_haushalt: ["ja"],
+      arbeitszeit: ["mehr-als-32-stunden"],
+    });
+
+    expect(mother).toContain("Mutterschaftsgeld beantragen");
+    expect(father).not.toContain("Mutterschaftsgeld beantragen");
+    expect(father).not.toContain("Elterngeld beantragen");
+    expect(father).toContain("Hebamme suchen");
+  });
+
+  it("shows the given answers, one status per Familienleistung and the number of tasks", async () => {
+    await show(ResultPage);
+    saveAnswers({
+      rolle: ["anderer-elternteil"],
+      erwerbsart: ["angestellt"],
+      wohnsitz_de: ["ja"],
+      kind_im_haushalt: ["ja"],
+      arbeitszeit: ["mehr-als-32-stunden"],
+    });
+
+    initResultPage(document);
+
+    expect(visible("[data-answer]")).toEqual([
+      "Anderer Elternteil",
+      "Angestellt",
+      "Ja",
+      "Ja",
+      "Mehr als 32 Stunden",
+    ]);
+    expect(visible("[data-no-answers]")).toEqual([]);
+    expect(visible("[data-familienleistung] [data-status]")).toEqual([
+      "Voraussetzungen nicht erfüllt",
+      "Voraussetzungen nicht erfüllt",
+      "Voraussetzungen nicht erfüllt",
+      "Voraussetzungen nicht erfüllt",
+    ]);
+    expect(visible("[data-task-count]")).toEqual(["12 Schritte"]);
+    expect(visible("[data-task-id]")).toHaveLength(12);
+  });
+
+  it("works without answers (skipped)", async () => {
+    await show(ResultPage);
+
+    initResultPage(document);
+
+    expect(visible("[data-answer]")).toEqual([]);
+    expect(visible("[data-no-answers]")).toEqual(["keine"]);
+    expect(visible("[data-status]")).toEqual(Array(4).fill("Noch offen"));
+    expect(visible("[data-task-count]")).toEqual(["16 Schritte"]);
+  });
+
+  it("triggers the event „Checkliste erzeugt“ without any answers in it", async () => {
+    await show(ResultPage);
+    saveAnswers({ rolle: ["schwanger-entbunden"] });
+    const listener = vi.fn();
+    document.addEventListener(CHECKLIST_CREATED, listener);
+
+    initResultPage(document);
+    document.removeEventListener(CHECKLIST_CREATED, listener);
+
+    expect(listener).toHaveBeenCalledOnce();
+    const detail: ChecklistCreatedDetail = listener.mock.calls[0][0].detail;
+    expect(detail).toEqual({ taskCount: 16 });
+  });
+
+  it("forgets the answers on „Zurücksetzen“", async () => {
+    await show(ResultPage);
+    saveAnswers({ rolle: ["schwanger-entbunden"] });
+    initResultPage(document);
+
+    document.querySelector<HTMLElement>("[data-konfigurator-reset]")?.click();
+
+    expect(loadAnswers()).toEqual({});
+  });
+});
+
+describe("back/forward cache", () => {
+  function pageshow(persisted: boolean): Event {
+    return Object.assign(new Event("pageshow"), { persisted });
+  }
+
+  it("reloads a page restored from the cache, so it shows the answers as stored now", () => {
+    const target = new EventTarget();
+    const reload = vi.fn();
+    reloadWhenRestoredFromCache(target, reload);
+
+    target.dispatchEvent(pageshow(false));
+    expect(reload).not.toHaveBeenCalled();
+
+    target.dispatchEvent(pageshow(true));
+    expect(reload).toHaveBeenCalledOnce();
+  });
+});

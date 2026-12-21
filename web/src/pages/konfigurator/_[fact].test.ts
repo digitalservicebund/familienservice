@@ -12,34 +12,33 @@ async function render(path: string, params: { fact: string }) {
 }
 
 describe("Konfigurator question page", () => {
-  it("renders the question as KERN radio group with progress, sending to the next question", async () => {
+  it("renders the question as KERN radio group with progress, leading to the next question", async () => {
     const html = await (await render("/konfigurator/rolle", { fact: "rolle" })).text();
 
     expect(html).toContain('<progress id="kern-progress" max="7" value="1">');
     expect(html).toContain("Frage 1 von 7");
     expect(html).toMatch(/<h1 class="kern-heading-large"[^>]*>Wer sind Sie für das Kind\?<\/h1>/);
-    expect(html).toMatch(/<form method="get" action="\/konfigurator\/erwerbsart">/);
+    expect(html).toMatch(
+      /<form action="\/konfigurator\/erwerbsart" data-konfigurator-fact="rolle" hidden>/,
+    );
     expect(html.match(/class="kern-form-check__radio"/g)).toHaveLength(2);
     expect(html).toContain('href="/konfigurator"');
   });
 
-  it("keeps earlier answers and sends the last question to the result page", async () => {
-    const response = await render("/konfigurator/einkommen?arbeitszeit=gar-nicht", {
-      fact: "einkommen",
-    });
-    const html = await response.text();
+  it("sends the last question to the result page", async () => {
+    const html = await (await render("/konfigurator/einkommen", { fact: "einkommen" })).text();
 
-    expect(html).toMatch(/<form method="get" action="\/konfigurator\/ergebnis">/);
-    expect(html).toMatch(/<input type="hidden" name="arbeitszeit" value="gar-nicht"/);
-    expect(html).toContain('href="/konfigurator/arbeitszeit?arbeitszeit=gar-nicht"');
+    expect(html).toMatch(/<form action="\/konfigurator\/ergebnis"/);
+    expect(html).toContain('href="/konfigurator/arbeitszeit"');
   });
 
-  it("preselects the given answer when going back", async () => {
+  it("ignores answers in the URL: the server never sees nor renders them", async () => {
     const html = await (
       await render("/konfigurator/rolle?rolle=anderer-elternteil", { fact: "rolle" })
     ).text();
 
-    expect(html).toMatch(/value="anderer-elternteil"[^>]*checked/);
+    expect(html).not.toMatch(/checked/);
+    expect(html).not.toContain('type="hidden"');
   });
 
   it("answers unknown questions with 404", async () => {
