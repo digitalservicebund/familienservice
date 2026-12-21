@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { facts } from "../src/lib/konfigurator/data";
 import {
@@ -9,15 +10,14 @@ import {
   saveAnswers,
 } from "../src/lib/konfigurator/storage";
 import { resumePath } from "../src/lib/konfigurator/urls";
-import { memoryStorage } from "./memory-storage";
 
 describe("Konfigurator storage", () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
+  // The jsdom environment has one localStorage for all tests of this file
+  beforeEach(() => {
+    localStorage.clear();
   });
 
   it("saves and loads answers", () => {
-    vi.stubGlobal("localStorage", memoryStorage());
     const answers = { rolle: ["anderer-elternteil"], arbeitszeit: ["gar-nicht"] };
 
     saveAnswers(answers);
@@ -26,13 +26,11 @@ describe("Konfigurator storage", () => {
   });
 
   it("forgets the answers", () => {
-    const storage = memoryStorage();
-    vi.stubGlobal("localStorage", storage);
     saveAnswers({ rolle: ["anderer-elternteil"] });
 
     clearAnswers();
 
-    expect(storage.getItem(STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
     expect(loadAnswers()).toEqual({});
   });
 
@@ -43,7 +41,7 @@ describe("Konfigurator storage", () => {
   });
 
   it("ignores unusable stored values", () => {
-    vi.stubGlobal("localStorage", memoryStorage({ [STORAGE_KEY]: "{kaputt" }));
+    localStorage.setItem(STORAGE_KEY, "{kaputt");
 
     expect(loadAnswers()).toEqual({});
   });

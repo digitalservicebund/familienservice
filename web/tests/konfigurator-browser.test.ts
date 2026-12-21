@@ -2,7 +2,7 @@
 // Astro (in Node) and loaded into a jsdom window.
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { JSDOM, VirtualConsole } from "jsdom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CHECKLIST_CREATED, type ChecklistCreatedDetail } from "../src/lib/konfigurator/checklist";
 import {
@@ -15,7 +15,6 @@ import { STORAGE_KEY, loadAnswers, saveAnswers } from "../src/lib/konfigurator/s
 import HomePage from "../src/pages/index.astro";
 import FactPage from "../src/pages/konfigurator/[fact].astro";
 import ResultPage from "../src/pages/konfigurator/ergebnis.astro";
-import { memoryStorage } from "./memory-storage";
 
 let dom: JSDOM | undefined;
 let window: JSDOM["window"];
@@ -29,8 +28,10 @@ async function show(page: Parameters<AstroContainer["renderToString"]>[0], param
   dom = new JSDOM(html, { url: "http://localhost/", virtualConsole: new VirtualConsole() });
   window = dom.window;
   document = window.document;
-  // The page code creates its event with the global CustomEvent, as in the browser
+  // The page code creates its event with the global CustomEvent and stores the answers in the
+  // global localStorage, as in the browser
   vi.stubGlobal("CustomEvent", window.CustomEvent);
+  vi.stubGlobal("localStorage", window.localStorage);
 }
 
 function visible(selector: string): string[] {
@@ -39,11 +40,6 @@ function visible(selector: string): string[] {
     .map((element) => element.textContent?.trim() ?? "");
 }
 
-let storage: Storage;
-beforeEach(() => {
-  storage = memoryStorage();
-  vi.stubGlobal("localStorage", storage);
-});
 afterEach(() => {
   vi.unstubAllGlobals();
   dom?.window.close();
@@ -60,8 +56,8 @@ describe("homepage", () => {
   });
 
   it("continues where the user left off, or starts over", async () => {
-    saveAnswers({ rolle: ["anderer-elternteil"] });
     await show(HomePage);
+    saveAnswers({ rolle: ["anderer-elternteil"] });
 
     initHomepage(document);
 
@@ -71,14 +67,14 @@ describe("homepage", () => {
     );
 
     document.querySelector<HTMLElement>("[data-konfigurator-reset]")?.click();
-    expect(storage.getItem(STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 });
 
 describe("question page", () => {
   it("preselects the stored answer and shows the form", async () => {
-    saveAnswers({ rolle: ["anderer-elternteil"] });
     await show(FactPage, { fact: "rolle" });
+    saveAnswers({ rolle: ["anderer-elternteil"] });
 
     initFactPage(document, { navigate: vi.fn() });
 
@@ -88,8 +84,8 @@ describe("question page", () => {
   });
 
   it("stores the answer next to the others and goes on, without sending anything", async () => {
-    saveAnswers({ rolle: ["anderer-elternteil"] });
     await show(FactPage, { fact: "erwerbsart" });
+    saveAnswers({ rolle: ["anderer-elternteil"] });
     const navigate = vi.fn();
     initFactPage(document, { navigate });
 
@@ -109,9 +105,8 @@ describe("question page", () => {
 describe("result page", () => {
   it("creates a different checklist for different answers", async () => {
     const tasksFor = async (answers: Record<string, string[]>) => {
-      localStorage.clear();
-      saveAnswers(answers);
       await show(ResultPage);
+      saveAnswers(answers);
       initResultPage(document);
       return visible("[data-task-id]");
     };
@@ -132,6 +127,7 @@ describe("result page", () => {
   });
 
   it("shows the given answers, one status per Familienleistung and the number of tasks", async () => {
+    await show(ResultPage);
     saveAnswers({
       rolle: ["anderer-elternteil"],
       erwerbsart: ["angestellt"],
@@ -139,7 +135,6 @@ describe("result page", () => {
       kind_im_haushalt: ["ja"],
       arbeitszeit: ["mehr-als-32-stunden"],
     });
-    await show(ResultPage);
 
     initResultPage(document);
 
@@ -173,8 +168,8 @@ describe("result page", () => {
   });
 
   it("triggers the event „Checkliste erzeugt“ without any answers in it", async () => {
-    saveAnswers({ rolle: ["schwanger-entbunden"] });
     await show(ResultPage);
+    saveAnswers({ rolle: ["schwanger-entbunden"] });
     const listener = vi.fn();
     document.addEventListener(CHECKLIST_CREATED, listener);
 
@@ -187,8 +182,8 @@ describe("result page", () => {
   });
 
   it("forgets the answers on „Zurücksetzen“", async () => {
-    saveAnswers({ rolle: ["schwanger-entbunden"] });
     await show(ResultPage);
+    saveAnswers({ rolle: ["schwanger-entbunden"] });
     initResultPage(document);
 
     document.querySelector<HTMLElement>("[data-konfigurator-reset]")?.click();
