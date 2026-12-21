@@ -8,4 +8,6 @@ interface Props {
 const { size = "default" } = Astro.props;
 ---
 
-<p class:list={["kern-body", size !== "default" && `kern-body--${size}`]}><slot /></p>
+<p class:list={["kern-body", size !== "default" && `kern-body--${size}`]}>
+  <slot />
+</p>
