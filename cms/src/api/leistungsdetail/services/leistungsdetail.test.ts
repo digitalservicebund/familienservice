@@ -1,7 +1,7 @@
 import type { Core } from "@strapi/strapi";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import serviceFactory, { computeHash } from "../src/api/leistungsdetail/services/leistungsdetail";
+import serviceFactory, { computeHash } from "./leistungsdetail";
 
 // Only the custom service methods are under test: the factory returns them as-is, so
 // the real Strapi core (which needs a booted instance) is not loaded.

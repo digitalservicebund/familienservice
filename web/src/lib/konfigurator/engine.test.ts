@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  type Answers,
-  evaluateFamilienleistung,
-  getRelevantTasks,
-} from "../src/lib/konfigurator/engine";
-import { familienleistungen, tasks } from "../src/lib/konfigurator/data";
+import { type Answers, evaluateFamilienleistung, getRelevantTasks } from "./engine";
+import { familienleistungen, tasks } from "./data";
 
 function status(answers: Answers) {
   return Object.fromEntries(

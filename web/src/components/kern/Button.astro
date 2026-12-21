@@ -14,10 +14,16 @@ const { variant = "primary", href, type = "submit", hidden, ...data } = Astro.pr
 const classes = ["kern-btn", `kern-btn--${variant}`];
 ---
 
-{
-  href ? (
-    <a class:list={classes} href={href} hidden={hidden} {...data}><span class="kern-label"><slot /></span></a>
-  ) : (
-    <button class:list={classes} type={type} hidden={hidden} {...data}><span class="kern-label"><slot /></span></button>
-  )
-}
+{href ? (
+  <a class:list={classes} href={href} hidden={hidden} {...data}>
+    <span class="kern-label">
+      <slot />
+    </span>
+  </a>
+) : (
+  <button class:list={classes} type={type} hidden={hidden} {...data}>
+    <span class="kern-label">
+      <slot />
+    </span>
+  </button>
+)}

@@ -48,16 +48,16 @@ const sections: { title: string; section: Task["section"] }[] = [
 
     <div class="answers">
       <span class="kern-label">Ihre Angaben:</span>
-      {
-        facts.flatMap((fact) =>
-          fact.answerOptions.map((answerOption) => (
-            <span data-answer={`${fact.key}=${answerOption.value}`} hidden>
-              <Badge>{answerOption.label}</Badge>
-            </span>
-          )),
-        )
-      }
-      <span class="kern-body" data-no-answers>keine</span>
+      {facts.flatMap((fact) =>
+        fact.answerOptions.map((answerOption) => (
+          <span data-answer={`${fact.key}=${answerOption.value}`} hidden>
+            <Badge>{answerOption.label}</Badge>
+          </span>
+        )),
+      )}
+      <span class="kern-body" data-no-answers>
+        keine
+      </span>
       <span class="answers__actions">
         <Link href={FIRST_FACT_PATH} size="small">Ändern</Link>
         <Link href={FIRST_FACT_PATH} size="small" data-konfigurator-reset>Zurücksetzen</Link>
@@ -68,23 +68,23 @@ const sections: { title: string; section: Task["section"] }[] = [
 
     <Heading level={2}>Familienleistungen</Heading>
     <ul class="familienleistungen">
-      {
-        familienleistungen.map((familienleistung) => (
-          <li data-familienleistung={familienleistung.slug}>
-            <span class="kern-body">{familienleistung.name}</span>
-            {(Object.keys(statusDisplay) as Status[]).map((status) => (
-              <span data-status={status} hidden>
-                <Badge variant={statusDisplay[status].variant} icon>
-                  {statusDisplay[status].text}
-                </Badge>
-              </span>
-            ))}
-          </li>
-        ))
-      }
+      {familienleistungen.map((familienleistung) => (
+        <li data-familienleistung={familienleistung.slug}>
+          <span class="kern-body">{familienleistung.name}</span>
+          {(Object.keys(statusDisplay) as Status[]).map((status) => (
+            <span data-status={status} hidden>
+              <Badge variant={statusDisplay[status].variant} icon>
+                {statusDisplay[status].text}
+              </Badge>
+            </span>
+          ))}
+        </li>
+      ))}
     </ul>
 
-    <p class="kern-label count" data-task-count>{tasks.length} Schritte</p>
+    <p class="kern-label count" data-task-count>
+      {tasks.length} Schritte
+    </p>
 
     <TaskList
       groups={sections.map(({ title, section }) => ({

@@ -15,7 +15,9 @@ const { title, back } = Astro.props;
 <Layout title={`${title} – Familienservice`}>
   <div class="konfigurator">
     <p class="konfigurator__back">
-      <Link href={back.href} size="small" icon="arrow-back">{back.label}</Link>
+      <Link href={back.href} size="small" icon="arrow-back">
+        {back.label}
+      </Link>
     </p>
     <noscript>
       <p class="kern-body konfigurator__noscript">

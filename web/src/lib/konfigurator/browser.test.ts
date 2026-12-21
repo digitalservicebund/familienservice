@@ -2,21 +2,20 @@
 // Astro (in Node) and loaded into a jsdom window.
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { JSDOM, VirtualConsole } from "jsdom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { CHECKLIST_CREATED, type ChecklistCreatedDetail } from "../src/lib/konfigurator/checklist";
+import { CHECKLIST_CREATED, type ChecklistCreatedDetail } from "./checklist";
 import {
   importSharedAnswers,
   initFactPage,
   initHomepage,
   initResultPage,
   reloadWhenRestoredFromCache,
-} from "../src/lib/konfigurator/browser";
-import { STORAGE_KEY, loadAnswers, saveAnswers } from "../src/lib/konfigurator/storage";
-import HomePage from "../src/pages/index.astro";
-import FactPage from "../src/pages/konfigurator/[fact].astro";
-import ResultPage from "../src/pages/konfigurator/ergebnis.astro";
-import { memoryStorage } from "./memory-storage";
+} from "./browser";
+import { STORAGE_KEY, loadAnswers, saveAnswers } from "./storage";
+import HomePage from "../../pages/index.astro";
+import FactPage from "../../pages/konfigurator/[fact].astro";
+import ResultPage from "../../pages/konfigurator/ergebnis.astro";
 
 let dom: JSDOM | undefined;
 let window: JSDOM["window"];
@@ -38,8 +37,10 @@ async function show(
   window.HTMLDialogElement.prototype.showModal = function showModal() {
     this.open = true;
   };
-  // The page code creates its event with the global CustomEvent, as in the browser
+  // The page code creates its event with the global CustomEvent and stores the answers in the
+  // global localStorage, as in the browser
   vi.stubGlobal("CustomEvent", window.CustomEvent);
+  vi.stubGlobal("localStorage", window.localStorage);
 }
 
 function visible(selector: string): string[] {
@@ -48,10 +49,6 @@ function visible(selector: string): string[] {
     .map((element) => element.textContent?.trim() ?? "");
 }
 
-let storage: Storage;
-beforeEach(() => {
-  storage = memoryStorage();
-});
 afterEach(() => {
   vi.unstubAllGlobals();
   dom?.window.close();
@@ -62,16 +59,16 @@ describe("homepage", () => {
   it("starts the Konfigurator without stored answers", async () => {
     await show(HomePage);
 
-    initHomepage(document, { storage });
+    initHomepage(document);
 
     expect(visible(".kern-btn")).toEqual(["Zum Konfigurator"]);
   });
 
   it("continues where the user left off, or starts over", async () => {
-    saveAnswers({ rolle: ["anderer-elternteil"] }, storage);
     await show(HomePage);
+    saveAnswers({ rolle: ["anderer-elternteil"] });
 
-    initHomepage(document, { storage });
+    initHomepage(document);
 
     expect(visible(".kern-btn")).toEqual(["Weiter, wo Sie aufgehört haben", "Neu starten"]);
     expect(document.querySelector("[data-konfigurator-resume-link]")?.getAttribute("href")).toBe(
@@ -79,16 +76,16 @@ describe("homepage", () => {
     );
 
     document.querySelector<HTMLElement>("[data-konfigurator-reset]")?.click();
-    expect(storage.getItem(STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 });
 
 describe("question page", () => {
   it("preselects the stored answer and shows the form", async () => {
-    saveAnswers({ rolle: ["anderer-elternteil"] }, storage);
     await show(FactPage, { fact: "rolle" });
+    saveAnswers({ rolle: ["anderer-elternteil"] });
 
-    initFactPage(document, { storage, navigate: vi.fn() });
+    initFactPage(document, { navigate: vi.fn() });
 
     const checked = document.querySelector<HTMLInputElement>("input:checked");
     expect(checked?.value).toBe("anderer-elternteil");
@@ -96,17 +93,17 @@ describe("question page", () => {
   });
 
   it("stores the answer next to the others and goes on, without sending anything", async () => {
-    saveAnswers({ rolle: ["anderer-elternteil"] }, storage);
     await show(FactPage, { fact: "erwerbsart" });
+    saveAnswers({ rolle: ["anderer-elternteil"] });
     const navigate = vi.fn();
-    initFactPage(document, { storage, navigate });
+    initFactPage(document, { navigate });
 
     document.querySelector<HTMLInputElement>('input[value="selbststaendig"]')!.checked = true;
     const submit = new window.Event("submit", { cancelable: true });
     document.querySelector("form")!.dispatchEvent(submit);
 
     expect(submit.defaultPrevented).toBe(true);
-    expect(loadAnswers(storage)).toEqual({
+    expect(loadAnswers()).toEqual({
       rolle: ["anderer-elternteil"],
       erwerbsart: ["selbststaendig"],
     });
@@ -117,10 +114,9 @@ describe("question page", () => {
 describe("result page", () => {
   it("creates a different checklist for different answers", async () => {
     const tasksFor = async (answers: Record<string, string[]>) => {
-      storage = memoryStorage();
-      saveAnswers(answers, storage);
       await show(ResultPage);
-      initResultPage(document, { storage });
+      saveAnswers(answers);
+      initResultPage(document);
       return visible("[data-task-id]");
     };
 
@@ -140,19 +136,16 @@ describe("result page", () => {
   });
 
   it("shows the given answers, one status per Familienleistung and the number of tasks", async () => {
-    saveAnswers(
-      {
-        rolle: ["anderer-elternteil"],
-        erwerbsart: ["angestellt"],
-        wohnsitz_de: ["ja"],
-        kind_im_haushalt: ["ja"],
-        arbeitszeit: ["mehr-als-32-stunden"],
-      },
-      storage,
-    );
     await show(ResultPage);
+    saveAnswers({
+      rolle: ["anderer-elternteil"],
+      erwerbsart: ["angestellt"],
+      wohnsitz_de: ["ja"],
+      kind_im_haushalt: ["ja"],
+      arbeitszeit: ["mehr-als-32-stunden"],
+    });
 
-    initResultPage(document, { storage });
+    initResultPage(document);
 
     expect(visible(".answers [data-answer]")).toEqual([
       "Anderer Elternteil",
@@ -175,7 +168,7 @@ describe("result page", () => {
   it("works without answers (skipped)", async () => {
     await show(ResultPage);
 
-    initResultPage(document, { storage });
+    initResultPage(document);
 
     expect(visible(".answers [data-answer]")).toEqual([]);
     expect(visible("[data-no-answers]")).toEqual(["keine"]);
@@ -184,12 +177,12 @@ describe("result page", () => {
   });
 
   it("triggers the event „Checkliste erzeugt“ without any answers in it", async () => {
-    saveAnswers({ rolle: ["schwanger-entbunden"] }, storage);
     await show(ResultPage);
+    saveAnswers({ rolle: ["schwanger-entbunden"] });
     const listener = vi.fn();
     document.addEventListener(CHECKLIST_CREATED, listener);
 
-    initResultPage(document, { storage });
+    initResultPage(document);
     document.removeEventListener(CHECKLIST_CREATED, listener);
 
     expect(listener).toHaveBeenCalledOnce();
@@ -198,13 +191,13 @@ describe("result page", () => {
   });
 
   it("forgets the answers on „Zurücksetzen“", async () => {
-    saveAnswers({ rolle: ["schwanger-entbunden"] }, storage);
     await show(ResultPage);
-    initResultPage(document, { storage });
+    saveAnswers({ rolle: ["schwanger-entbunden"] });
+    initResultPage(document);
 
     document.querySelector<HTMLElement>("[data-konfigurator-reset]")?.click();
 
-    expect(loadAnswers(storage)).toEqual({});
+    expect(loadAnswers()).toEqual({});
   });
 });
 
@@ -246,15 +239,15 @@ describe("sharing the checklist", () => {
   it("offers no sharing without answers", async () => {
     await show(ResultPage, {}, "http://localhost/konfigurator/ergebnis");
 
-    initResultPage(document, { storage });
+    initResultPage(document);
 
     expect(visible("[data-share-open]")).toEqual([]);
   });
 
   it("explains which answers the link shows, before it is shared", async () => {
-    saveAnswers({ rolle: ["schwanger-entbunden"] }, storage);
     await show(ResultPage, {}, "http://localhost/konfigurator/ergebnis");
-    initResultPage(document, { storage });
+    saveAnswers({ rolle: ["schwanger-entbunden"] });
+    initResultPage(document);
 
     click("[data-share-open]");
 
@@ -269,10 +262,10 @@ describe("sharing the checklist", () => {
   });
 
   it("copies the link", async () => {
-    saveAnswers({ rolle: ["schwanger-entbunden"] }, storage);
     await show(ResultPage, {}, "http://localhost/konfigurator/ergebnis");
+    saveAnswers({ rolle: ["schwanger-entbunden"] });
     const writeText = vi.fn(async () => {});
-    initResultPage(document, { storage, navigator: { clipboard: { writeText } } });
+    initResultPage(document, { navigator: { clipboard: { writeText } } });
 
     click("[data-share-open]");
     click("[data-share-copy]");
@@ -284,9 +277,9 @@ describe("sharing the checklist", () => {
   });
 
   it("asks to copy the link by hand if the browser can't", async () => {
-    saveAnswers({ rolle: ["schwanger-entbunden"] }, storage);
     await show(ResultPage, {}, "http://localhost/konfigurator/ergebnis");
-    initResultPage(document, { storage, navigator: {} });
+    saveAnswers({ rolle: ["schwanger-entbunden"] });
+    initResultPage(document, { navigator: {} });
 
     click("[data-share-copy]");
 
@@ -296,10 +289,10 @@ describe("sharing the checklist", () => {
   });
 
   it("uses the device's share function, if there is one", async () => {
-    saveAnswers({ rolle: ["schwanger-entbunden"] }, storage);
     await show(ResultPage, {}, "http://localhost/konfigurator/ergebnis");
+    saveAnswers({ rolle: ["schwanger-entbunden"] });
     const share = vi.fn(async () => {});
-    initResultPage(document, { storage, navigator: { share } });
+    initResultPage(document, { navigator: { share } });
 
     click("[data-share-native]");
 
@@ -307,31 +300,31 @@ describe("sharing the checklist", () => {
   });
 
   it("hides the share function on devices without one", async () => {
-    saveAnswers({ rolle: ["schwanger-entbunden"] }, storage);
     await show(ResultPage, {}, "http://localhost/konfigurator/ergebnis");
+    saveAnswers({ rolle: ["schwanger-entbunden"] });
 
-    initResultPage(document, { storage, navigator: {} });
+    initResultPage(document, { navigator: {} });
 
     expect(document.querySelector<HTMLElement>("[data-share-native]")?.hidden).toBe(true);
   });
 
   it("shows the same checklist to the person who opens the link", async () => {
     // Person A creates the link
-    saveAnswers(father, storage);
     await show(ResultPage, {}, "http://localhost/konfigurator/ergebnis");
-    initResultPage(document, { storage });
+    saveAnswers(father);
+    initResultPage(document);
     const sharedLink = link();
     const tasksOfA = visible("[data-task-id]");
 
-    // Person B opens it, in another browser
-    const storageOfB = memoryStorage();
+    // Person B opens it, in another browser (a new jsdom window has its own localStorage)
     await show(ResultPage, {}, sharedLink);
-    const shared = importSharedAnswers(window, storageOfB);
-    initResultPage(document, { storage: storageOfB, shared });
+    expect(loadAnswers()).toEqual({});
+    const shared = importSharedAnswers(window);
+    initResultPage(document, { shared });
 
     expect(shared).toBe(true);
     expect(visible("[data-task-id]")).toEqual(tasksOfA);
-    expect(loadAnswers(storageOfB)).toEqual(father);
+    expect(loadAnswers()).toEqual(father);
     expect(visible("[data-shared-notice] .kern-title")).toEqual([
       "Diese Checkliste wurde mit Ihnen geteilt",
     ]);
@@ -340,14 +333,14 @@ describe("sharing the checklist", () => {
   });
 
   it("ignores links without usable answers, and shows no notice", async () => {
-    saveAnswers({ rolle: ["schwanger-entbunden"] }, storage);
     await show(ResultPage, {}, "http://localhost/konfigurator/ergebnis#rolle=gibtsnicht");
+    saveAnswers({ rolle: ["schwanger-entbunden"] });
 
-    const shared = importSharedAnswers(window, storage);
-    initResultPage(document, { storage, shared });
+    const shared = importSharedAnswers(window);
+    initResultPage(document, { shared });
 
     expect(shared).toBe(false);
-    expect(loadAnswers(storage)).toEqual({ rolle: ["schwanger-entbunden"] });
+    expect(loadAnswers()).toEqual({ rolle: ["schwanger-entbunden"] });
     expect(visible("[data-shared-notice]")).toEqual([]);
     expect(window.location.hash).toBe("");
   });

@@ -19,7 +19,6 @@ type ShareNavigator = {
 };
 
 type Options = {
-  storage?: Storage;
   navigate?: (path: string) => void;
   /** The result page was opened with a shared link (see importSharedAnswers) */
   shared?: boolean;
@@ -44,15 +43,15 @@ export function reloadWhenRestoredFromCache(
 }
 
 /** Links/buttons with data-konfigurator-reset forget the answers before they lead on. */
-function initReset(root: ParentNode, storage: Storage | undefined): void {
+function initReset(root: ParentNode): void {
   for (const element of root.querySelectorAll("[data-konfigurator-reset]")) {
-    element.addEventListener("click", () => clearAnswers(storage));
+    element.addEventListener("click", () => clearAnswers());
   }
 }
 
 /** Homepage: "Weiter, wo Sie aufgehört haben" instead of "Zum Konfigurator" if answers exist. */
-export function initHomepage(root: ParentNode = document, { storage }: Options = {}): void {
-  const answers = loadAnswers(storage);
+export function initHomepage(root: ParentNode = document): void {
+  const answers = loadAnswers();
   if (Object.keys(answers).length === 0) return;
 
   const start = root.querySelector<HTMLElement>("[data-konfigurator-start]");
@@ -63,19 +62,19 @@ export function initHomepage(root: ParentNode = document, { storage }: Options =
   resumeLink.href = resumePath(answers);
   start.hidden = true;
   resume.hidden = false;
-  initReset(resume, storage);
+  initReset(resume);
 }
 
 /** Question page: preselects the stored answer, stores the chosen one and goes on. */
 export function initFactPage(
   root: ParentNode = document,
-  { storage, navigate = defaultNavigate }: Options = {},
+  { navigate = defaultNavigate }: Options = {},
 ): void {
   const form = root.querySelector<HTMLFormElement>("form[data-konfigurator-fact]");
   const key = form?.dataset.konfiguratorFact;
   if (!form || !key) return;
 
-  const stored = loadAnswers(storage)[key] ?? [];
+  const stored = loadAnswers()[key] ?? [];
   for (const input of form.querySelectorAll<HTMLInputElement>(`input[name="${key}"]`)) {
     input.checked = stored.includes(input.value);
   }
@@ -85,7 +84,7 @@ export function initFactPage(
     const values = [...form.querySelectorAll<HTMLInputElement>(`input[name="${key}"]:checked`)].map(
       (input) => input.value,
     );
-    saveAnswers({ ...loadAnswers(storage), [key]: values }, storage);
+    saveAnswers({ ...loadAnswers(), [key]: values });
     navigate(form.getAttribute("action") ?? RESULT_PATH);
   });
   form.hidden = false;
@@ -95,15 +94,15 @@ export function initFactPage(
  * Shared link (see ./share.ts): takes over the answers from the URL fragment into the storage and
  * removes them from the address bar. Returns whether the link held answers.
  */
-export function importSharedAnswers(
-  { location, history }: Pick<Window, "location" | "history"> = window,
-  storage?: Storage,
-): boolean {
+export function importSharedAnswers({
+  location,
+  history,
+}: Pick<Window, "location" | "history"> = window): boolean {
   if (!location.hash) return false;
   const answers = answersFromFragment(location.hash);
   history.replaceState(history.state, "", location.pathname + location.search);
   if (Object.keys(answers).length === 0) return false;
-  saveAnswers(answers, storage);
+  saveAnswers(answers);
   return true;
 }
 
@@ -149,12 +148,12 @@ function initShare(result: HTMLElement, answers: Answers, navigator?: ShareNavig
 /** Result page: shows the given answers, the status per Familienleistung and the relevant tasks. */
 export function initResultPage(
   root: ParentNode = document,
-  { storage, shared = false, navigator = globalThis.navigator }: Options = {},
+  { shared = false, navigator = globalThis.navigator }: Options = {},
 ): void {
   const result = root.querySelector<HTMLElement>("[data-konfigurator-result]");
   if (!result) return;
 
-  const answers = loadAnswers(storage);
+  const answers = loadAnswers();
   const checklist = createChecklist(answers);
 
   let anyAnswer = false;
@@ -184,7 +183,7 @@ export function initResultPage(
   if (sharedNotice) sharedNotice.hidden = !shared;
 
   initShare(result, answers, navigator);
-  initReset(result, storage);
+  initReset(result);
   result.hidden = false;
   dispatchChecklistCreated(result.ownerDocument ?? document, checklist);
 }

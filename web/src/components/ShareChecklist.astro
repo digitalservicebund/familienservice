@@ -13,7 +13,9 @@ import { facts } from "../lib/konfigurator/data";
 
 <dialog class="kern-dialog" aria-labelledby="share-heading" data-share-dialog>
   <header class="kern-dialog__header">
-    <h2 class="kern-title kern-title--large" id="share-heading">Checkliste teilen</h2>
+    <h2 class="kern-title kern-title--large" id="share-heading">
+      Checkliste teilen
+    </h2>
   </header>
   <section class="kern-dialog__body">
     <p class="kern-body">
@@ -23,15 +25,13 @@ import { facts } from "../lib/konfigurator/data";
     <div>
       <p class="kern-body kern-body--bold">Im Link stehen diese Angaben von Ihnen:</p>
       <ul class="kern-list kern-list--bullet share__answers">
-        {
-          facts.flatMap((fact) =>
-            fact.answerOptions.map((answerOption) => (
-              <li class="kern-body" data-answer={`${fact.key}=${answerOption.value}`} hidden>
-                {fact.question} <strong>{answerOption.label}</strong>
-              </li>
-            )),
-          )
-        }
+        {facts.flatMap((fact) =>
+          fact.answerOptions.map((answerOption) => (
+            <li class="kern-body" data-answer={`${fact.key}=${answerOption.value}`} hidden>
+              {fact.question} <strong>{answerOption.label}</strong>
+            </li>
+          )),
+        )}
       </ul>
     </div>
     <p class="kern-body">
@@ -43,7 +43,9 @@ import { facts } from "../lib/konfigurator/data";
       an uns geschickt und nicht bei uns gespeichert. Sie stehen nur im Link.
     </p>
     <div class="kern-form-input share__link">
-      <label class="kern-label" for="share-link">Link zu Ihrer Checkliste</label>
+      <label class="kern-label" for="share-link">
+        Link zu Ihrer Checkliste
+      </label>
       <input class="kern-form-input__input" id="share-link" type="text" readonly data-share-link />
     </div>
     <p class="kern-body" role="status" data-share-status></p>

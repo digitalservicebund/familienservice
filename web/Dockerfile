@@ -3,7 +3,7 @@
 # because the pnpm lockfile and workspace live there: `pnpm build:web:image`
 # (docker build -f web/Dockerfile .).
 
-FROM node:26-alpine AS base
+FROM node:26.15.1-alpine AS base
 
 WORKDIR /app
 
@@ -25,7 +25,7 @@ FROM base AS production-dependencies
 
 RUN pnpm install --frozen-lockfile --prod --ignore-scripts --filter @familienservice/web
 
-FROM node:26-alpine
+FROM node:26.15.1-alpine
 
 ENV NODE_ENV=production
 # The standalone server listens on HOST:PORT

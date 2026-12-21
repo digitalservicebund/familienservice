@@ -16,31 +16,31 @@ const { name, legend, options, value, required = false, legendIsHeading = false 
 ---
 
 <fieldset class="kern-fieldset">
-  {
-    legendIsHeading ? (
-      <legend class="kern-label kern-label--large">
-        <h1 class="kern-heading-large">{legend}</h1>
-      </legend>
-    ) : (
-      <legend class="kern-label kern-label--large">{legend}</legend>
-    )
-  }
-  <div class:list={["kern-fieldset__body", options.length === 2 && "kern-fieldset__body--horizontal"]}>
-    {
-      options.map((option, index) => (
-        <div class="kern-form-check">
-          <input
-            class="kern-form-check__radio"
-            type="radio"
-            id={`${name}-${index}`}
-            name={name}
-            value={option.value}
-            checked={option.value === value}
-            required={required}
-          />
-          <label class="kern-label" for={`${name}-${index}`}>{option.label}</label>
-        </div>
-      ))
-    }
+  {legendIsHeading ? (
+    <legend class="kern-label kern-label--large">
+      <h1 class="kern-heading-large">{legend}</h1>
+    </legend>
+  ) : (
+    <legend class="kern-label kern-label--large">{legend}</legend>
+  )}
+  <div
+    class:list={["kern-fieldset__body", options.length === 2 && "kern-fieldset__body--horizontal"]}
+  >
+    {options.map((option, index) => (
+      <div class="kern-form-check">
+        <input
+          class="kern-form-check__radio"
+          type="radio"
+          id={`${name}-${index}`}
+          name={name}
+          value={option.value}
+          checked={option.value === value}
+          required={required}
+        />
+        <label class="kern-label" for={`${name}-${index}`}>
+          {option.label}
+        </label>
+      </div>
+    ))}
   </div>
 </fieldset>

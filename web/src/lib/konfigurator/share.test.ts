@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { answersFromFragment, answersToFragment, shareUrl } from "../src/lib/konfigurator/share";
+import { answersFromFragment, answersToFragment, shareUrl } from "./share";
 
 describe("Konfigurator answers in a shared link", () => {
   it("puts the answers into the URL fragment, which browsers never send to the server", () => {
