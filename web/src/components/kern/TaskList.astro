@@ -12,24 +12,22 @@ const { groups } = Astro.props;
 ---
 
 <div class="kern-task-list">
-  {
-    groups.map((group) => (
-      <>
-        <div class="kern-task-list__header">
-          <Heading level={2}>{group.title}</Heading>
-        </div>
-        <ul class="kern-task-list__list">
-          {group.tasks.map((task) => (
-            <li class="kern-task-list__item" data-task-id={task.id}>
-              <div class="kern-task-list__title">
-                <div class="kern-task-list__content-wrapper">
-                  <p class="kern-body">{task.title}</p>
-                </div>
+  {groups.map((group) => (
+    <>
+      <div class="kern-task-list__header">
+        <Heading level={2}>{group.title}</Heading>
+      </div>
+      <ul class="kern-task-list__list">
+        {group.tasks.map((task) => (
+          <li class="kern-task-list__item" data-task-id={task.id}>
+            <div class="kern-task-list__title">
+              <div class="kern-task-list__content-wrapper">
+                <p class="kern-body">{task.title}</p>
               </div>
-            </li>
-          ))}
-        </ul>
-      </>
-    ))
-  }
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
+  ))}
 </div>

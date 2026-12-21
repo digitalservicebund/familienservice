@@ -16,19 +16,17 @@ try {
 
 <Layout title="Familienleistungen – Familienservice">
   <Heading level={1}>Familienleistungen</Heading>
-  {
-    familienleistungen === undefined ? (
-      <BodyText>Die Familienleistungen können gerade nicht geladen werden.</BodyText>
-    ) : (
-      <ul class="kern-list">
-        {familienleistungen.map((familienleistung) => (
-          <li>
-            <Link href={`/familienleistungen/${familienleistung.slug}`} icon="arrow-forward">
-              {familienleistung.name}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    )
-  }
+  {familienleistungen === undefined ? (
+    <BodyText>Die Familienleistungen können gerade nicht geladen werden.</BodyText>
+  ) : (
+    <ul class="kern-list">
+      {familienleistungen.map((familienleistung) => (
+        <li>
+          <Link href={`/familienleistungen/${familienleistung.slug}`} icon="arrow-forward">
+            {familienleistung.name}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )}
 </Layout>

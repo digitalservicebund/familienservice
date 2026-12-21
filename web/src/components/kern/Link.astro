@@ -12,4 +12,7 @@ interface Props {
 const { href, size = "default", icon, ...data } = Astro.props;
 ---
 
-<a class:list={["kern-link", size === "small" && "kern-link--small"]} href={href} {...data}>{icon && <span class={`kern-icon kern-icon--${icon}`} aria-hidden="true" />}<slot /></a>
+<a class:list={["kern-link", size === "small" && "kern-link--small"]} href={href} {...data}>
+  {icon && <span class={`kern-icon kern-icon--${icon}`} aria-hidden="true" />}
+  <slot />
+</a>

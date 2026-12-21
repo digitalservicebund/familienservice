@@ -11,4 +11,6 @@ const { level } = Astro.props;
 const Tag = `h${level}` as const;
 ---
 
-<Tag class={headingClasses[level]}><slot /></Tag>
+<Tag class={headingClasses[level]}>
+  <slot />
+</Tag>

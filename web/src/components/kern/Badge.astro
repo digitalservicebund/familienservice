@@ -8,4 +8,9 @@ interface Props {
 const { variant = "info", icon = false } = Astro.props;
 ---
 
-<span class:list={["kern-badge", `kern-badge--${variant}`]}>{icon && <span class={`kern-icon kern-icon--${variant}`} aria-hidden="true" />}<span class="kern-label"><slot /></span></span>
+<span class:list={["kern-badge", `kern-badge--${variant}`]}>
+  {icon && <span class={`kern-icon kern-icon--${variant}`} aria-hidden="true" />}
+  <span class="kern-label">
+    <slot />
+  </span>
+</span>
