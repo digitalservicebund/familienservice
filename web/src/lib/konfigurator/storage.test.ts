@@ -2,13 +2,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { facts } from "./data";
-import {
-  STORAGE_KEY,
-  clearAnswers,
-  loadAnswers,
-  sanitizeAnswers,
-  saveAnswers,
-} from "./storage";
+import { STORAGE_KEY, clearAnswers, loadAnswers, sanitizeAnswers, saveAnswers } from "./storage";
 import { resumePath } from "./urls";
 
 describe("Konfigurator storage", () => {

@@ -5,12 +5,7 @@ import { JSDOM, VirtualConsole } from "jsdom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CHECKLIST_CREATED, type ChecklistCreatedDetail } from "./checklist";
-import {
-  initFactPage,
-  initHomepage,
-  initResultPage,
-  reloadWhenRestoredFromCache,
-} from "./browser";
+import { initFactPage, initHomepage, initResultPage, reloadWhenRestoredFromCache } from "./browser";
 import { STORAGE_KEY, loadAnswers, saveAnswers } from "./storage";
 import HomePage from "../../pages/index.astro";
 import FactPage from "../../pages/konfigurator/[fact].astro";
