@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import config from "../config/database";
+import config from "./database";
 
 // Strapi passes the connection function to Knex, which calls it when it opens the first connection.
 function resolveConnection() {

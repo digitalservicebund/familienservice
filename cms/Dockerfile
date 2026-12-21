@@ -2,7 +2,7 @@
 # and workspace live there: `pnpm build:cms:image` (docker build -f cms/Dockerfile .).
 # The container needs its secrets as files under SECRETS_FILE_PATH, see cms/README.md.
 
-FROM node:26-alpine AS base
+FROM node:26.15.1-alpine AS base
 
 WORKDIR /app
 
@@ -24,7 +24,7 @@ FROM base AS production-dependencies
 
 RUN pnpm install --frozen-lockfile --prod --ignore-scripts --filter @familienservice/cms
 
-FROM node:26-alpine
+FROM node:26.15.1-alpine
 
 ENV NODE_ENV=production
 
