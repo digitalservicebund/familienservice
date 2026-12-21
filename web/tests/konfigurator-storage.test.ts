@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { facts } from "../src/lib/konfigurator/data";
 import {
@@ -12,23 +12,28 @@ import { resumePath } from "../src/lib/konfigurator/urls";
 import { memoryStorage } from "./memory-storage";
 
 describe("Konfigurator storage", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("saves and loads answers", () => {
-    const storage = memoryStorage();
+    vi.stubGlobal("localStorage", memoryStorage());
     const answers = { rolle: ["anderer-elternteil"], arbeitszeit: ["gar-nicht"] };
 
-    saveAnswers(answers, storage);
+    saveAnswers(answers);
 
-    expect(loadAnswers(storage)).toEqual(answers);
+    expect(loadAnswers()).toEqual(answers);
   });
 
   it("forgets the answers", () => {
     const storage = memoryStorage();
-    saveAnswers({ rolle: ["anderer-elternteil"] }, storage);
+    vi.stubGlobal("localStorage", storage);
+    saveAnswers({ rolle: ["anderer-elternteil"] });
 
-    clearAnswers(storage);
+    clearAnswers();
 
     expect(storage.getItem(STORAGE_KEY)).toBeNull();
-    expect(loadAnswers(storage)).toEqual({});
+    expect(loadAnswers()).toEqual({});
   });
 
   it("drops unknown facts and values", () => {
@@ -38,25 +43,28 @@ describe("Konfigurator storage", () => {
   });
 
   it("ignores unusable stored values", () => {
-    expect(loadAnswers(memoryStorage({ [STORAGE_KEY]: "{kaputt" }))).toEqual({});
+    vi.stubGlobal("localStorage", memoryStorage({ [STORAGE_KEY]: "{kaputt" }));
+
+    expect(loadAnswers()).toEqual({});
   });
 
   it("works without storage (e.g. blocked by the browser)", () => {
-    const blocked = {
-      getItem: () => {
+    // Blocked storage: even accessing localStorage throws
+    const original = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      get() {
         throw new Error("SecurityError");
       },
-      setItem: () => {
-        throw new Error("SecurityError");
-      },
-      removeItem: () => {
-        throw new Error("SecurityError");
-      },
-    } as unknown as Storage;
-
-    expect(loadAnswers(blocked)).toEqual({});
-    expect(() => saveAnswers({ rolle: ["anderer-elternteil"] }, blocked)).not.toThrow();
-    expect(() => clearAnswers(blocked)).not.toThrow();
+    });
+    try {
+      expect(loadAnswers()).toEqual({});
+      expect(() => saveAnswers({ rolle: ["anderer-elternteil"] })).not.toThrow();
+      expect(() => clearAnswers()).not.toThrow();
+    } finally {
+      if (original) Object.defineProperty(globalThis, "localStorage", original);
+      else delete (globalThis as { localStorage?: Storage }).localStorage;
+    }
   });
 });
 

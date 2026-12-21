@@ -10,7 +10,7 @@ import { createChecklist, dispatchChecklistCreated } from "./checklist";
 import { clearAnswers, loadAnswers, saveAnswers } from "./storage";
 import { RESULT_PATH, resumePath } from "./urls";
 
-type Options = { storage?: Storage; navigate?: (path: string) => void };
+type Options = { navigate?: (path: string) => void };
 
 function defaultNavigate(path: string): void {
   window.location.assign(path);
@@ -30,15 +30,15 @@ export function reloadWhenRestoredFromCache(
 }
 
 /** Links/buttons with data-konfigurator-reset forget the answers before they lead on. */
-function initReset(root: ParentNode, storage: Storage | undefined): void {
+function initReset(root: ParentNode): void {
   for (const element of root.querySelectorAll("[data-konfigurator-reset]")) {
-    element.addEventListener("click", () => clearAnswers(storage));
+    element.addEventListener("click", () => clearAnswers());
   }
 }
 
 /** Homepage: "Weiter, wo Sie aufgehört haben" instead of "Zum Konfigurator" if answers exist. */
-export function initHomepage(root: ParentNode = document, { storage }: Options = {}): void {
-  const answers = loadAnswers(storage);
+export function initHomepage(root: ParentNode = document): void {
+  const answers = loadAnswers();
   if (Object.keys(answers).length === 0) return;
 
   const start = root.querySelector<HTMLElement>("[data-konfigurator-start]");
@@ -49,19 +49,19 @@ export function initHomepage(root: ParentNode = document, { storage }: Options =
   resumeLink.href = resumePath(answers);
   start.hidden = true;
   resume.hidden = false;
-  initReset(resume, storage);
+  initReset(resume);
 }
 
 /** Question page: preselects the stored answer, stores the chosen one and goes on. */
 export function initFactPage(
   root: ParentNode = document,
-  { storage, navigate = defaultNavigate }: Options = {},
+  { navigate = defaultNavigate }: Options = {},
 ): void {
   const form = root.querySelector<HTMLFormElement>("form[data-konfigurator-fact]");
   const key = form?.dataset.konfiguratorFact;
   if (!form || !key) return;
 
-  const stored = loadAnswers(storage)[key] ?? [];
+  const stored = loadAnswers()[key] ?? [];
   for (const input of form.querySelectorAll<HTMLInputElement>(`input[name="${key}"]`)) {
     input.checked = stored.includes(input.value);
   }
@@ -71,18 +71,18 @@ export function initFactPage(
     const values = [...form.querySelectorAll<HTMLInputElement>(`input[name="${key}"]:checked`)].map(
       (input) => input.value,
     );
-    saveAnswers({ ...loadAnswers(storage), [key]: values }, storage);
+    saveAnswers({ ...loadAnswers(), [key]: values });
     navigate(form.getAttribute("action") ?? RESULT_PATH);
   });
   form.hidden = false;
 }
 
 /** Result page: shows the given answers, the status per Familienleistung and the relevant tasks. */
-export function initResultPage(root: ParentNode = document, { storage }: Options = {}): void {
+export function initResultPage(root: ParentNode = document): void {
   const result = root.querySelector<HTMLElement>("[data-konfigurator-result]");
   if (!result) return;
 
-  const answers = loadAnswers(storage);
+  const answers = loadAnswers();
   const checklist = createChecklist(answers);
 
   let anyAnswer = false;
@@ -108,7 +108,7 @@ export function initResultPage(root: ParentNode = document, { storage }: Options
   const count = result.querySelector<HTMLElement>("[data-task-count]");
   if (count) count.textContent = `${checklist.tasks.length} Schritte`;
 
-  initReset(result, storage);
+  initReset(result);
   result.hidden = false;
   dispatchChecklistCreated(result.ownerDocument ?? document, checklist);
 }

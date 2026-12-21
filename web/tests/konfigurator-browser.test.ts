@@ -42,6 +42,7 @@ function visible(selector: string): string[] {
 let storage: Storage;
 beforeEach(() => {
   storage = memoryStorage();
+  vi.stubGlobal("localStorage", storage);
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -53,16 +54,16 @@ describe("homepage", () => {
   it("starts the Konfigurator without stored answers", async () => {
     await show(HomePage);
 
-    initHomepage(document, { storage });
+    initHomepage(document);
 
     expect(visible(".kern-btn")).toEqual(["Zum Konfigurator"]);
   });
 
   it("continues where the user left off, or starts over", async () => {
-    saveAnswers({ rolle: ["anderer-elternteil"] }, storage);
+    saveAnswers({ rolle: ["anderer-elternteil"] });
     await show(HomePage);
 
-    initHomepage(document, { storage });
+    initHomepage(document);
 
     expect(visible(".kern-btn")).toEqual(["Weiter, wo Sie aufgehört haben", "Neu starten"]);
     expect(document.querySelector("[data-konfigurator-resume-link]")?.getAttribute("href")).toBe(
@@ -76,10 +77,10 @@ describe("homepage", () => {
 
 describe("question page", () => {
   it("preselects the stored answer and shows the form", async () => {
-    saveAnswers({ rolle: ["anderer-elternteil"] }, storage);
+    saveAnswers({ rolle: ["anderer-elternteil"] });
     await show(FactPage, { fact: "rolle" });
 
-    initFactPage(document, { storage, navigate: vi.fn() });
+    initFactPage(document, { navigate: vi.fn() });
 
     const checked = document.querySelector<HTMLInputElement>("input:checked");
     expect(checked?.value).toBe("anderer-elternteil");
@@ -87,17 +88,17 @@ describe("question page", () => {
   });
 
   it("stores the answer next to the others and goes on, without sending anything", async () => {
-    saveAnswers({ rolle: ["anderer-elternteil"] }, storage);
+    saveAnswers({ rolle: ["anderer-elternteil"] });
     await show(FactPage, { fact: "erwerbsart" });
     const navigate = vi.fn();
-    initFactPage(document, { storage, navigate });
+    initFactPage(document, { navigate });
 
     document.querySelector<HTMLInputElement>('input[value="selbststaendig"]')!.checked = true;
     const submit = new window.Event("submit", { cancelable: true });
     document.querySelector("form")!.dispatchEvent(submit);
 
     expect(submit.defaultPrevented).toBe(true);
-    expect(loadAnswers(storage)).toEqual({
+    expect(loadAnswers()).toEqual({
       rolle: ["anderer-elternteil"],
       erwerbsart: ["selbststaendig"],
     });
@@ -108,10 +109,10 @@ describe("question page", () => {
 describe("result page", () => {
   it("creates a different checklist for different answers", async () => {
     const tasksFor = async (answers: Record<string, string[]>) => {
-      storage = memoryStorage();
-      saveAnswers(answers, storage);
+      localStorage.clear();
+      saveAnswers(answers);
       await show(ResultPage);
-      initResultPage(document, { storage });
+      initResultPage(document);
       return visible("[data-task-id]");
     };
 
@@ -131,19 +132,16 @@ describe("result page", () => {
   });
 
   it("shows the given answers, one status per Familienleistung and the number of tasks", async () => {
-    saveAnswers(
-      {
-        rolle: ["anderer-elternteil"],
-        erwerbsart: ["angestellt"],
-        wohnsitz_de: ["ja"],
-        kind_im_haushalt: ["ja"],
-        arbeitszeit: ["mehr-als-32-stunden"],
-      },
-      storage,
-    );
+    saveAnswers({
+      rolle: ["anderer-elternteil"],
+      erwerbsart: ["angestellt"],
+      wohnsitz_de: ["ja"],
+      kind_im_haushalt: ["ja"],
+      arbeitszeit: ["mehr-als-32-stunden"],
+    });
     await show(ResultPage);
 
-    initResultPage(document, { storage });
+    initResultPage(document);
 
     expect(visible("[data-answer]")).toEqual([
       "Anderer Elternteil",
@@ -166,7 +164,7 @@ describe("result page", () => {
   it("works without answers (skipped)", async () => {
     await show(ResultPage);
 
-    initResultPage(document, { storage });
+    initResultPage(document);
 
     expect(visible("[data-answer]")).toEqual([]);
     expect(visible("[data-no-answers]")).toEqual(["keine"]);
@@ -175,12 +173,12 @@ describe("result page", () => {
   });
 
   it("triggers the event „Checkliste erzeugt“ without any answers in it", async () => {
-    saveAnswers({ rolle: ["schwanger-entbunden"] }, storage);
+    saveAnswers({ rolle: ["schwanger-entbunden"] });
     await show(ResultPage);
     const listener = vi.fn();
     document.addEventListener(CHECKLIST_CREATED, listener);
 
-    initResultPage(document, { storage });
+    initResultPage(document);
     document.removeEventListener(CHECKLIST_CREATED, listener);
 
     expect(listener).toHaveBeenCalledOnce();
@@ -189,13 +187,13 @@ describe("result page", () => {
   });
 
   it("forgets the answers on „Zurücksetzen“", async () => {
-    saveAnswers({ rolle: ["schwanger-entbunden"] }, storage);
+    saveAnswers({ rolle: ["schwanger-entbunden"] });
     await show(ResultPage);
-    initResultPage(document, { storage });
+    initResultPage(document);
 
     document.querySelector<HTMLElement>("[data-konfigurator-reset]")?.click();
 
-    expect(loadAnswers(storage)).toEqual({});
+    expect(loadAnswers()).toEqual({});
   });
 });
 
