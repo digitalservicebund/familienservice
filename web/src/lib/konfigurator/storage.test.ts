@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { facts } from "../src/lib/konfigurator/data";
+import { facts } from "./data";
 import {
   STORAGE_KEY,
   clearAnswers,
   loadAnswers,
   sanitizeAnswers,
   saveAnswers,
-} from "../src/lib/konfigurator/storage";
-import { resumePath } from "../src/lib/konfigurator/urls";
+} from "./storage";
+import { resumePath } from "./urls";
 
 describe("Konfigurator storage", () => {
   // The jsdom environment has one localStorage for all tests of this file

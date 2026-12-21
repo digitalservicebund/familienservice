@@ -4,17 +4,17 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { CHECKLIST_CREATED, type ChecklistCreatedDetail } from "../src/lib/konfigurator/checklist";
+import { CHECKLIST_CREATED, type ChecklistCreatedDetail } from "./checklist";
 import {
   initFactPage,
   initHomepage,
   initResultPage,
   reloadWhenRestoredFromCache,
-} from "../src/lib/konfigurator/browser";
-import { STORAGE_KEY, loadAnswers, saveAnswers } from "../src/lib/konfigurator/storage";
-import HomePage from "../src/pages/index.astro";
-import FactPage from "../src/pages/konfigurator/[fact].astro";
-import ResultPage from "../src/pages/konfigurator/ergebnis.astro";
+} from "./browser";
+import { STORAGE_KEY, loadAnswers, saveAnswers } from "./storage";
+import HomePage from "../../pages/index.astro";
+import FactPage from "../../pages/konfigurator/[fact].astro";
+import ResultPage from "../../pages/konfigurator/ergebnis.astro";
 
 let dom: JSDOM | undefined;
 let window: JSDOM["window"];

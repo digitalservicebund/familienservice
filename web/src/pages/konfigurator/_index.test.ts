@@ -19,4 +19,10 @@ describe("Konfigurator start page", () => {
     expect(html).toContain('href="/konfigurator/ergebnis"');
     expect(html).toContain("Das ist ein Prototyp.");
   });
+
+  it("asks to turn on JavaScript, as the answers are only processed in the browser", async () => {
+    const html = await (await render("/konfigurator")).text();
+
+    expect(html).toMatch(/<noscript>[\s\S]*Bitte aktivieren Sie JavaScript/);
+  });
 });

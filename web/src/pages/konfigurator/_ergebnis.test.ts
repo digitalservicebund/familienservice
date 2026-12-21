@@ -11,31 +11,16 @@ async function render(path: string) {
 }
 
 describe("Konfigurator result page", () => {
-  it("shows the given answers, the Familienleistungen and the relevant tasks", async () => {
-    const fatherFullTime = new URLSearchParams({
-      rolle: "anderer-elternteil",
-      erwerbsart: "angestellt",
-      wohnsitz_de: "ja",
-      kind_im_haushalt: "ja",
-      arbeitszeit: "mehr-als-32-stunden",
-    });
-    const html = await (await render(`/konfigurator/ergebnis?${fatherFullTime}`)).text();
-
-    expect(html).toContain("Wenn Sie Eltern werden");
-    expect(html).toContain("Anderer Elternteil");
-    expect(html).toContain("Voraussetzungen nicht erfüllt");
-    expect(html).toContain("12 Schritte");
-    expect(html).toContain('<h2 class="kern-heading-large">Vor der Geburt</h2>');
-    expect(html).toContain('class="kern-task-list__item"');
-    expect(html).not.toContain("Elterngeld beantragen");
-  });
-
-  it("works without answers (skipped)", async () => {
+  it("renders every answer, status and task for the browser to choose from", async () => {
     const html = await (await render("/konfigurator/ergebnis")).text();
 
-    expect(html).toContain("Ihre Angaben:");
-    expect(html).toContain("keine");
-    expect(html).toContain("Noch offen");
-    expect(html).toContain("16 Schritte");
+    expect(html).toContain("Wenn Sie Eltern werden");
+    expect(html).toMatch(/<div data-konfigurator-result hidden[ >]/);
+    expect(html).toContain('data-answer="rolle=anderer-elternteil" hidden');
+    expect(html).toMatch(/data-familienleistung="elterngeld"/);
+    expect(html.match(/data-status="(met|open|unmet)" hidden/g)).toHaveLength(4 * 3);
+    expect(html.match(/data-task-id="\d+"/g)).toHaveLength(16);
+    expect(html).toContain('<h2 class="kern-heading-large">Vor der Geburt</h2>');
+    expect(html).toContain('href="/konfigurator/rolle" data-konfigurator-reset');
   });
 });
