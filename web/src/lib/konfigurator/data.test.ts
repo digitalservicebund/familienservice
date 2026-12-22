@@ -1,18 +1,21 @@
 import { describe, expect, it } from "vitest";
 
-import { facts, familienleistungen, tasks } from "./data";
+import { facts, rules, tasks } from "./data";
+import { parseSpan } from "./deadline";
+import type { Condition, Expression } from "./types";
 
-const conditions = familienleistungen.flatMap((familienleistung) =>
-  familienleistung.requirements.flat(),
-);
+function conditionsOf(expression: Expression): Condition[] {
+  if ("fact" in expression) return [expression];
+  if ("not" in expression) return conditionsOf(expression.not);
+  return ("all" in expression ? expression.all : expression.any).flatMap(conditionsOf);
+}
+
+const ruleConditions = Object.values(rules).flatMap((rule) => conditionsOf(rule.condition));
 
 describe("Konfigurator data", () => {
   it("has unique keys", () => {
     const isUnique = (keys: unknown[]) => new Set(keys).size === keys.length;
 
-    expect(isUnique(familienleistungen.map((familienleistung) => familienleistung.slug))).toBe(
-      true,
-    );
     expect(isUnique(facts.map((fact) => fact.key))).toBe(true);
     for (const fact of facts) {
       expect(isUnique(fact.answerOptions.map((answerOption) => answerOption.value)), fact.key).toBe(
@@ -22,18 +25,79 @@ describe("Konfigurator data", () => {
     expect(isUnique(tasks.map((task) => task.id))).toBe(true);
   });
 
-  it("asks every fact a condition depends on", () => {
-    for (const condition of conditions) expect(facts).toContain(condition.fact);
+  it("names every rule by its key", () => {
+    for (const [key, rule] of Object.entries(rules)) expect(rule.key).toBe(key);
   });
 
-  it("asks only facts a condition depends on", () => {
-    const usedFacts = conditions.map((condition) => condition.fact);
-    for (const fact of facts) expect(usedFacts, fact.key).toContain(fact);
+  it("asks every fact a rule depends on", () => {
+    for (const condition of ruleConditions) expect(facts).toContain(condition.fact);
   });
 
-  it("has matching values for every condition", () => {
+  it("only skips a question depending on the questions before it", () => {
+    facts.forEach((fact, index) => {
+      if (!fact.askIf) return;
+      for (const condition of conditionsOf(fact.askIf)) {
+        expect(facts.slice(0, index), fact.key).toContain(condition.fact);
+      }
+    });
+  });
+
+  it("has known matching values for every condition", () => {
+    const conditions = [
+      ...ruleConditions,
+      ...facts.flatMap((fact) => (fact.askIf ? conditionsOf(fact.askIf) : [])),
+    ];
     for (const condition of conditions) {
       expect(condition.matchingValues, condition.fact.key).not.toHaveLength(0);
+      const values = condition.fact.answerOptions.map((answerOption) => answerOption.value);
+      for (const value of condition.matchingValues)
+        expect(values, condition.fact.key).toContain(value);
     }
+  });
+
+  it("has answer options for every question but the date", () => {
+    for (const fact of facts) {
+      expect(fact.answerOptions.length === 0, fact.key).toBe(fact.type === "date");
+    }
+  });
+
+  it("uses every rule for a checklist step, but those for the detail view", () => {
+    const usedRules = tasks.map((task) => task.rule);
+    const forDetailView = [
+      rules.FAMILIENVERSICHERUNG_EINKOMMENSABHAENGIG,
+      rules.PRIVAT_VERSICHERT,
+      rules.GKV_MOEGLICH,
+    ];
+    for (const rule of Object.values(rules)) {
+      if (forDetailView.includes(rule)) expect(usedRules, rule.key).not.toContain(rule);
+      else expect(usedRules, rule.key).toContain(rule);
+    }
+  });
+
+  it("marks the steps only relevant before the birth", () => {
+    expect(tasks.filter((task) => task.beforeBirth).map((task) => task.id)).toEqual([
+      1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 18, 20,
+    ]);
+  });
+
+  it("computes the deadlines and recommendations written relative to the ET or the birth", () => {
+    const computed = (text?: string) => text !== undefined && parseSpan(text) !== undefined;
+
+    expect(tasks.filter((task) => computed(task.deadline)).map((task) => task.id)).toEqual([
+      8, 9, 10, 18, 20, 22, 23, 25, 27, 34, 35,
+    ]);
+    expect(tasks.filter((task) => computed(task.recommendation)).map((task) => task.id)).toEqual([
+      10, 19, 29, 32, 36,
+    ]);
+    // Every step says when
+    for (const task of tasks) {
+      expect(task.deadline ?? task.recommendation, String(task.id)).toBeTruthy();
+    }
+  });
+
+  it("has the 49 checklist steps of the sheet „Konfigurator“, numbered through", () => {
+    expect(tasks.map((task) => task.id)).toEqual(
+      Array.from({ length: 49 }, (_, index) => index + 1),
+    );
   });
 });

@@ -1,0 +1,93 @@
+---
+// A checklist step as KERN card (https://www.kern-ux.de/komponenten/card): title, the deadline (date
+// field) and place; in the footer a badge when the deadline runs out soon or has, and the
+// recommendation as info badge, apart from the deadline. The server renders both as written in the
+// sheet and the deadline badges hidden; the browser fills in the dates from the stored
+// Bezugsdatum and shows what applies (lib/konfigurator/browser.ts).
+import Badge from "./kern/Badge.astro";
+import type { Task } from "../lib/konfigurator/types";
+
+interface Props {
+  task: Task;
+}
+
+const { task } = Astro.props;
+// As written in the sheet; the browser computes the dates
+const deadline = task.deadline ?? "";
+const recommendation = task.recommendation ? `Empfehlung: ${task.recommendation}` : "";
+---
+
+<article class="kern-card task-card" data-task-id={task.id}>
+  <div class="kern-card__container">
+    <header class="kern-card__header">
+      <h3 class="kern-title">{task.title}</h3>
+    </header>
+    <section class="kern-card__body">
+      <div class="kern-stack kern-gap-sm">
+        <div class="task-card__fact" data-deadline hidden={!deadline}>
+          <span class="kern-sr-only">Frist</span>
+          <span class="kern-icon kern-icon--calendar-today" aria-hidden="true"></span>
+          <span class="kern-body" data-deadline-text>
+            {deadline}
+          </span>
+        </div>
+        {task.where && (
+          <div class="task-card__fact">
+            <span class="kern-sr-only">Ort</span>
+            {/* KERN has no place icon (yet): Material Symbols "location_on" */}
+            <svg
+              class="task-card__icon"
+              viewBox="0 -960 960 960"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path
+                fill="currentColor"
+                d="M480-480q33 0 56.5-23.5T560-560q0-33-23.5-56.5T480-640q-33 0-56.5 23.5T400-560q0 33 23.5 56.5T480-480Zm0 400Q319-217 239.5-334.5T160-552q0-150 96.5-239T480-880q127 0 223.5 89T800-552q0 100-79.5 217.5T480-80Z"
+              ></path>
+            </svg>
+            <span class="kern-body">{task.where}</span>
+          </div>
+        )}
+      </div>
+    </section>
+    <footer class="kern-card__footer task-card__footer" data-card-footer hidden={!recommendation}>
+      <span data-status="expired" hidden>
+        <Badge variant="danger">Frist abgelaufen</Badge>
+      </span>
+      <span data-status="soon" hidden>
+        <Badge variant="warning">Frist läuft bald ab</Badge>
+      </span>
+      <span data-recommendation hidden={!recommendation}>
+        <Badge variant="info" icon>
+          <span data-recommendation-text>{recommendation}</span>
+        </Badge>
+      </span>
+    </footer>
+  </div>
+</article>
+
+<style>
+  .task-card__fact {
+    display: flex;
+    gap: var(--kern-metric-space-small, 8px);
+    align-items: flex-start;
+  }
+  .task-card__fact[hidden] {
+    display: none;
+  }
+  .task-card__footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--kern-metric-space-small, 8px);
+  }
+  .task-card__footer[hidden],
+  .task-card__footer [hidden] {
+    display: none;
+  }
+  .task-card__icon {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+</style>

@@ -5,13 +5,7 @@ import { JSDOM, VirtualConsole } from "jsdom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CHECKLIST_CREATED, type ChecklistCreatedDetail } from "./checklist";
-import {
-  importSharedAnswers,
-  initFactPage,
-  initHomepage,
-  initResultPage,
-  reloadWhenRestoredFromCache,
-} from "./browser";
+import { initFactPage, initHomepage, initResultPage, reloadWhenRestoredFromCache } from "./browser";
 import { STORAGE_KEY, loadAnswers, saveAnswers } from "./storage";
 import HomePage from "../../pages/index.astro";
 import FactPage from "../../pages/konfigurator/[fact].astro";
@@ -33,10 +27,6 @@ async function show(
   dom = new JSDOM(html, { url, virtualConsole: new VirtualConsole() });
   window = dom.window;
   document = window.document;
-  // jsdom has no modal dialogs
-  window.HTMLDialogElement.prototype.showModal = function showModal() {
-    this.open = true;
-  };
   // The page code creates its event with the global CustomEvent and stores the answers in the
   // global localStorage, as in the browser
   vi.stubGlobal("CustomEvent", window.CustomEvent);
@@ -66,13 +56,13 @@ describe("homepage", () => {
 
   it("continues where the user left off, or starts over", async () => {
     await show(HomePage);
-    saveAnswers({ rolle: ["anderer-elternteil"] });
+    saveAnswers({ kind_geboren: ["ja"] });
 
     initHomepage(document);
 
     expect(visible(".kern-btn")).toEqual(["Weiter, wo Sie aufgehört haben", "Neu starten"]);
     expect(document.querySelector("[data-konfigurator-resume-link]")?.getAttribute("href")).toBe(
-      "/konfigurator/erwerbsart",
+      "/konfigurator/bezugsdatum",
     );
 
     document.querySelector<HTMLElement>("[data-konfigurator-reset]")?.click();
@@ -81,88 +71,281 @@ describe("homepage", () => {
 });
 
 describe("question page", () => {
+  function submit(): Event {
+    const event = new window.Event("submit", { cancelable: true });
+    document.querySelector("form")!.dispatchEvent(event);
+    return event;
+  }
+
   it("preselects the stored answer and shows the form", async () => {
-    await show(FactPage, { fact: "rolle" });
-    saveAnswers({ rolle: ["anderer-elternteil"] });
+    await show(FactPage, { fact: "familie" });
+    saveAnswers({ familie: ["paar"] });
 
     initFactPage(document, { navigate: vi.fn() });
 
     const checked = document.querySelector<HTMLInputElement>("input:checked");
-    expect(checked?.value).toBe("anderer-elternteil");
+    expect(checked?.value).toBe("paar");
     expect(document.querySelector("form")?.hidden).toBe(false);
   });
 
-  it("stores the answer next to the others and goes on, without sending anything", async () => {
-    await show(FactPage, { fact: "erwerbsart" });
-    saveAnswers({ rolle: ["anderer-elternteil"] });
+  it("stores the answers next to the others and skips questions, without sending anything", async () => {
+    await show(FactPage, { fact: "e1_erwerb" });
+    saveAnswers({ familie: ["allein"] });
     const navigate = vi.fn();
     initFactPage(document, { navigate });
 
     document.querySelector<HTMLInputElement>('input[value="selbststaendig"]')!.checked = true;
-    const submit = new window.Event("submit", { cancelable: true });
-    document.querySelector("form")!.dispatchEvent(submit);
+    document.querySelector<HTMLInputElement>('input[value="minijob"]')!.checked = true;
+    const event = submit();
 
-    expect(submit.defaultPrevented).toBe(true);
+    expect(event.defaultPrevented).toBe(true);
     expect(loadAnswers()).toEqual({
-      rolle: ["anderer-elternteil"],
-      erwerbsart: ["selbststaendig"],
+      familie: ["allein"],
+      e1_erwerb: ["minijob", "selbststaendig"],
     });
-    expect(navigate).toHaveBeenCalledWith("/konfigurator/krankengeld_gesetzlich");
+    // Single parents are not asked about the other parent's work
+    expect(navigate).toHaveBeenCalledWith("/konfigurator/e1_versicherung");
+  });
+
+  it("asks for at least one answer to a multiple choice question", async () => {
+    await show(FactPage, { fact: "besonderheiten" });
+    const navigate = vi.fn();
+    initFactPage(document, { navigate });
+
+    submit();
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(loadAnswers()).toEqual({});
+    expect(document.querySelector<HTMLInputElement>("input")?.validationMessage).toBe(
+      "Bitte wählen Sie mindestens eine Antwort aus.",
+    );
+  });
+
+  function dateParts(): HTMLInputElement[] {
+    return ["day", "month", "year"].map((part) =>
+      document.querySelector<HTMLInputElement>(`input[data-date-part="${part}"]`)!,
+    );
+  }
+
+  it("stores a date from day, month and year", async () => {
+    await show(FactPage, { fact: "bezugsdatum" });
+    saveAnswers({ bezugsdatum: ["2027-03-01"] });
+    const navigate = vi.fn();
+    initFactPage(document, { navigate, on: "2026-12-22" });
+    const [day, month, year] = dateParts();
+    expect([day.value, month.value, year.value]).toEqual(["1", "3", "2027"]);
+
+    day.value = "15";
+    month.value = "04";
+    submit();
+
+    expect(loadAnswers()).toEqual({ kind_geboren: ["nein"], bezugsdatum: ["2027-04-15"] });
+    expect(navigate).toHaveBeenCalledWith("/konfigurator/familie");
+  });
+
+  it("sets whether the child is born by the date", async () => {
+    await show(FactPage, { fact: "bezugsdatum" });
+    saveAnswers({ kind_geboren: ["nein"], bezugsdatum: ["2027-03-01"] });
+    initFactPage(document, { navigate: vi.fn(), on: "2026-12-22" });
+    const [day, month, year] = dateParts();
+
+    // A date up to today: born
+    [day.value, month.value, year.value] = ["22", "12", "2026"];
+    submit();
+    expect(loadAnswers().kind_geboren).toEqual(["ja"]);
+
+    // A date after today: not yet born
+    [day.value, month.value, year.value] = ["23", "12", "2026"];
+    submit();
+    expect(loadAnswers().kind_geboren).toEqual(["nein"]);
+  });
+
+  it("asks for the date of birth or the expected date, as the child is born or not", async () => {
+    const questionFor = async (kindGeboren?: string) => {
+      await show(FactPage, { fact: "bezugsdatum" });
+      if (kindGeboren) saveAnswers({ kind_geboren: [kindGeboren] });
+      initFactPage(document, { navigate: vi.fn() });
+      return document.querySelector("[data-question]")?.textContent?.trim();
+    };
+
+    expect(await questionFor("ja")).toBe("Wann wurde Ihr Kind geboren?");
+    expect(await questionFor("nein")).toBe("Wann ist der errechnete Geburtstermin?");
+    expect(await questionFor()).toBe("Geburtsdatum bzw. errechneter Entbindungstermin");
+  });
+
+  it("asks for a date that exists", async () => {
+    await show(FactPage, { fact: "bezugsdatum" });
+    const navigate = vi.fn();
+    initFactPage(document, { navigate });
+    const [day, month, year] = dateParts();
+
+    day.value = "30";
+    month.value = "2";
+    year.value = "2027";
+    submit();
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(loadAnswers()).toEqual({});
+    expect(day.validationMessage).toBe(
+      "Bitte geben Sie ein gültiges Datum ein, zum Beispiel 12 3 2027.",
+    );
+  });
+
+  it("leads back to the previous question that was asked", async () => {
+    await show(FactPage, { fact: "e1_versicherung" });
+    saveAnswers({ familie: ["allein"] });
+
+    initFactPage(document, { navigate: vi.fn() });
+
+    expect(document.querySelector("[data-konfigurator-back]")?.getAttribute("href")).toBe(
+      "/konfigurator/e1_erwerb",
+    );
   });
 });
 
 describe("result page", () => {
+  const single = {
+    kind_geboren: ["ja"],
+    bezugsdatum: ["2026-12-12"],
+    familie: ["allein"],
+    e1_erwerb: ["selbststaendig"],
+    e1_versicherung: ["privat"],
+    einkommen: ["knapp"],
+    buergergeld: ["nein"],
+    besonderheiten: ["keine"],
+  };
+
+  /** The titles of the visible cards */
+  function titles(selector: string): string[] {
+    return visible(`${selector} [data-task-id] .kern-title`);
+  }
+
+  function card(selector: string, title: string): HTMLElement | undefined {
+    return [...document.querySelectorAll<HTMLElement>(`${selector} [data-task-id]`)].find(
+      (element) => element.querySelector(".kern-title")?.textContent?.trim() === title,
+    );
+  }
+
   it("creates a different checklist for different answers", async () => {
     const tasksFor = async (answers: Record<string, string[]>) => {
       await show(ResultPage);
       saveAnswers(answers);
       initResultPage(document);
-      return visible("[data-task-id]");
+      return titles("[data-tasks]");
     };
 
-    const mother = await tasksFor({ rolle: ["schwanger-entbunden"], erwerbsart: ["angestellt"] });
-    const father = await tasksFor({
-      rolle: ["anderer-elternteil"],
-      erwerbsart: ["angestellt"],
-      wohnsitz_de: ["ja"],
-      kind_im_haushalt: ["ja"],
-      arbeitszeit: ["mehr-als-32-stunden"],
-    });
+    const employed = await tasksFor({ familie: ["verheiratet"], e1_erwerb: ["angestellt"] });
+    const singleParent = await tasksFor({ familie: ["allein"], e1_erwerb: ["selbststaendig"] });
 
-    expect(mother).toContain("Mutterschaftsgeld beantragen");
-    expect(father).not.toContain("Mutterschaftsgeld beantragen");
-    expect(father).not.toContain("Elterngeld beantragen");
-    expect(father).toContain("Hebamme suchen");
+    expect(employed).toContain("Mutterschutzfrist beginnt");
+    expect(employed).not.toContain("Unterhaltsvorschuss beantragen");
+    expect(singleParent).not.toContain("Mutterschutzfrist beginnt");
+    expect(singleParent).toContain("Unterhaltsvorschuss beantragen");
+    expect(singleParent).toContain("Hebamme suchen");
   });
 
-  it("shows the given answers, one status per Familienleistung and the number of tasks", async () => {
+  it("shows the steps as cards with deadline, place and the number of steps", async () => {
     await show(ResultPage);
-    saveAnswers({
-      rolle: ["anderer-elternteil"],
-      erwerbsart: ["angestellt"],
-      wohnsitz_de: ["ja"],
-      kind_im_haushalt: ["ja"],
-      arbeitszeit: ["mehr-als-32-stunden"],
-    });
+    saveAnswers(single);
+
+    initResultPage(document, { on: "2026-12-22" });
+
+    const current = titles("[data-tasks]");
+    expect(visible("[data-task-count]")).toEqual([`${current.length} Schritte`]);
+    expect(current).toHaveLength(30);
+
+    const standesamt = card("[data-tasks]", "Geburt beim Standesamt anzeigen und Namen mitteilen");
+    expect(standesamt?.textContent).toContain("bis 19.12.2026");
+    expect(standesamt?.textContent).toContain("Standesamt des Geburtsorts");
+    expect(visible("[data-tasks] [data-task-id] [data-status]")).toContain("Frist abgelaufen");
+
+    const kindergeld = card("[data-tasks]", "Kindergeld beantragen")!;
+    expect(kindergeld.querySelector("[data-deadline-text]")?.textContent).toBe("bis 12.06.2027");
+    expect(kindergeld.querySelector<HTMLElement>("[data-card-footer]")?.hidden).toBe(true);
+  });
+
+  it("shows recommendations apart from deadlines, as info badge", async () => {
+    await show(ResultPage);
+    saveAnswers({ kind_geboren: ["nein"], bezugsdatum: ["2026-12-12"], familie: ["paar"] });
+
+    initResultPage(document, { on: "2026-12-22" });
+
+    const mutterschaftsgeld = card("[data-tasks]", "Mutterschaftsgeld beantragen")!;
+    expect(mutterschaftsgeld.querySelector<HTMLElement>("[data-deadline]")?.hidden).toBe(true);
+    expect(visible("[data-tasks] [data-task-id] [data-recommendation]")).toContain(
+      "Empfehlung: 24.10.2026 bis 31.10.2026",
+    );
+    expect(
+      mutterschaftsgeld.querySelector("[data-recommendation] .kern-icon--info"),
+    ).not.toBeNull();
+    // A passed recommendation is no expired deadline
+    expect(
+      [...mutterschaftsgeld.querySelectorAll<HTMLElement>("[data-status]")].every(
+        (badge) => badge.hidden,
+      ),
+    ).toBe(true);
+
+    const standesamt = card("[data-tasks]", "Geburt beim Standesamt anzeigen und Namen mitteilen")!;
+    expect(standesamt.querySelector("[data-deadline-text]")?.textContent).toBe("bis 19.12.2026");
+    expect(standesamt.querySelector<HTMLElement>("[data-recommendation]")?.hidden).toBe(true);
+  });
+
+  it("marks deadlines that run out soon", async () => {
+    await show(ResultPage);
+    saveAnswers({ ...single, familie: ["verheiratet"] });
+
+    // Kind krankenversichern: bis 12.02.2027
+    initResultPage(document, { on: "2027-01-20" });
+
+    const krankenkasse = card("[data-tasks]", "Kind krankenversichern")!;
+    expect(visible("[data-tasks] [data-task-id] [data-status]")).toContain("Frist läuft bald ab");
+    expect(
+      [...krankenkasse.querySelectorAll<HTMLElement>("[data-status]")]
+        .filter((badge) => !badge.hidden)
+        .map((badge) => badge.textContent?.trim()),
+    ).toEqual(["Frist läuft bald ab"]);
+  });
+
+  it("shows the expected date of birth", async () => {
+    await show(ResultPage);
+    saveAnswers({ kind_geboren: ["nein"], bezugsdatum: ["2027-03-01"] });
 
     initResultPage(document);
 
-    expect(visible(".answers [data-answer]")).toEqual([
-      "Anderer Elternteil",
-      "Angestellt",
-      "Ja",
-      "Ja",
-      "Mehr als 32 Stunden",
-    ]);
-    expect(visible("[data-no-answers]")).toEqual([]);
-    expect(visible("[data-familienleistung] [data-status]")).toEqual([
-      "Voraussetzungen nicht erfüllt",
-      "Voraussetzungen nicht erfüllt",
-      "Voraussetzungen nicht erfüllt",
-      "Voraussetzungen nicht erfüllt",
-    ]);
-    expect(visible("[data-task-count]")).toEqual(["12 Schritte"]);
-    expect(visible("[data-task-id]")).toHaveLength(12);
+    expect(visible("[data-reference-date]")[0]?.replace(/\s+/g, " ")).toBe(
+      "Ihr Geburtstermin: 01.03.2027",
+    );
+  });
+
+  it("moves the steps before the birth into „Vergangene Schritte“ once the child is born", async () => {
+    await show(ResultPage);
+    saveAnswers({ kind_geboren: ["ja"], familie: ["paar"], e1_erwerb: ["angestellt"] });
+
+    initResultPage(document);
+
+    const current = titles("[data-tasks]");
+    const past = titles("[data-past-tasks]");
+    expect(current).not.toContain("Hebamme suchen");
+    expect(current).toContain("Vaterschaft anerkennen lassen");
+    expect(past).toContain("Hebamme suchen");
+    expect(past).toContain("Mutterschutzfrist beginnt");
+    // Still filtered by the rules: the Steuerklasse only for married parents
+    expect(past).not.toContain("Steuerklasse prüfen und ggf. wechseln");
+    expect(visible("[data-past-tasks] summary .kern-title")).toEqual(["Vergangene Schritte"]);
+    expect(document.querySelector("[data-past-tasks] details")?.hasAttribute("open")).toBe(false);
+    expect(visible("[data-past-task-count]")).toEqual([String(past.length)]);
+    expect(visible("[data-task-count]")).toEqual([`${current.length} Schritte`]);
+    expect(current.length + past.length).toBe(44);
+  });
+
+  it("has no past steps before the birth", async () => {
+    await show(ResultPage);
+    saveAnswers({ kind_geboren: ["nein"] });
+
+    initResultPage(document);
+
+    expect(visible("[data-past-tasks]")).toEqual([]);
+    expect(titles("[data-tasks]")).toContain("Hebamme suchen");
   });
 
   it("works without answers (skipped)", async () => {
@@ -170,15 +353,18 @@ describe("result page", () => {
 
     initResultPage(document);
 
-    expect(visible(".answers [data-answer]")).toEqual([]);
-    expect(visible("[data-no-answers]")).toEqual(["keine"]);
-    expect(visible("[data-status]")).toEqual(Array(4).fill("Noch offen"));
-    expect(visible("[data-task-count]")).toEqual(["16 Schritte"]);
+    expect(visible("[data-task-count]")).toEqual(["49 Schritte"]);
+    expect(visible("[data-reference-date]")).toEqual([]);
+    expect(visible("[data-tasks] [data-task-id] [data-status]")).toEqual([]);
+    // The deadline as written in the sheet instead of dates
+    expect(card("[data-tasks]", "Kindergeld beantragen")?.textContent).toContain(
+      "bis 6 Monate nach der Geburt",
+    );
   });
 
   it("triggers the event „Checkliste erzeugt“ without any answers in it", async () => {
     await show(ResultPage);
-    saveAnswers({ rolle: ["schwanger-entbunden"] });
+    saveAnswers({ familie: ["verheiratet"] });
     const listener = vi.fn();
     document.addEventListener(CHECKLIST_CREATED, listener);
 
@@ -187,17 +373,7 @@ describe("result page", () => {
 
     expect(listener).toHaveBeenCalledOnce();
     const detail: ChecklistCreatedDetail = listener.mock.calls[0][0].detail;
-    expect(detail).toEqual({ taskCount: 16 });
-  });
-
-  it("forgets the answers on „Zurücksetzen“", async () => {
-    await show(ResultPage);
-    saveAnswers({ rolle: ["schwanger-entbunden"] });
-    initResultPage(document);
-
-    document.querySelector<HTMLElement>("[data-konfigurator-reset]")?.click();
-
-    expect(loadAnswers()).toEqual({});
+    expect(detail).toEqual({ taskCount: 43 });
   });
 });
 
@@ -216,132 +392,5 @@ describe("back/forward cache", () => {
 
     target.dispatchEvent(pageshow(true));
     expect(reload).toHaveBeenCalledOnce();
-  });
-});
-
-describe("sharing the checklist", () => {
-  const father = {
-    rolle: ["anderer-elternteil"],
-    erwerbsart: ["angestellt"],
-    wohnsitz_de: ["ja"],
-    kind_im_haushalt: ["ja"],
-    arbeitszeit: ["mehr-als-32-stunden"],
-  };
-
-  function link(): string {
-    return document.querySelector<HTMLInputElement>("[data-share-link]")?.value ?? "";
-  }
-
-  function click(selector: string): void {
-    document.querySelector<HTMLElement>(selector)?.click();
-  }
-
-  it("offers no sharing without answers", async () => {
-    await show(ResultPage, {}, "http://localhost/konfigurator/ergebnis");
-
-    initResultPage(document);
-
-    expect(visible("[data-share-open]")).toEqual([]);
-  });
-
-  it("explains which answers the link shows, before it is shared", async () => {
-    await show(ResultPage, {}, "http://localhost/konfigurator/ergebnis");
-    saveAnswers({ rolle: ["schwanger-entbunden"] });
-    initResultPage(document);
-
-    click("[data-share-open]");
-
-    expect(document.querySelector<HTMLDialogElement>("[data-share-dialog]")?.open).toBe(true);
-    expect(visible("[data-share-dialog] [data-answer]")).toEqual([
-      "Wer sind Sie für das Kind? Schwanger bzw. entbunden",
-    ]);
-    expect(document.querySelector("[data-share-dialog]")?.textContent).toContain(
-      "Der Link hat kein Ablaufdatum.",
-    );
-    expect(link()).toBe("http://localhost/konfigurator/ergebnis#rolle=schwanger-entbunden");
-  });
-
-  it("copies the link", async () => {
-    await show(ResultPage, {}, "http://localhost/konfigurator/ergebnis");
-    saveAnswers({ rolle: ["schwanger-entbunden"] });
-    const writeText = vi.fn(async () => {});
-    initResultPage(document, { navigator: { clipboard: { writeText } } });
-
-    click("[data-share-open]");
-    click("[data-share-copy]");
-    await vi.waitFor(() =>
-      expect(visible("[data-share-status]")).toEqual(["Der Link ist kopiert."]),
-    );
-
-    expect(writeText).toHaveBeenCalledWith(link());
-  });
-
-  it("asks to copy the link by hand if the browser can't", async () => {
-    await show(ResultPage, {}, "http://localhost/konfigurator/ergebnis");
-    saveAnswers({ rolle: ["schwanger-entbunden"] });
-    initResultPage(document, { navigator: {} });
-
-    click("[data-share-copy]");
-
-    await vi.waitFor(() =>
-      expect(visible("[data-share-status]")).toEqual(["Bitte kopieren Sie den Link selbst."]),
-    );
-  });
-
-  it("uses the device's share function, if there is one", async () => {
-    await show(ResultPage, {}, "http://localhost/konfigurator/ergebnis");
-    saveAnswers({ rolle: ["schwanger-entbunden"] });
-    const share = vi.fn(async () => {});
-    initResultPage(document, { navigator: { share } });
-
-    click("[data-share-native]");
-
-    expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: link() }));
-  });
-
-  it("hides the share function on devices without one", async () => {
-    await show(ResultPage, {}, "http://localhost/konfigurator/ergebnis");
-    saveAnswers({ rolle: ["schwanger-entbunden"] });
-
-    initResultPage(document, { navigator: {} });
-
-    expect(document.querySelector<HTMLElement>("[data-share-native]")?.hidden).toBe(true);
-  });
-
-  it("shows the same checklist to the person who opens the link", async () => {
-    // Person A creates the link
-    await show(ResultPage, {}, "http://localhost/konfigurator/ergebnis");
-    saveAnswers(father);
-    initResultPage(document);
-    const sharedLink = link();
-    const tasksOfA = visible("[data-task-id]");
-
-    // Person B opens it, in another browser (a new jsdom window has its own localStorage)
-    await show(ResultPage, {}, sharedLink);
-    expect(loadAnswers()).toEqual({});
-    const shared = importSharedAnswers(window);
-    initResultPage(document, { shared });
-
-    expect(shared).toBe(true);
-    expect(visible("[data-task-id]")).toEqual(tasksOfA);
-    expect(loadAnswers()).toEqual(father);
-    expect(visible("[data-shared-notice] .kern-title")).toEqual([
-      "Diese Checkliste wurde mit Ihnen geteilt",
-    ]);
-    // The answers don't stay in the address bar (nor in this history entry)
-    expect(window.location.href).toBe("http://localhost/konfigurator/ergebnis");
-  });
-
-  it("ignores links without usable answers, and shows no notice", async () => {
-    await show(ResultPage, {}, "http://localhost/konfigurator/ergebnis#rolle=gibtsnicht");
-    saveAnswers({ rolle: ["schwanger-entbunden"] });
-
-    const shared = importSharedAnswers(window);
-    initResultPage(document, { shared });
-
-    expect(shared).toBe(false);
-    expect(loadAnswers()).toEqual({ rolle: ["schwanger-entbunden"] });
-    expect(visible("[data-shared-notice]")).toEqual([]);
-    expect(window.location.hash).toBe("");
   });
 });
