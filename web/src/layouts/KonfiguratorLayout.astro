@@ -8,15 +8,13 @@ import Layout from "./Layout.astro";
 interface Props {
   title: string;
   back: { href: string; label: string };
-  /** Full width, e.g. for the result page's cards; the questions stay narrow */
-  wide?: boolean;
 }
 
-const { title, back, wide = false } = Astro.props;
+const { title, back } = Astro.props;
 ---
 
 <Layout title={`${title} – Familienservice`}>
-  <div class:list={["konfigurator", wide && "konfigurator--wide"]}>
+  <div class="konfigurator">
     <p class="konfigurator__back">
       <Link href={back.href} size="small" icon="arrow-back" data-konfigurator-back>
         {back.label}
@@ -36,9 +34,6 @@ const { title, back, wide = false } = Astro.props;
 <style>
   .konfigurator {
     max-width: 48rem;
-  }
-  .konfigurator--wide {
-    max-width: none;
   }
   .konfigurator__back {
     margin-bottom: var(--kern-metric-space-default, 16px);
