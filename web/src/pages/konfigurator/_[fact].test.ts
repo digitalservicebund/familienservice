@@ -15,7 +15,7 @@ describe("Konfigurator question page", () => {
   it("renders a single choice question as KERN radio group with progress", async () => {
     const html = await (await render("/konfigurator/familie", { fact: "familie" })).text();
 
-    expect(html).toContain('<progress id="kern-progress" max="11" value="3">');
+    expect(html).toContain('<progress id="kern-progress" max="10" value="3">');
     expect(html).toContain("Frage 3 von 10");
     expect(html).toMatch(
       /<h1 class="kern-heading-large"[^>]*>Wie ist Ihre Familiensituation\?<\/h1>/,
