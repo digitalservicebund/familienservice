@@ -300,13 +300,6 @@ export const rules = defineRules({
     description: "Behinderung oder chronische Erkrankung des Kindes",
     condition: is(besonderheiten, ["behinderung"]),
   },
-  KINDERKRANKENGELD: {
-    description: "Mindestens ein Elternteil hat Anspruch auf Kinderkrankengeld",
-    condition: any(
-      is(e1Erwerb, ["angestellt", "ausbildung", "selbststaendig"]),
-      is(e2Erwerb, ["angestellt", "ausbildung", "selbststaendig"]),
-    ),
-  },
 });
 
 //
@@ -693,13 +686,5 @@ export const tasks: Task[] = [
     rule: rules.EINKOMMEN_GERING,
     where: "Kommune / Jobcenter",
     recommendation: "mit dem Kita-Start",
-  },
-  {
-    id: 49,
-    title: "Kinderkrankentage nutzen",
-    phase: "kleinkind",
-    rule: rules.KINDERKRANKENGELD,
-    where: "Krankenkasse",
-    recommendation: "bei Bedarf",
   },
 ];

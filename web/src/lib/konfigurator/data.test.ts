@@ -95,9 +95,9 @@ describe("Konfigurator data", () => {
     }
   });
 
-  it("has the 49 checklist steps of the sheet „Konfigurator“, numbered through", () => {
+  it("has the 48 checklist steps of the sheet „Konfigurator“, numbered through", () => {
     expect(tasks.map((task) => task.id)).toEqual(
-      Array.from({ length: 49 }, (_, index) => index + 1),
+      Array.from({ length: 48 }, (_, index) => index + 1),
     );
   });
 });

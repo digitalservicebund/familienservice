@@ -15,12 +15,12 @@ describe("Konfigurator result page", () => {
     const html = await (await render("/konfigurator/ergebnis")).text();
 
     expect(html).toContain("Wenn Sie Eltern werden");
-    expect(html).toMatch(/<div data-konfigurator-result hidden[ >]/);
+    expect(html).toMatch(/<div[^>]* data-konfigurator-result hidden[\s>]/);
     expect(html).toContain("Nächste Schritte");
     expect(html).toMatch(/class="kern-grid kern-grid-cols-1 kern-grid-cols-2-lg kern-gap-lg"/);
     // Every step among the next steps, those only relevant before the birth also among the past ones
     expect(html.match(/<article class="kern-card[^"]*"[^>]*data-task-id="\d+"/g)).toHaveLength(
-      49 + 12,
+      48 + 12,
     );
     expect(html).toMatch(/<div class="past[^"]*" data-past-tasks hidden[\s>]/);
     expect(html).toContain("Vergangene Schritte");
@@ -33,16 +33,17 @@ describe("Konfigurator result page", () => {
     expect(html).toContain("bis 6 Monate nach der Geburt");
     expect(html).toContain("Familienkasse");
     expect(html).toContain('class="kern-icon kern-icon--calendar-today"');
-    expect(html.match(/data-status="expired" hidden/g)).toHaveLength(49 + 12);
+    expect(html.match(/data-status="expired" hidden/g)).toHaveLength(48 + 12);
     expect(html).toContain("Frist läuft bald ab");
   });
 
-  it("leads to the questions, without sharing for now", async () => {
+  it("leads to the questions and offers sharing, the link only once the browser has answers", async () => {
     const html = await (await render("/konfigurator/ergebnis")).text();
 
     expect(html).toMatch(/href="\/konfigurator\/kind_geboren"[^>]*>[\s\S]*?Angaben ändern/);
     expect(html).not.toContain('href="/konfigurator/bezugsdatum"');
-    expect(html).not.toContain("data-share");
-    expect(html).not.toContain("Checkliste teilen");
+    expect(html).toContain("Teilen und Exportieren");
+    expect(html).toMatch(/<li data-share hidden[\s>]/);
+    expect(html).toContain("PDF herunterladen");
   });
 });

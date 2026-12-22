@@ -246,7 +246,7 @@ describe("getRelevantTasks", () => {
   it("married employees", () => {
     const ids = taskIds(marriedEmployees);
 
-    expect(ids).toEqual(expect.arrayContaining([3, 11, 13, 19, 24, 25, 34, 37, 49]));
+    expect(ids).toEqual(expect.arrayContaining([3, 11, 13, 19, 24, 25, 34, 37]));
     // Not for married parents, not for a low income, nothing special
     for (const id of [14, 15, 28, 29, 8, 9, 10, 22, 41, 45]) expect(ids).not.toContain(id);
   });
@@ -254,7 +254,7 @@ describe("getRelevantTasks", () => {
   it("single self-employed mother, privately insured with a low income", () => {
     const ids = taskIds(singleSelfEmployed);
 
-    expect(ids).toEqual(expect.arrayContaining([14, 15, 18, 19, 25, 29, 30, 31, 8, 32, 41, 49]));
+    expect(ids).toEqual(expect.arrayContaining([14, 15, 18, 19, 25, 29, 30, 31, 8, 32, 41]));
     // No Mutterschutz, no Elternzeit, no Mutterschaftsgeld from the Krankenkasse, no Bürgergeld yet
     for (const id of [3, 4, 20, 38, 13, 11, 24, 37, 9]) expect(ids).not.toContain(id);
   });

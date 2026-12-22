@@ -1,0 +1,30 @@
+---
+interface Props {
+  id: string;
+  title: string;
+  [data: `data-${string}`]: string | boolean | undefined;
+}
+
+const { id, title, ...data } = Astro.props;
+const headingId = `${id}-heading`;
+---
+
+<dialog class="kern-dialog" id={id} aria-labelledby={headingId} {...data}>
+  <header class="kern-dialog__header">
+    <h2 class="kern-title kern-title--large" id={headingId}>
+      {title}
+    </h2>
+    <button class="kern-btn kern-btn--tertiary" type="button" data-dialog-close>
+      <span class="kern-icon kern-icon--close" aria-hidden="true"></span>
+      <span class="kern-sr-only">Schließen</span>
+    </button>
+  </header>
+  <section class="kern-dialog__body">
+    <slot />
+  </section>
+  {Astro.slots.has("footer") && (
+    <footer class="kern-dialog__footer">
+      <slot name="footer" />
+    </footer>
+  )}
+</dialog>

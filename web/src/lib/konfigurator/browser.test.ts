@@ -5,7 +5,13 @@ import { JSDOM, VirtualConsole } from "jsdom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CHECKLIST_CREATED, type ChecklistCreatedDetail } from "./checklist";
-import { initFactPage, initHomepage, initResultPage, reloadWhenRestoredFromCache } from "./browser";
+import {
+  importSharedAnswers,
+  initFactPage,
+  initHomepage,
+  initResultPage,
+  reloadWhenRestoredFromCache,
+} from "./browser";
 import { STORAGE_KEY, loadAnswers, saveAnswers } from "./storage";
 import HomePage from "../../pages/index.astro";
 import FactPage from "../../pages/konfigurator/[fact].astro";
@@ -27,6 +33,13 @@ async function show(
   dom = new JSDOM(html, { url, virtualConsole: new VirtualConsole() });
   window = dom.window;
   document = window.document;
+  // jsdom has no modal dialogs
+  window.HTMLDialogElement.prototype.showModal = function showModal() {
+    this.open = true;
+  };
+  window.HTMLDialogElement.prototype.close = function close() {
+    this.open = false;
+  };
   // The page code creates its event with the global CustomEvent and stores the answers in the
   // global localStorage, as in the browser
   vi.stubGlobal("CustomEvent", window.CustomEvent);
@@ -252,7 +265,7 @@ describe("result page", () => {
 
     const current = titles("[data-tasks]");
     expect(visible("[data-task-count]")).toEqual([`${current.length} Schritte`]);
-    expect(current).toHaveLength(30);
+    expect(current).toHaveLength(29);
 
     const standesamt = card("[data-tasks]", "Geburt beim Standesamt anzeigen und Namen mitteilen");
     expect(standesamt?.textContent).toContain("bis 19.12.2026");
@@ -335,7 +348,7 @@ describe("result page", () => {
     expect(document.querySelector("[data-past-tasks] details")?.hasAttribute("open")).toBe(false);
     expect(visible("[data-past-task-count]")).toEqual([String(past.length)]);
     expect(visible("[data-task-count]")).toEqual([`${current.length} Schritte`]);
-    expect(current.length + past.length).toBe(44);
+    expect(current.length + past.length).toBe(43);
   });
 
   it("has no past steps before the birth", async () => {
@@ -353,7 +366,7 @@ describe("result page", () => {
 
     initResultPage(document);
 
-    expect(visible("[data-task-count]")).toEqual(["49 Schritte"]);
+    expect(visible("[data-task-count]")).toEqual(["48 Schritte"]);
     expect(visible("[data-reference-date]")).toEqual([]);
     expect(visible("[data-tasks] [data-task-id] [data-status]")).toEqual([]);
     // The deadline as written in the sheet instead of dates
@@ -373,7 +386,166 @@ describe("result page", () => {
 
     expect(listener).toHaveBeenCalledOnce();
     const detail: ChecklistCreatedDetail = listener.mock.calls[0][0].detail;
-    expect(detail).toEqual({ taskCount: 43 });
+    expect(detail).toEqual({ taskCount: 42 });
+  });
+});
+
+describe("sharing and exporting the checklist", () => {
+  const RESULT = "http://localhost/konfigurator/ergebnis";
+  const couple = {
+    kind_geboren: ["nein"],
+    bezugsdatum: ["2027-03-01"],
+    familie: ["verheiratet"],
+    e1_erwerb: ["angestellt"],
+    e2_erwerb: ["selbststaendig"],
+    e1_versicherung: ["gesetzlich"],
+    e2_versicherung: ["privat"],
+  };
+
+  function link(): string {
+    return document.querySelector<HTMLInputElement>("[data-share-link]")?.value ?? "";
+  }
+
+  function click(selector: string): void {
+    document.querySelector<HTMLElement>(selector)?.click();
+  }
+
+  it("offers no link without answers, but the PDF", async () => {
+    await show(ResultPage, {}, RESULT);
+
+    initResultPage(document);
+
+    expect(visible("[data-share-open]")).toEqual([]);
+    expect(visible("[data-share-print]")).toEqual(["PDF herunterladen"]);
+  });
+
+  it("explains which answers the link holds, before it is copied", async () => {
+    await show(ResultPage, {}, RESULT);
+    saveAnswers({ kind_geboren: ["nein"], bezugsdatum: ["2027-03-01"], familie: ["allein"] });
+    initResultPage(document);
+
+    click("[data-share-open]");
+
+    expect(document.querySelector<HTMLDialogElement>("[data-share-dialog]")?.open).toBe(true);
+    expect(document.querySelector<HTMLDetailsElement>("[data-share-menu]")?.open).toBe(false);
+    expect(visible("[data-share-dialog] [data-share-answer]")).toEqual([
+      "Geburtstermin: 01.03.2027",
+      "Familie: Ich bin alleinerziehend",
+    ]);
+    expect(document.querySelector("[data-share-dialog]")?.textContent).toContain(
+      "Der Link läuft nicht ab",
+    );
+    expect(visible("[data-share-link-field]")).toEqual([]);
+    expect(link()).toBe(
+      "http://localhost/konfigurator/ergebnis#kind_geboren=nein&bezugsdatum=2027-03-01&familie=allein",
+    );
+  });
+
+  it("closes the dialog without copying", async () => {
+    await show(ResultPage, {}, RESULT);
+    saveAnswers({ familie: ["allein"] });
+    const writeText = vi.fn(async () => {});
+    initResultPage(document, { navigator: { clipboard: { writeText } } });
+
+    for (const close of ["header [data-dialog-close]", "footer [data-dialog-close]"]) {
+      click("[data-share-open]");
+      click(`[data-share-dialog] ${close}`);
+      expect(document.querySelector<HTMLDialogElement>("[data-share-dialog]")?.open).toBe(false);
+    }
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it("copies the link", async () => {
+    await show(ResultPage, {}, RESULT);
+    saveAnswers({ familie: ["allein"] });
+    const writeText = vi.fn(async () => {});
+    initResultPage(document, { navigator: { clipboard: { writeText } } });
+
+    click("[data-share-open]");
+    click("[data-share-copy]");
+    await vi.waitFor(() =>
+      expect(visible("[data-share-status]")).toEqual(["Der Link ist kopiert."]),
+    );
+
+    expect(writeText).toHaveBeenCalledWith(link());
+  });
+
+  it("asks to copy the link by hand if the browser can't", async () => {
+    await show(ResultPage, {}, RESULT);
+    saveAnswers({ familie: ["allein"] });
+    initResultPage(document, { navigator: {} });
+
+    click("[data-share-open]");
+    click("[data-share-copy]");
+
+    await vi.waitFor(() =>
+      expect(visible("[data-share-status]")).toEqual(["Bitte kopieren Sie den Link selbst."]),
+    );
+    expect(visible("[data-share-link-field] label")).toEqual(["Link zu Ihrer Checkliste"]);
+  });
+
+  it("lists several answers to a question in one line, and the date of birth once born", async () => {
+    await show(ResultPage, {}, RESULT);
+    saveAnswers({
+      kind_geboren: ["ja"],
+      bezugsdatum: ["2026-12-01"],
+      familie: ["paar"],
+      e2_erwerb: ["angestellt", "nicht_erwerbstaetig"],
+    });
+    initResultPage(document);
+
+    expect(visible("[data-share-dialog] [data-share-answer]")).toEqual([
+      "Geburtsdatum: 01.12.2026",
+      "Familie: Wir sind ein Paar, aber nicht verheiratet",
+      "Beruf anderer Elternteil: Angestellt (Voll- oder Teilzeit), Gerade nicht erwerbstätig",
+    ]);
+  });
+
+  it("prints for the PDF", async () => {
+    await show(ResultPage, {}, RESULT);
+    const print = vi.fn();
+    initResultPage(document, { print });
+
+    click("[data-share-print]");
+
+    expect(print).toHaveBeenCalledOnce();
+  });
+
+  it("shows the same checklist to the person who opens the link", async () => {
+    // Person A creates the link
+    await show(ResultPage, {}, RESULT);
+    saveAnswers(couple);
+    initResultPage(document, { on: "2027-01-01" });
+    const sharedLink = link();
+    const tasksOfA = visible("[data-tasks] [data-task-id] h3");
+
+    // Person B opens it, in another browser (a new jsdom window has its own localStorage)
+    await show(ResultPage, {}, sharedLink);
+    expect(loadAnswers()).toEqual({});
+    const shared = importSharedAnswers(window);
+    initResultPage(document, { shared, on: "2027-01-01" });
+
+    expect(shared).toBe(true);
+    expect(visible("[data-tasks] [data-task-id] h3")).toEqual(tasksOfA);
+    expect(loadAnswers()).toEqual(couple);
+    expect(visible("[data-shared-notice] .kern-title")).toEqual([
+      "Diese Checkliste wurde mit Ihnen geteilt",
+    ]);
+    // The answers don't stay in the address bar (nor in this history entry)
+    expect(window.location.href).toBe(RESULT);
+  });
+
+  it("ignores links without usable answers, and shows no notice", async () => {
+    await show(ResultPage, {}, `${RESULT}#familie=gibtsnicht`);
+    saveAnswers({ familie: ["allein"] });
+
+    const shared = importSharedAnswers(window);
+    initResultPage(document, { shared });
+
+    expect(shared).toBe(false);
+    expect(loadAnswers()).toEqual({ familie: ["allein"] });
+    expect(visible("[data-shared-notice]")).toEqual([]);
+    expect(window.location.hash).toBe("");
   });
 });
 

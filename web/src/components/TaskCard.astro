@@ -1,9 +1,4 @@
 ---
-// A checklist step as KERN card (https://www.kern-ux.de/komponenten/card): title, the deadline (date
-// field) and place; in the footer a badge when the deadline runs out soon or has, and the
-// recommendation as info badge, apart from the deadline. The server renders both as written in the
-// sheet and the deadline badges hidden; the browser fills in the dates from the stored
-// Bezugsdatum and shows what applies (lib/konfigurator/browser.ts).
 import Badge from "./kern/Badge.astro";
 import type { Task } from "../lib/konfigurator/types";
 
@@ -12,7 +7,6 @@ interface Props {
 }
 
 const { task } = Astro.props;
-// As written in the sheet; the browser computes the dates
 const deadline = task.deadline ?? "";
 const recommendation = task.recommendation ? `Empfehlung: ${task.recommendation}` : "";
 ---
@@ -72,6 +66,11 @@ const recommendation = task.recommendation ? `Empfehlung: ${task.recommendation}
     display: flex;
     gap: var(--kern-metric-space-small, 8px);
     align-items: flex-start;
+  }
+  /* In line with the text's first line: KERN's body text starts below its padding */
+  .task-card__fact > .kern-icon,
+  .task-card__fact > .task-card__icon {
+    margin-top: var(--kern-metric-baseline-body-default-padding-top, 6px);
   }
   .task-card__fact[hidden] {
     display: none;

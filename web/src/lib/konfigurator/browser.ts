@@ -16,14 +16,25 @@ import {
   today,
 } from "./deadline";
 import type { Answers } from "./engine";
+import { answersFromFragment, shareUrl } from "./share";
 import { clearAnswers, loadAnswers, saveAnswers } from "./storage";
 import { facts, tasks } from "./data";
 import { nextPath, previousPath, resumePath } from "./urls";
+
+/** What sharing needs from `navigator`: copying to the clipboard. */
+type ShareNavigator = {
+  clipboard?: Pick<Clipboard, "writeText">;
+};
 
 type Options = {
   navigate?: (path: string) => void;
   /** The day to compare the deadlines with, YYYY-MM-DD (default: today) */
   on?: string;
+  /** The result page was opened with a shared link (see importSharedAnswers) */
+  shared?: boolean;
+  navigator?: ShareNavigator;
+  /** "PDF herunterladen" (default: the browser's print dialog, which can save as PDF) */
+  print?: () => void;
 };
 
 function defaultNavigate(path: string): void {
@@ -197,10 +208,104 @@ function showReferenceDate(root: ParentNode, answers: Answers): void {
 }
 
 /**
+ * Shared link (see ./share.ts): takes over the answers from the URL fragment into the storage and
+ * removes them from the address bar. Returns whether the link held answers.
+ */
+export function importSharedAnswers({
+  location,
+  history,
+}: Pick<Window, "location" | "history"> = window): boolean {
+  if (!location.hash) return false;
+  const answers = answersFromFragment(location.hash);
+  history.replaceState(history.state, "", location.pathname + location.search);
+  if (Object.keys(answers).length === 0) return false;
+  saveAnswers(answers);
+  return true;
+}
+
+/**
+ * "Teilen und Exportieren": "Link kopieren" opens a dialog that explains which answers the link
+ * holds, with the link to copy; "PDF herunterladen" prints.
+ */
+function initShare(
+  root: ParentNode,
+  answers: Answers,
+  navigator: ShareNavigator | undefined,
+  print: () => void,
+): void {
+  const menu = root.querySelector<HTMLDetailsElement>("[data-share-menu]");
+  const share = root.querySelector<HTMLElement>("[data-share]");
+  const dialog = root.querySelector<HTMLDialogElement>("[data-share-dialog]");
+  const link = dialog?.querySelector<HTMLInputElement>("[data-share-link]");
+  const status = dialog?.querySelector<HTMLElement>("[data-share-status]");
+  if (!menu || !share || !dialog || !link || !status) return;
+
+  // Without answers there is nothing personal to share
+  share.hidden = Object.keys(answers).length === 0;
+  link.value = shareUrl(answers, dialog.ownerDocument.baseURI);
+
+  // One line per answered question: its answers, or the date
+  for (const item of dialog.querySelectorAll<HTMLElement>("[data-share-answer]")) {
+    const fact = facts.find((other) => other.key === item.dataset.shareAnswer);
+    const values = (fact && answers[fact.key]) ?? [];
+    item.hidden = values.length === 0;
+    const text = item.querySelector("[data-share-answer-text]");
+    if (!fact || !text) continue;
+    text.textContent =
+      fact.type === "date"
+        ? values.map((value) => formatDate(value)).join(", ")
+        : values
+            .map((value) => fact.answerOptions.find((option) => option.value === value)?.label)
+            .join(", ");
+    const label = item.querySelector("[data-share-answer-label]");
+    if (fact.type === "date" && label && answers.kind_geboren?.includes("ja")) {
+      label.textContent = "Geburtsdatum";
+    }
+  }
+
+  menu.querySelector("[data-share-open]")?.addEventListener("click", () => {
+    menu.open = false;
+    status.textContent = "";
+    const field = dialog.querySelector<HTMLElement>("[data-share-link-field]");
+    if (field) field.hidden = true;
+    dialog.showModal();
+  });
+  menu.querySelector("[data-share-print]")?.addEventListener("click", () => {
+    menu.open = false;
+    print();
+  });
+
+  for (const close of dialog.querySelectorAll("[data-dialog-close]")) {
+    close.addEventListener("click", () => dialog.close());
+  }
+
+  dialog.querySelector("[data-share-copy]")?.addEventListener("click", async () => {
+    try {
+      if (!navigator?.clipboard) throw new Error("No clipboard");
+      await navigator.clipboard.writeText(link.value);
+      status.textContent = "Der Link ist kopiert.";
+    } catch {
+      const field = dialog.querySelector<HTMLElement>("[data-share-link-field]");
+      if (field) field.hidden = false;
+      link.select();
+      status.textContent = "Bitte kopieren Sie den Link selbst.";
+    }
+  });
+}
+
+/**
  * Result page: shows the relevant tasks as cards with their deadlines, those in the past in
  * "Vergangene Schritte".
  */
-export function initResultPage(root: ParentNode = document, { on = today() }: Options = {}): void {
+export function initResultPage(
+  root: ParentNode = document,
+  {
+    on = today(),
+    shared = false,
+    navigator = globalThis.navigator,
+    print = () => window.print(),
+  }: Options = {},
+): void {
   const result = root.querySelector<HTMLElement>("[data-konfigurator-result]");
   if (!result) return;
 
@@ -226,7 +331,11 @@ export function initResultPage(root: ParentNode = document, { on = today() }: Op
   const pastCount = result.querySelector<HTMLElement>("[data-past-task-count]");
   if (pastCount) pastCount.textContent = String(checklist.pastTasks.length);
 
+  const sharedNotice = result.querySelector<HTMLElement>("[data-shared-notice]");
+  if (sharedNotice) sharedNotice.hidden = !shared;
+
   showReferenceDate(root, answers);
+  initShare(root, answers, navigator, print);
   result.hidden = false;
   dispatchChecklistCreated(result.ownerDocument ?? document, checklist);
 }
