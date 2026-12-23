@@ -36,7 +36,7 @@ import { tasks } from "../../lib/konfigurator/data";
   </div>
 
   <div class="result" data-konfigurator-result hidden>
-    <div class="kern-alert kern-alert--info shared-notice" role="status" data-shared-notice hidden>
+    <div class="kern-alert kern-alert--info notice" role="status" data-shared-notice hidden>
       <div class="kern-alert__header">
         <span class="kern-icon kern-icon--info" aria-hidden="true"></span>
         <span class="kern-title">Diese Checkliste wurde mit Ihnen geteilt</span>
@@ -44,6 +44,25 @@ import { tasks } from "../../lib/konfigurator/data";
       <div class="kern-alert__body">
         <p class="kern-body">
           Die Angaben aus dem Link sind jetzt in Ihrem Browser gespeichert. Sie können sie ändern.
+        </p>
+      </div>
+    </div>
+
+    {/* Only if a step is shown because of "Weiß ich nicht" or "Möchte ich nicht sagen" */}
+    <div class="kern-alert kern-alert--info notice" data-unknown-notice hidden>
+      <div class="kern-alert__header">
+        <span class="kern-icon kern-icon--info" aria-hidden="true"></span>
+        <span class="kern-title">Einige Schritte treffen vielleicht nicht auf Sie zu</span>
+      </div>
+      <div class="kern-alert__body">
+        <p class="kern-body">
+          Sie haben „Weiß ich nicht“ oder „Möchte ich nicht sagen“ angegeben bei:{" "}
+          <span data-unknown-questions></span>.
+        </p>
+        <p class="kern-body">
+          Die Schritte dazu zeigen wir vorsichtshalber an. Sie sind mit „Trifft vielleicht zu“
+          gekennzeichnet. Dort steht auch, für wen sie relevant sind. Sie können Ihre Angaben
+          jederzeit ändern.
         </p>
       </div>
     </div>
@@ -131,7 +150,7 @@ import { tasks } from "../../lib/konfigurator/data";
     align-self: flex-start;
     gap: var(--kern-metric-space-default, 16px);
   }
-  .shared-notice {
+  .notice {
     margin-bottom: var(--kern-metric-space-x-large, 32px);
   }
   .count {

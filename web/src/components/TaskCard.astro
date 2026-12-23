@@ -25,6 +25,12 @@ const recommendation = task.recommendation ? `Empfehlung: ${task.recommendation}
             {deadline}
           </span>
         </div>
+        <div class="task-card__fact" data-recommendation hidden={!recommendation}>
+          <span class="kern-icon kern-icon--info" aria-hidden="true"></span>
+          <span class="kern-body" data-recommendation-text>
+            {recommendation}
+          </span>
+        </div>
         {task.where && (
           <div class="task-card__fact">
             <span class="kern-sr-only">Ort</span>
@@ -43,19 +49,22 @@ const recommendation = task.recommendation ? `Empfehlung: ${task.recommendation}
             <span class="kern-body">{task.where}</span>
           </div>
         )}
+        {task.rule?.relevantFor && (
+          <div class="task-card__fact" data-uncertain hidden>
+            <span class="kern-icon kern-icon--help" aria-hidden="true"></span>
+            <span class="kern-body kern-body--small">
+              Trifft vielleicht zu: nur relevant für {task.rule.relevantFor}.
+            </span>
+          </div>
+        )}
       </div>
     </section>
-    <footer class="kern-card__footer task-card__footer" data-card-footer hidden={!recommendation}>
+    <footer class="kern-card__footer task-card__footer" data-card-footer hidden>
       <span data-status="expired" hidden>
         <Badge variant="danger">Frist abgelaufen</Badge>
       </span>
       <span data-status="soon" hidden>
         <Badge variant="warning">Frist läuft bald ab</Badge>
-      </span>
-      <span data-recommendation hidden={!recommendation}>
-        <Badge variant="info" icon>
-          <span data-recommendation-text>{recommendation}</span>
-        </Badge>
       </span>
     </footer>
   </div>
@@ -74,11 +83,6 @@ const recommendation = task.recommendation ? `Empfehlung: ${task.recommendation}
   }
   .task-card__fact[hidden] {
     display: none;
-  }
-  .task-card__footer {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--kern-metric-space-small, 8px);
   }
   .task-card__footer[hidden],
   .task-card__footer [hidden] {

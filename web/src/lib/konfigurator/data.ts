@@ -131,7 +131,7 @@ const buergergeld = defineFact({
     { value: "nein", label: "Nein" },
     { value: "weiss_nicht", label: "Weiß ich nicht" },
   ],
-  askIf: is(einkommen, ["knapp", "keine_angabe"]),
+  askIf: is(einkommen, ["knapp"]),
 });
 
 const besonderheiten = defineFact({
@@ -162,6 +162,19 @@ export const facts: Fact[] = [
   besonderheiten,
 ];
 
+/** Short names of the questions, by Fact.key */
+export const shortLabels: Record<string, string> = {
+  bezugsdatum: "Geburtstermin",
+  familie: "Familie",
+  e1_erwerb: "Beruf Mutter",
+  e2_erwerb: "Beruf anderer Elternteil",
+  e1_versicherung: "Krankenversicherung Mutter",
+  e2_versicherung: "Krankenversicherung anderer Elternteil",
+  einkommen: "Einkommen",
+  buergergeld: "Bürgergeld",
+  besonderheiten: "Besonderheiten",
+};
+
 //
 // Rules
 //
@@ -189,17 +202,18 @@ const mutterschaftsgeldErwerb = is(e1Erwerb, [
 ]);
 const e1Privat = is(e1Versicherung, ["privat"]);
 const e2Privat = is(e2Versicherung, ["privat"]);
-// "Weiß ich nicht" counts as gesetzlich, as before; a skipped question (single parent) as neither
-const e1Gesetzlich = is(e1Versicherung, ["gesetzlich", "weiss_nicht"]);
-const e2Gesetzlich = is(e2Versicherung, ["gesetzlich", "weiss_nicht"]);
+const e1Gesetzlich = is(e1Versicherung, ["gesetzlich"]);
+const e2Gesetzlich = is(e2Versicherung, ["gesetzlich"]);
 
 export const rules = defineRules({
   MUTTERSCHUTZ: {
     description: "Mutterschutz gilt für die Mutter",
+    relevantFor: "Mütter in Anstellung, Minijob, Ausbildung, Studium oder Beamtenverhältnis",
     condition: mutterschutzErwerb,
   },
   MUTTERSCHUTZ_VERLAENGERT: {
     description: "Mutterschutz gilt und Mehrlinge, Frühgeburt oder Behinderung",
+    relevantFor: "Mütter im Mutterschutz bei Mehrlingen, Frühgeburt oder Behinderung des Kindes",
     condition: all(
       mutterschutzErwerb,
       is(besonderheiten, ["mehrlinge", "fruehgeburt", "behinderung"]),
@@ -207,16 +221,21 @@ export const rules = defineRules({
   },
   MUTTERSCHAFTSGELD: {
     description: "Mutter hat Anspruch auf Mutterschaftsgeld",
+    relevantFor:
+      "Mütter in Anstellung, Minijob, Ausbildung, Selbstständigkeit oder mit Arbeitslosengeld I",
     condition: mutterschaftsgeldErwerb,
   },
   MUTTERSCHAFTSGELD_KRANKENKASSE: {
     description:
       "Mutterschaftsgeld über die gesetzliche Krankenkasse (die Mutter selbst ist nicht privat versichert)",
+    relevantFor: "Mütter mit Anspruch auf Mutterschaftsgeld, die nicht privat versichert sind",
     // The mother herself must not be privately insured
     condition: all(mutterschaftsgeldErwerb, not(e1Privat)),
   },
   STEUERKLASSE: {
     description: "Verheiratet und mindestens ein Elternteil lohnsteuerpflichtig",
+    relevantFor:
+      "verheiratete Eltern, wenn mindestens ein Elternteil angestellt, verbeamtet oder in Ausbildung ist",
     condition: all(
       is(familie, ["verheiratet", "zwei_muetter"]),
       any(
@@ -227,6 +246,7 @@ export const rules = defineRules({
   },
   ELTERNZEIT: {
     description: "Mindestens ein Elternteil hat Anspruch auf Elternzeit",
+    relevantFor: "Eltern in Anstellung, Minijob, Ausbildung oder Beamtenverhältnis",
     condition: any(
       is(e1Erwerb, ["angestellt", "minijob", "ausbildung", "beamtet"]),
       is(e2Erwerb, ["angestellt", "minijob", "ausbildung", "beamtet"]),
@@ -234,18 +254,22 @@ export const rules = defineRules({
   },
   NICHT_VERHEIRATET: {
     description: "Eltern sind nicht miteinander verheiratet (Mann und Frau)",
+    relevantFor: "Eltern, die nicht miteinander verheiratet sind",
     condition: is(familie, ["paar", "getrennt", "allein"]),
   },
   ZWEI_MUETTER: {
     description: "Zwei Mütter",
+    relevantFor: "zwei Mütter",
     condition: is(familie, ["zwei_muetter"]),
   },
   GETRENNT_ODER_ALLEIN: {
     description: "Getrennt erziehend oder alleinerziehend",
+    relevantFor: "getrennte oder alleinerziehende Eltern",
     condition: is(familie, ["getrennt", "allein"]),
   },
   GEMEINSAM_ERZIEHEND: {
     description: "Eltern erziehen gemeinsam in einem Haushalt",
+    relevantFor: "Eltern, die ihr Kind gemeinsam erziehen",
     condition: is(familie, ["verheiratet", "paar", "zwei_muetter"]),
   },
   // Versicherung des Babys: both GKV -> Familienversicherung; both PKV -> PKV only; one each:
@@ -273,22 +297,27 @@ export const rules = defineRules({
   },
   EINKOMMEN_GERING: {
     description: "Einkommen knapp oder reicht nicht",
+    relevantFor: "Familien mit wenig Einkommen",
     condition: is(einkommen, ["knapp"]),
   },
   BUERGERGELD_BEZUG: {
     description: "Bezieht bereits Bürgergeld",
+    relevantFor: "Familien, die Bürgergeld beziehen",
     condition: is(buergergeld, ["ja"]),
   },
   BUERGERGELD_PRUEFEN: {
     description: "Einkommen knapp, noch kein Bürgergeld",
+    relevantFor: "Familien mit wenig Einkommen, die noch kein Bürgergeld beziehen",
     condition: all(is(einkommen, ["knapp"]), not(is(buergergeld, ["ja"]))),
   },
   ELTERNGELD: {
     description: "Einkommen unter der Elterngeld-Grenze",
+    relevantFor: "Familien mit einem zu versteuernden Einkommen bis 175.000 €",
     condition: not(is(einkommen, ["hoch"])),
   },
   BEHINDERUNG: {
     description: "Behinderung oder chronische Erkrankung des Kindes",
+    relevantFor: "Familien, deren Kind eine Behinderung oder chronische Erkrankung hat",
     condition: is(besonderheiten, ["behinderung"]),
   },
 });

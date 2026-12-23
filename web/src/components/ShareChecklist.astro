@@ -1,19 +1,8 @@
 ---
 import Button from "./kern/Button.astro";
 import Dialog from "./kern/Dialog.astro";
-import { facts } from "../lib/konfigurator/data";
+import { facts, shortLabels } from "../lib/konfigurator/data";
 
-const shortLabels: Record<string, string> = {
-  bezugsdatum: "Geburtstermin",
-  familie: "Familie",
-  e1_erwerb: "Beruf Mutter",
-  e2_erwerb: "Beruf anderer Elternteil",
-  e1_versicherung: "Krankenversicherung Mutter",
-  e2_versicherung: "Krankenversicherung anderer Elternteil",
-  einkommen: "Einkommen",
-  buergergeld: "Bürgergeld",
-  besonderheiten: "Besonderheiten",
-};
 const sharedFacts = facts.filter((fact) => fact.key !== "kind_geboren");
 ---
 

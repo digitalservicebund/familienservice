@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { type Answers, evaluate, getRelevantTasks, isAsked, isPast } from "./engine";
+import { type Answers, evaluate, getRelevantTasks, isAsked, isPast, unknownFacts } from "./engine";
 import { facts, rules, tasks } from "./data";
 
 const RULES = ["ELTERNGELD", "ELTERNZEIT", "MUTTERSCHUTZ", "MUTTERSCHAFTSGELD"] as const;
@@ -191,6 +191,40 @@ describe("isPast", () => {
   });
 });
 
+describe("unknownFacts", () => {
+  const unknown = (id: number, answers: Answers) =>
+    unknownFacts(
+      tasks.find((other) => other.id === id)!,
+      answers,
+    ).map(({ key }) => key);
+
+  it("names the questions because of whose answers a step may not apply", () => {
+    expect(unknown(31, { familie: ["keine_angabe"] })).toEqual(["familie"]);
+    expect(
+      unknown(11, {
+        familie: ["keine_angabe"],
+        e1_erwerb: ["weiss_nicht"],
+        e2_erwerb: ["studium"],
+        einkommen: ["keine_angabe"],
+      }),
+    ).toEqual(["familie", "e1_erwerb"]);
+  });
+
+  it("has none if the step applies for sure, or the question is only not answered yet", () => {
+    // Elternzeit: one parent is enough
+    expect(unknown(13, { e1_erwerb: ["weiss_nicht"], e2_erwerb: ["angestellt"] })).toEqual([]);
+    expect(unknown(13, {})).toEqual([]);
+    // No rule
+    expect(unknown(1, { familie: ["keine_angabe"] })).toEqual([]);
+  });
+
+  it("can say for every step with a rule for whom it is relevant", () => {
+    for (const { id, rule } of tasks) {
+      if (rule) expect(rule.relevantFor, String(id)).toBeTruthy();
+    }
+  });
+});
+
 describe("Besonderheiten", () => {
   it("only count once the child is born", () => {
     const twins = { e1_erwerb: ["angestellt"], besonderheiten: ["mehrlinge"] };
@@ -257,6 +291,56 @@ describe("getRelevantTasks", () => {
     expect(ids).toEqual(expect.arrayContaining([14, 15, 18, 19, 25, 29, 30, 31, 8, 32, 41]));
     // No Mutterschutz, no Elternzeit, no Mutterschaftsgeld from the Krankenkasse, no Bürgergeld yet
     for (const id of [3, 4, 20, 38, 13, 11, 24, 37, 9]) expect(ids).not.toContain(id);
+  });
+
+  it("shows the steps that depend on the work if it is not known", () => {
+    const mother = taskIds({
+      kind_geboren: ["ja"],
+      familie: ["allein"],
+      e1_erwerb: ["weiss_nicht"],
+      e1_versicherung: ["gesetzlich"],
+      besonderheiten: ["mehrlinge"],
+    });
+    expect(mother).toEqual(expect.arrayContaining([3, 4, 13, 18, 19, 20, 22, 24, 38]));
+
+    const otherParent = taskIds({
+      familie: ["verheiratet"],
+      e1_erwerb: ["nicht_erwerbstaetig"],
+      e2_erwerb: ["weiss_nicht"],
+    });
+    expect(otherParent).toEqual(expect.arrayContaining([11, 13]));
+    // These only depend on the mother's work
+    for (const id of [3, 4, 18, 19, 20, 22, 24, 38]) expect(otherParent).not.toContain(id);
+  });
+
+  it("shows the steps for a low income if the income or Bürgergeld is not known", () => {
+    const unknown = taskIds({ einkommen: ["keine_angabe"], buergergeld: ["weiss_nicht"] });
+    expect(unknown).toEqual(expect.arrayContaining([8, 9, 10, 32, 33, 40, 41, 48]));
+
+    const enough = taskIds({ einkommen: ["reicht"] });
+    for (const id of [8, 9, 10, 32, 33, 40, 41, 48]) expect(enough).not.toContain(id);
+  });
+
+  it("hides nothing because of an answer that is not known", () => {
+    const unknown = facts.flatMap((fact): [string, string[]][] =>
+      fact.answerOptions
+        .filter(({ label }) => ["Weiß ich nicht", "Möchte ich nicht sagen"].includes(label))
+        .map(({ value }) => [fact.key, [value]]),
+    );
+    expect(unknown.map(([key]) => key)).toEqual([
+      "familie",
+      "e1_erwerb",
+      "e2_erwerb",
+      "e1_versicherung",
+      "e2_versicherung",
+      "einkommen",
+      "buergergeld",
+    ]);
+
+    for (const [key, values] of unknown) {
+      expect(getRelevantTasks({ [key]: values }), key).toEqual(tasks);
+    }
+    expect(getRelevantTasks(Object.fromEntries(unknown))).toEqual(tasks);
   });
 
   it("keeps the tasks without a rule", () => {

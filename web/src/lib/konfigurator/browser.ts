@@ -16,11 +16,11 @@ import {
   recommendationText,
   today,
 } from "./deadline";
-import type { Answers } from "./engine";
+import { type Answers, unknownFacts } from "./engine";
 import { answersFromFragment, shareUrl } from "./share";
 import { clearAnswers, loadAnswers, saveAnswers } from "./storage";
-import type { Fact } from "./types";
-import { facts, tasks } from "./data";
+import type { Fact, Task } from "./types";
+import { facts, shortLabels, tasks } from "./data";
 import { factProgress, nextPath, previousPath, resumePath } from "./urls";
 
 /** What sharing needs from `navigator`: copying to the clipboard. */
@@ -211,9 +211,9 @@ export function initFactPage(
 
 /**
  * A card: the deadline in the date field, a badge if it runs out soon or has (see ./deadline.ts),
- * and the recommendation in its own info badge.
+ * the recommendation, and for whom the step is if it may not apply.
  */
-function showDeadline(card: HTMLElement, answers: Answers, on: string): void {
+function updateCard(card: HTMLElement, answers: Answers, on: string): void {
   const task = tasks.find((other) => String(other.id) === card.dataset.taskId);
   if (!task) return;
 
@@ -231,15 +231,34 @@ function showDeadline(card: HTMLElement, answers: Answers, on: string): void {
   }
 
   const recommendation = recommendationText(task, answers);
-  const recommendationBadge = card.querySelector<HTMLElement>("[data-recommendation]");
+  const recommendationElement = card.querySelector<HTMLElement>("[data-recommendation]");
   const recommendationTextElement = card.querySelector("[data-recommendation-text]");
-  if (recommendationBadge && recommendationTextElement) {
-    recommendationBadge.hidden = !recommendation;
+  if (recommendationElement && recommendationTextElement) {
+    recommendationElement.hidden = !recommendation;
     recommendationTextElement.textContent = recommendation ?? "";
   }
 
+  const uncertainElement = card.querySelector<HTMLElement>("[data-uncertain]");
+  if (uncertainElement) uncertainElement.hidden = unknownFacts(task, answers).length === 0;
+
   const footer = card.querySelector<HTMLElement>("[data-card-footer]");
-  if (footer) footer.hidden = !status && !recommendation;
+  if (footer) footer.hidden = !status;
+}
+
+/**
+ * Explains why some of the shown steps may not apply: names the questions with the unknown answers.
+ * Hidden if every shown step applies for sure.
+ */
+function showUnknownNotice(root: ParentNode, shown: Task[], answers: Answers): void {
+  const notice = root.querySelector<HTMLElement>("[data-unknown-notice]");
+  const questions = notice?.querySelector("[data-unknown-questions]");
+  if (!notice || !questions) return;
+  const unknown = new Set(shown.flatMap((task) => unknownFacts(task, answers)));
+  notice.hidden = unknown.size === 0;
+  questions.textContent = facts
+    .filter((fact) => unknown.has(fact))
+    .map((fact) => shortLabels[fact.key])
+    .join(", ");
 }
 
 /** "Ihr Geburtstermin: …", or the birthday once the child is born */
@@ -368,7 +387,7 @@ export function initResultPage(
     const ids = new Set(shown.map((task) => String(task.id)));
     for (const card of result.querySelectorAll<HTMLElement>(`${selector} [data-task-id]`)) {
       card.hidden = !ids.has(card.dataset.taskId ?? "");
-      if (!card.hidden) showDeadline(card, answers, on);
+      if (!card.hidden) updateCard(card, answers, on);
     }
   };
   show("[data-tasks]", checklist.tasks);
@@ -384,6 +403,7 @@ export function initResultPage(
   const sharedNotice = result.querySelector<HTMLElement>("[data-shared-notice]");
   if (sharedNotice) sharedNotice.hidden = !shared;
 
+  showUnknownNotice(result, [...checklist.tasks, ...checklist.pastTasks], answers);
   showReferenceDate(root, answers);
   initShare(root, answers, navigator, print);
   result.hidden = false;

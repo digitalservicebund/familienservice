@@ -42,6 +42,8 @@ export type Rule = {
   /** E.g. MUTTERSCHUTZ */
   key: string;
   description: string;
+  /** "Relevant für …": shown on the steps if it is not known whether the rule is met */
+  relevantFor?: string;
   condition: Expression;
 };
 

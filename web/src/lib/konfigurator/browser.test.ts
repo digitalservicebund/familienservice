@@ -292,7 +292,7 @@ describe("result page", () => {
 
   /** The titles of the visible cards */
   function titles(selector: string): string[] {
-    return visible(`${selector} [data-task-id] .kern-title`);
+    return visible(`${selector} [data-task-id] h3`);
   }
 
   function card(selector: string, title: string): HTMLElement | undefined {
@@ -339,7 +339,7 @@ describe("result page", () => {
     expect(kindergeld.querySelector<HTMLElement>("[data-card-footer]")?.hidden).toBe(true);
   });
 
-  it("shows recommendations apart from deadlines, as info badge", async () => {
+  it("shows recommendations apart from deadlines", async () => {
     await show(ResultPage);
     saveAnswers({ kind_geboren: ["nein"], bezugsdatum: ["2026-12-12"], familie: ["paar"] });
 
@@ -347,12 +347,9 @@ describe("result page", () => {
 
     const mutterschaftsgeld = card("[data-tasks]", "Mutterschaftsgeld beantragen")!;
     expect(mutterschaftsgeld.querySelector<HTMLElement>("[data-deadline]")?.hidden).toBe(true);
-    expect(visible("[data-tasks] [data-task-id] [data-recommendation]")).toContain(
+    expect(visible("[data-tasks] [data-task-id] [data-recommendation-text]")).toContain(
       "Empfehlung: 24.10.2026 bis 31.10.2026",
     );
-    expect(
-      mutterschaftsgeld.querySelector("[data-recommendation] .kern-icon--info"),
-    ).not.toBeNull();
     // A passed recommendation is no expired deadline
     expect(
       [...mutterschaftsgeld.querySelectorAll<HTMLElement>("[data-status]")].every(
@@ -379,6 +376,44 @@ describe("result page", () => {
         .filter((badge) => !badge.hidden)
         .map((badge) => badge.textContent?.trim()),
     ).toEqual(["Frist läuft bald ab"]);
+  });
+
+  it("says for whom a step is relevant if it may not apply", async () => {
+    await show(ResultPage);
+    saveAnswers({ ...single, einkommen: ["keine_angabe"] });
+
+    initResultPage(document, { on: "2026-12-22" });
+
+    const info = (title: string) =>
+      card("[data-tasks]", title)!.querySelector<HTMLElement>("[data-uncertain]");
+    const wohngeld = info("Wohngeld beantragen")!;
+    expect(wohngeld.hidden).toBe(false);
+    expect(wohngeld.textContent?.replace(/\s+/g, " ").trim()).toBe(
+      "Trifft vielleicht zu: nur relevant für Familien mit wenig Einkommen.",
+    );
+    // Applies for sure
+    expect(info("Unterhaltsvorschuss beantragen")?.hidden).toBe(true);
+    // Applies to everyone
+    expect(info("Kindergeld beantragen")).toBeNull();
+  });
+
+  it("explains above the steps which answers are not known, only if there are any", async () => {
+    const notice = async (answers: Record<string, string[]>) => {
+      await show(ResultPage);
+      saveAnswers(answers);
+      initResultPage(document, { on: "2026-12-22" });
+      return visible("[data-unknown-notice] [data-unknown-questions]");
+    };
+
+    expect(await notice(single)).toEqual([]);
+    expect(await notice({ ...single, einkommen: ["keine_angabe"] })).toEqual(["Einkommen"]);
+    expect(
+      await notice({ ...single, familie: ["keine_angabe"], e1_erwerb: ["weiss_nicht"] }),
+    ).toEqual(["Familie, Beruf Mutter"]);
+    // No step depends on it, so none is marked
+    expect(await notice({ familie: ["paar"], e2_versicherung: ["weiss_nicht"] })).toEqual([]);
+    // Not answered is not unknown
+    expect(await notice({})).toEqual([]);
   });
 
   it("shows the expected date of birth", async () => {
