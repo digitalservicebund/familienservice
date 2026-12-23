@@ -55,7 +55,10 @@ const familie = defineFact({
   answerOptions: [
     { value: "verheiratet", label: "Wir sind verheiratet" },
     { value: "paar", label: "Wir sind ein Paar, aber nicht verheiratet" },
-    { value: "zwei_muetter", label: "Wir sind zwei Mütter (verheiratet oder nicht)" },
+    {
+      value: "zwei_muetter",
+      label: "Wir sind zwei Mütter (verheiratet oder nicht)",
+    },
     { value: "getrennt", label: "Wir sind getrennt, kümmern uns aber beide" },
     { value: "allein", label: "Ich bin alleinerziehend" },
     { value: "keine_angabe", label: "Möchte ich nicht sagen" },
@@ -115,7 +118,10 @@ const einkommen = defineFact({
   question: "Wie schätzen Sie das Einkommen Ihres Haushalts ein?",
   type: "single",
   answerOptions: [
-    { value: "hoch", label: "Hoch (zu versteuerndes Einkommen über 175.000 €)" },
+    {
+      value: "hoch",
+      label: "Hoch (zu versteuerndes Einkommen über 175.000 €)",
+    },
     { value: "reicht", label: "Es reicht" },
     { value: "knapp", label: "Es ist knapp oder reicht nicht" },
     { value: "keine_angabe", label: "Möchte ich nicht sagen" },
@@ -141,7 +147,10 @@ const besonderheiten = defineFact({
   answerOptions: [
     { value: "mehrlinge", label: "Zwillinge oder Mehrlinge" },
     { value: "fruehgeburt", label: "Frühgeburt" },
-    { value: "behinderung", label: "Behinderung oder chronische Erkrankung des Kindes" },
+    {
+      value: "behinderung",
+      label: "Behinderung oder chronische Erkrankung des Kindes",
+    },
     { value: "keine", label: "Nichts davon" },
   ],
   // Only known after the birth
@@ -492,13 +501,14 @@ export const tasks: Task[] = [
     where: "Arbeitgeber (MuSchG)",
     deadline: "ab 6 Wochen vor ET",
   },
-  {
-    id: 21,
-    title: "Mutterschutz nach Fehlgeburt (gestaffelt)",
-    phase: "schwangerschaft",
-    where: "Arbeitgeber (MuSchG)",
-    recommendation: "freiwillig, Dauer nach SSW",
-  },
+  // {
+  //   id: 21,
+  //   title: "Mutterschutz nach Fehlgeburt (gestaffelt)",
+  //   phase: "schwangerschaft",
+  //   where: "Arbeitgeber (MuSchG)",
+  //   recommendation: "freiwillig, Dauer nach SSW",
+  // },
+  // Mutterschutz after a miscarriage is nothing to plan, so not part of the checklist for now
   {
     id: 22,
     title: "Verlängerten Mutterschutz klären (12 Wochen)",

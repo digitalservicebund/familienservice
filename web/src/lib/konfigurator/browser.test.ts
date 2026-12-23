@@ -327,7 +327,7 @@ describe("result page", () => {
 
     const current = titles("[data-tasks]");
     expect(visible("[data-task-count]")).toEqual([`${current.length} Schritte`]);
-    expect(current).toHaveLength(29);
+    expect(current).toHaveLength(28);
 
     const standesamt = card("[data-tasks]", "Geburt beim Standesamt anzeigen und Namen mitteilen");
     expect(standesamt?.textContent).toContain("bis 19.12.2026");
@@ -445,7 +445,7 @@ describe("result page", () => {
     expect(document.querySelector("[data-past-tasks] details")?.hasAttribute("open")).toBe(false);
     expect(visible("[data-past-task-count]")).toEqual([String(past.length)]);
     expect(visible("[data-task-count]")).toEqual([`${current.length} Schritte`]);
-    expect(current.length + past.length).toBe(43);
+    expect(current.length + past.length).toBe(42);
   });
 
   it("has no past steps before the birth", async () => {
@@ -463,7 +463,7 @@ describe("result page", () => {
 
     initResultPage(document);
 
-    expect(visible("[data-task-count]")).toEqual(["48 Schritte"]);
+    expect(visible("[data-task-count]")).toEqual(["47 Schritte"]);
     expect(visible("[data-reference-date]")).toEqual([]);
     expect(visible("[data-tasks] [data-task-id] [data-status]")).toEqual([]);
     // The deadline as written instead of dates
@@ -483,7 +483,7 @@ describe("result page", () => {
 
     expect(listener).toHaveBeenCalledOnce();
     const detail: ChecklistCreatedDetail = listener.mock.calls[0][0].detail;
-    expect(detail).toEqual({ taskCount: 42 });
+    expect(detail).toEqual({ taskCount: 41 });
   });
 });
 

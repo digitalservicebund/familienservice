@@ -95,9 +95,9 @@ describe("Konfigurator data", () => {
     }
   });
 
-  it("has the 48 checklist steps, numbered through", () => {
+  it("has the checklist steps 1 to 48, without 21", () => {
     expect(tasks.map((task) => task.id)).toEqual(
-      Array.from({ length: 48 }, (_, index) => index + 1),
+      Array.from({ length: 48 }, (_, index) => index + 1).filter((id) => id !== 21),
     );
   });
 });

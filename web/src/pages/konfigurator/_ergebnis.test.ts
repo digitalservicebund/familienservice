@@ -20,7 +20,7 @@ describe("Konfigurator result page", () => {
     expect(html).toMatch(/class="kern-grid kern-grid-cols-1 kern-grid-cols-2-lg kern-gap-lg"/);
     // Every step among the next steps, those only relevant before the birth also among the past ones
     expect(html.match(/<article class="kern-card[^"]*"[^>]*data-task-id="\d+"/g)).toHaveLength(
-      48 + 12,
+      47 + 12,
     );
     expect(html).toMatch(/<div class="past[^"]*" data-past-tasks hidden[\s>]/);
     expect(html).toContain("Vergangene Schritte");
@@ -33,7 +33,7 @@ describe("Konfigurator result page", () => {
     expect(html).toContain("bis 6 Monate nach der Geburt");
     expect(html).toContain("Familienkasse");
     expect(html).toContain('class="kern-icon kern-icon--calendar-today"');
-    expect(html.match(/data-status="expired" hidden/g)).toHaveLength(48 + 12);
+    expect(html.match(/data-status="expired" hidden/g)).toHaveLength(47 + 12);
     expect(html).toContain("Frist läuft bald ab");
   });
 
