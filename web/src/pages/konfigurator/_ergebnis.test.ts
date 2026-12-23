@@ -26,7 +26,7 @@ describe("Konfigurator result page", () => {
     expect(html).toContain("Vergangene Schritte");
   });
 
-  it("renders a card with the deadline as written in the sheet, the place and hidden deadline badges", async () => {
+  it("renders a card with the deadline as written, the place and hidden deadline badges", async () => {
     const html = await (await render("/konfigurator/ergebnis")).text();
 
     expect(html).toContain("Kindergeld beantragen");

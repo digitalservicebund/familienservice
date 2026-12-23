@@ -1,9 +1,3 @@
-/**
- * Questions, rules and checklist steps from "Familienservice_Schritte_x_Fragen.xlsx": the
- * questions and rules from the sheet "Attribute", the steps from the sheet "Konfigurator":
- * "Schritt" (B), the rule it depends on (C), "Nur vor Geburt relevant" (D), "Phase" (F), "Frist"
- * (G), "Empfehlung" (H) and "Wo?" (I). Keys and values are the IDs from the sheet, in lower case.
- */
 import type { Condition, Expression, Fact, Rule, Task } from "./types";
 
 // Keeps the values as literal types ("ja" | "nein") instead of string
@@ -20,17 +14,14 @@ function is<Value extends string>(
   return { fact, matchingValues };
 }
 
-/** UND */
 function all(...expressions: Expression[]): Expression {
   return { all: expressions };
 }
 
-/** ODER */
 function any(...expressions: Expression[]): Expression {
   return { any: expressions };
 }
 
-/** NICHT */
 function not(expression: Expression): Expression {
   return { not: expression };
 }
@@ -303,10 +294,9 @@ export const rules = defineRules({
 });
 
 //
-// Checklist steps, as in the sheet "Konfigurator". Whether the child is born (kind_geboren) only
-// places the user in time: it hides no step, but moves those marked beforeBirth ("Nur vor Geburt
-// relevant") into the past. How deadline ("Frist") and recommendation ("Empfehlung") are computed:
-// see ./deadline.ts.
+// Checklist steps. Whether the child is born (kind_geboren) only places the user in time: it hides
+// no step, but moves those marked beforeBirth into the past. How deadline and recommendation are
+// computed: see ./deadline.ts.
 //
 export const tasks: Task[] = [
   {

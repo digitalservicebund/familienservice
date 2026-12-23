@@ -1,7 +1,7 @@
 /**
- * Deadlines and recommendations of the checklist steps (columns "Frist" and "Empfehlung" of the
- * sheet "Konfigurator"). Written relative to the ET or the birth, they are computed from the
- * Bezugsdatum (bezugsdatum: the expected date of birth, or the birthday once the child is born):
+ * Deadlines and recommendations of the checklist steps. Written relative to the ET or the birth,
+ * they are computed from the Bezugsdatum (bezugsdatum: the expected date of birth, or the birthday
+ * once the child is born):
  *
  *   ab 27 Wochen vor ET            -> ab 06.06.2026
  *   bis 1 Woche nach der Geburt    -> bis 19.12.2026

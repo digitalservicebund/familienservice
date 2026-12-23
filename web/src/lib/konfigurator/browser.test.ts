@@ -431,7 +431,7 @@ describe("result page", () => {
     expect(visible("[data-task-count]")).toEqual(["48 Schritte"]);
     expect(visible("[data-reference-date]")).toEqual([]);
     expect(visible("[data-tasks] [data-task-id] [data-status]")).toEqual([]);
-    // The deadline as written in the sheet instead of dates
+    // The deadline as written instead of dates
     expect(card("[data-tasks]", "Kindergeld beantragen")?.textContent).toContain(
       "bis 6 Monate nach der Geburt",
     );

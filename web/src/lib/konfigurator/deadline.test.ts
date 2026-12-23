@@ -42,7 +42,7 @@ describe("addOffset", () => {
 });
 
 describe("parseSpan", () => {
-  it("reads dates relative to the ET or the birth, as written in the sheet", () => {
+  it("reads dates relative to the ET or the birth", () => {
     expect(parseSpan("bis 1 Woche nach der Geburt")).toEqual({ until: { weeks: 1 } });
     expect(parseSpan("bis 2 Monate nach der Geburt")).toEqual({ until: { months: 2 } });
     expect(parseSpan("ab 27 Wochen vor ET")).toEqual({ from: { weeks: -27 } });

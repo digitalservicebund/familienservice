@@ -95,7 +95,7 @@ describe("Konfigurator data", () => {
     }
   });
 
-  it("has the 48 checklist steps of the sheet „Konfigurator“, numbered through", () => {
+  it("has the 48 checklist steps, numbered through", () => {
     expect(tasks.map((task) => task.id)).toEqual(
       Array.from({ length: 48 }, (_, index) => index + 1),
     );

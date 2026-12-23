@@ -14,8 +14,8 @@ export function isAsked(fact: Fact, answers: Answers): boolean {
 
 /**
  * Three-valued: a condition on an unanswered question is open (unless the question is skipped,
- * then nothing is chosen). UND is unmet as soon as one part is unmet, ODER met as soon as one part
- * is met, NICHT turns met and unmet around and keeps open.
+ * then nothing is chosen). "all" is unmet as soon as one part is unmet, "any" met as soon as one
+ * part is met, "not" turns met and unmet around and keeps open.
  */
 export function evaluate(expression: Expression, answers: Answers): Status {
   if ("fact" in expression) {

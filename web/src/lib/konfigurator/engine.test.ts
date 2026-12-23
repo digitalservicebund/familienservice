@@ -36,13 +36,13 @@ const singleSelfEmployed: Answers = {
 };
 
 describe("evaluate", () => {
-  it("UND, ODER, NICHT", () => {
+  it("all, any, not", () => {
     const married = { familie: ["verheiratet"] };
 
-    // UND: one part unmet is enough
+    // all: one part unmet is enough
     expect(evaluate(rules.STEUERKLASSE.condition, { familie: ["paar"] })).toBe("unmet");
     expect(evaluate(rules.STEUERKLASSE.condition, married)).toBe("open");
-    // ODER: one part met is enough
+    // any: one part met is enough
     expect(evaluate(rules.STEUERKLASSE.condition, { ...married, e2_erwerb: ["beamtet"] })).toBe(
       "met",
     );
@@ -53,7 +53,7 @@ describe("evaluate", () => {
         e2_erwerb: ["selbststaendig"],
       }),
     ).toBe("unmet");
-    // NICHT
+    // not
     expect(evaluate(rules.PRIVAT_VERSICHERT.condition, { e1_versicherung: ["gesetzlich"] })).toBe(
       "open",
     );
