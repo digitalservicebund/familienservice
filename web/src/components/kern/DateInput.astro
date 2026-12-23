@@ -1,7 +1,7 @@
 ---
 // KERN date input (https://www.kern-ux.de/komponenten/form-inputs/date-input): day, month and year
 // as three text fields in a fieldset. Scripts find them by data-date-part, the question by
-// data-question.
+// data-question. The error message is empty and hidden until a script shows it (data-date-error).
 interface Props {
   name: string;
   legend: string;
@@ -19,6 +19,7 @@ const {
   legendIsHeading = false,
 } = Astro.props;
 const hintId = `${name}-hint`;
+const errorId = `${name}-error`;
 const parts = [
   { part: "day", label: "Tag", id: `${name}-tag`, width: 2, maxlength: 2 },
   { part: "month", label: "Monat", id: `${name}-monat`, width: 2, maxlength: 2 },
@@ -26,7 +27,7 @@ const parts = [
 ];
 ---
 
-<fieldset class="kern-fieldset" aria-describedby={hintId}>
+<fieldset class="kern-fieldset" aria-describedby={`${hintId} ${errorId}`}>
   {legendIsHeading ? (
     <legend class="kern-label kern-label--large">
       <h1 class="kern-heading-large" data-question>
@@ -59,4 +60,8 @@ const parts = [
       </div>
     ))}
   </div>
+  <p class="kern-error" id={errorId} role="alert" data-date-error hidden>
+    <span class="kern-icon kern-icon--danger kern-icon--md" aria-hidden="true"></span>
+    <span class="kern-text" data-date-error-text></span>
+  </p>
 </fieldset>

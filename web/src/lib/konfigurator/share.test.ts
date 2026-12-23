@@ -25,6 +25,7 @@ describe("Konfigurator answers in a shared link", () => {
       e1_erwerb: ["angestellt"],
     });
     expect(answersFromFragment("#bezugsdatum=2027-02-30")).toEqual({});
+    expect(answersFromFragment("#bezugsdatum=2027-13-01")).toEqual({});
     expect(answersToFragment({ familie: ["gibtsnicht"] })).toBe("");
   });
 

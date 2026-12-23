@@ -31,7 +31,13 @@ const back = previous ? factPath(previous) : KONFIGURATOR_PATH;
       label={`Frage ${index + 1} von ${facts.length}`}
     />
     <p class="kern-preline kern-preline--large">Personalisieren</p>
-    <form action={next ? factPath(next) : RESULT_PATH} data-konfigurator-fact={fact.key} hidden>
+    {/* The date question shows its own error message instead of the browser's */}
+    <form
+      action={next ? factPath(next) : RESULT_PATH}
+      data-konfigurator-fact={fact.key}
+      novalidate={fact.type === "date"}
+      hidden
+    >
       {fact.type === "single" && (
         <RadioGroup
           name={fact.key}

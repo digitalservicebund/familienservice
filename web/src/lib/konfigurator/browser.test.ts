@@ -186,21 +186,35 @@ describe("question page", () => {
     expect(await questionFor()).toBe("Geburtsdatum bzw. errechneter Entbindungstermin");
   });
 
-  it("asks for a date that exists", async () => {
+  it.each([
+    ["", "", "", "Das Datum darf nicht leer sein."],
+    ["12", "", "2027", "Bitte geben Sie ein gültiges Datum ein, zum Beispiel 12 3 2027."],
+    ["30", "2", "2027", "Bitte geben Sie ein gültiges Datum ein, zum Beispiel 12 3 2027."],
+    ["1", "13", "2027", "Bitte geben Sie ein gültiges Datum ein, zum Beispiel 12 3 2027."],
+    ["32", "1", "2027", "Bitte geben Sie ein gültiges Datum ein, zum Beispiel 12 3 2027."],
+  ])("shows an error for the date '%s' '%s' '%s'", async (d, m, y, message) => {
     await show(FactPage, { fact: "bezugsdatum" });
     const navigate = vi.fn();
     initFactPage(document, { navigate });
     const [day, month, year] = dateParts();
+    expect(visible("[data-date-error]")).toEqual([]);
 
-    day.value = "30";
-    month.value = "2";
-    year.value = "2027";
-    submit();
+    [day.value, month.value, year.value] = [d, m, y];
+    // As by clicking "Weiter": the browser's own validation must not get in the way
+    document.querySelector("form")!.requestSubmit();
 
     expect(navigate).not.toHaveBeenCalled();
     expect(loadAnswers()).toEqual({});
-    expect(day.validationMessage).toBe(
-      "Bitte geben Sie ein gültiges Datum ein, zum Beispiel 12 3 2027.",
+    expect(visible("[data-date-error]")).toEqual([message]);
+    expect(document.querySelectorAll(".kern-form-input__input--error")).toHaveLength(3);
+    expect(document.querySelector(".kern-fieldset--error")).not.toBeNull();
+    expect(document.activeElement).toBe(day);
+
+    // Typing removes the error
+    day.dispatchEvent(new window.Event("input"));
+    expect(visible("[data-date-error]")).toEqual([]);
+    expect(document.querySelector(".kern-form-input__input--error, .kern-fieldset--error")).toBe(
+      null,
     );
   });
 

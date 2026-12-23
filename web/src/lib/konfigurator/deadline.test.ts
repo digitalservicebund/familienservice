@@ -7,6 +7,7 @@ import {
   deadlineStatus,
   deadlineText,
   formatDate,
+  isDate,
   parseSpan,
   recommendationText,
   today,
@@ -14,6 +15,16 @@ import {
 
 const task = (id: number) => tasks.find((other) => other.id === id)!;
 const born = { kind_geboren: ["ja"], bezugsdatum: ["2026-12-12"] };
+
+describe("isDate", () => {
+  it("accepts only dates that exist", () => {
+    expect(isDate("2027-03-01")).toBe(true);
+    expect(isDate("2028-02-29")).toBe(true);
+    for (const value of ["2027-02-30", "2027-13-01", "2027-00-10", "2027-01-32", "1.3.2027"]) {
+      expect(isDate(value)).toBe(false);
+    }
+  });
+});
 
 describe("addOffset", () => {
   it("adds weeks, months and years, also backwards", () => {

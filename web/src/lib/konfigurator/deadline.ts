@@ -29,7 +29,8 @@ export function formatDate(value: string): string {
 /** A date as YYYY-MM-DD that exists, e.g. not 2027-02-30 */
 export function isDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  return new Date(`${value}T00:00:00Z`).toISOString().startsWith(value);
+  const date = toUtc(value);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
 }
 
 /** Day, month and year as typed (e.g. "1", "3", "2027") as YYYY-MM-DD, if that date exists. */

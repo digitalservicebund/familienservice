@@ -78,6 +78,7 @@ export function initHomepage(root: ParentNode = document): void {
 }
 
 const SELECT_ONE = "Bitte wählen Sie mindestens eine Antwort aus.";
+const EMPTY_DATE = "Das Datum darf nicht leer sein.";
 const VALID_DATE = "Bitte geben Sie ein gültiges Datum ein, zum Beispiel 12 3 2027.";
 
 /** The date fields (day, month, year) of a KERN date input */
@@ -85,6 +86,21 @@ function dateParts(form: HTMLFormElement): HTMLInputElement[] {
   return ["day", "month", "year"].flatMap(
     (part) => form.querySelector<HTMLInputElement>(`input[data-date-part="${part}"]`) ?? [],
   );
+}
+
+/** Shows the error message of a KERN date input and marks its fields, or removes both. */
+function showDateError(form: HTMLFormElement, message?: string): void {
+  const error = form.querySelector<HTMLElement>("[data-date-error]");
+  const text = error?.querySelector("[data-date-error-text]");
+  if (!error || !text) return;
+  error.hidden = !message;
+  text.textContent = message ?? "";
+  error.closest("fieldset")?.classList.toggle("kern-fieldset--error", Boolean(message));
+  for (const input of dateParts(form)) {
+    input.classList.toggle("kern-form-input__input--error", Boolean(message));
+    if (message) input.setAttribute("aria-invalid", "true");
+    else input.removeAttribute("aria-invalid");
+  }
 }
 
 /**
@@ -126,23 +142,28 @@ export function initFactPage(
 
   // Checkboxes can't require "at least one" by themselves, nor can three fields require a date
   const [first] = inputs;
+  const invalid = (message: string) => {
+    if (fact.type === "date") {
+      showDateError(form, message);
+      first?.focus();
+    } else {
+      first?.setCustomValidity(message);
+      form.reportValidity();
+    }
+  };
   if (fact.type !== "single" && first) {
+    const clear = () => (fact.type === "date" ? showDateError(form) : first.setCustomValidity(""));
     for (const input of inputs) {
-      for (const type of ["change", "input"]) {
-        input.addEventListener(type, () => first.setCustomValidity(""));
-      }
+      for (const type of ["change", "input"]) input.addEventListener(type, clear);
     }
   }
-  const invalid = (message: string) => {
-    first?.setCustomValidity(message);
-    form.reportValidity();
-  };
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     let values: string[];
     if (fact.type === "date") {
       const [day = "", month = "", year = ""] = inputs.map((input) => input.value);
+      if (![day, month, year].some((part) => part.trim())) return invalid(EMPTY_DATE);
       const date = dateFromParts(day, month, year);
       if (!date) return invalid(VALID_DATE);
       values = [date];
