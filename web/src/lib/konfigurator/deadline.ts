@@ -8,9 +8,10 @@
  *   7 bis 6 Wochen vor ET          -> 24.10.2026 bis 31.10.2026
  *   bis zur Geburt                 -> bis 12.12.2026
  *
- * ET and Geburt both mean the Bezugsdatum. Any other text (e.g. "spätestens 7 Wochen vor Beginn der
- * Elternzeit"), and every text while there is no date, is shown as written. Dates are YYYY-MM-DD,
- * as stored.
+ * Before the birth, ET and Geburt both mean the Bezugsdatum. Once the child is born, it is the
+ * birthday and the ET is unknown: texts relative to the ET are then shown as written. So are any
+ * other text (e.g. "spätestens 7 Wochen vor Beginn der Elternzeit") and every text while there is
+ * no date. Dates are YYYY-MM-DD, as stored.
  */
 import type { Answers } from "./engine";
 import type { Offset, Task } from "./types";
@@ -123,10 +124,16 @@ function wrap(span: Span): Span | undefined {
   return span.from || span.until ? span : undefined;
 }
 
+/** The span if it can be computed: once the child is born, the ET is unknown (see above) */
+function computableSpan(text: string, answers: Answers): Span | undefined {
+  const born = answers.kind_geboren?.[0] === "ja";
+  return born && /\bET\b/.test(text) ? undefined : parseSpan(text);
+}
+
 /** The span as dates, e.g. "bis 12.03.2027", "ab 01.02.2027", "01.02.2027 bis 01.03.2027" */
 function dates(text: string, answers: Answers): string | undefined {
   const date = bezugsdatum(answers);
-  const span = parseSpan(text);
+  const span = computableSpan(text, answers);
   if (!date || !span) return undefined;
   const start = span.from && formatDate(addOffset(date, span.from));
   const end = span.until && formatDate(addOffset(date, span.until));
@@ -154,7 +161,7 @@ export function deadlineStatus(
   on: string = today(),
 ): DeadlineStatus | undefined {
   const date = bezugsdatum(answers);
-  const until = task.deadline && parseSpan(task.deadline)?.until;
+  const until = task.deadline && computableSpan(task.deadline, answers)?.until;
   if (!date || !until) return undefined;
   const end = addOffset(date, until);
   if (end < on) return "expired";

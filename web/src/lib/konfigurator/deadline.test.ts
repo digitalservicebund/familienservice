@@ -15,6 +15,7 @@ import {
 
 const task = (id: number) => tasks.find((other) => other.id === id)!;
 const born = { kind_geboren: ["ja"], bezugsdatum: ["2026-12-12"] };
+const expected = { kind_geboren: ["nein"], bezugsdatum: ["2026-12-12"] };
 
 describe("isDate", () => {
   it("accepts only dates that exist", () => {
@@ -71,8 +72,13 @@ describe("deadlineText", () => {
   it("computes the dates from the Bezugsdatum", () => {
     expect(deadlineText(task(23), born)).toBe("bis 19.12.2026");
     expect(deadlineText(task(27), born)).toBe("bis 12.06.2027");
-    expect(deadlineText(task(9), born)).toBe("ab 06.06.2026");
+    expect(deadlineText(task(9), expected)).toBe("ab 06.06.2026");
     expect(deadlineText(task(8), born)).toBe("bis 12.12.2026");
+  });
+
+  it('shows "vor ET" as written once the child is born, as the ET is unknown then', () => {
+    expect(deadlineText(task(9), born)).toBe("ab 27 Wochen vor ET");
+    expect(recommendationText(task(19), born)).toBe("Empfehlung: 7 bis 6 Wochen vor ET");
   });
 
   it("shows the deadline as written without a date to compute from", () => {
@@ -88,8 +94,6 @@ describe("deadlineText", () => {
 });
 
 describe("recommendationText", () => {
-  const expected = { kind_geboren: ["nein"], bezugsdatum: ["2026-12-12"] };
-
   it("computes the recommended dates, or shows the recommendation as written", () => {
     expect(recommendationText(task(19), expected)).toBe("Empfehlung: 24.10.2026 bis 31.10.2026");
     expect(recommendationText(task(2), expected)).toBe(
