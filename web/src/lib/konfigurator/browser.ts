@@ -8,6 +8,7 @@
  */
 import { createChecklist, dispatchChecklistCreated } from "./checklist";
 import {
+  addOffset,
   dateFromParts,
   deadlineStatus,
   deadlineText,
@@ -80,6 +81,20 @@ export function initHomepage(root: ParentNode = document): void {
 const SELECT_ONE = "Bitte wählen Sie mindestens eine Antwort aus.";
 const EMPTY_DATE = "Das Datum darf nicht leer sein.";
 const VALID_DATE = "Bitte geben Sie ein gültiges Datum ein, zum Beispiel 12 3 2027.";
+const BORN_IN_FUTURE =
+  "Das Geburtsdatum darf nicht in der Zukunft liegen. Wenn Ihr Kind noch nicht geboren ist, gehen Sie zurück und ändern Sie Ihre Antwort.";
+const DUE_DATE_LONG_PAST =
+  "Der errechnete Geburtstermin liegt mehr als 3 Wochen zurück. Wenn Ihr Kind schon geboren ist, gehen Sie zurück und ändern Sie Ihre Antwort.";
+
+/** A child can be born after the due date: up to this long it doesn't contradict "Noch nicht" */
+const OVERDUE_WEEKS = 3;
+
+/** The error message if the date contradicts the answer to "Ist das Kind schon geboren?" */
+function dateContradiction(date: string, born: string | undefined, on: string): string | undefined {
+  if (born === "ja" && date > on) return BORN_IN_FUTURE;
+  if (born === "nein" && date < addOffset(on, { weeks: -OVERDUE_WEEKS })) return DUE_DATE_LONG_PAST;
+  return undefined;
+}
 
 /** The date fields (day, month, year) of a KERN date input */
 function dateParts(form: HTMLFormElement): HTMLInputElement[] {
@@ -106,7 +121,7 @@ function showDateError(form: HTMLFormElement, message?: string): void {
 /**
  * Question page: preselects the stored answer, stores the chosen one and goes on to the next
  * question that is asked with the answers (see Fact.askIf). The back link leads to the previous one.
- * The date sets whether the child is born: up to today it is.
+ * A date that contradicts whether the child is born is not stored but shows an error.
  */
 export function initFactPage(
   root: ParentNode = document,
@@ -166,15 +181,14 @@ export function initFactPage(
       if (![day, month, year].some((part) => part.trim())) return invalid(EMPTY_DATE);
       const date = dateFromParts(day, month, year);
       if (!date) return invalid(VALID_DATE);
+      const contradiction = dateContradiction(date, born, on);
+      if (contradiction) return invalid(contradiction);
       values = [date];
     } else {
       values = inputs.filter((input) => input.checked).map((input) => input.value);
       if (fact.type === "multiple" && values.length === 0) return invalid(SELECT_ONE);
     }
-    const answers = { ...loadAnswers(), [fact.key]: values };
-    // The date decides whether the child is born: changing it changes that answer too
-    if (fact.type === "date") answers.kind_geboren = [values[0] <= on ? "ja" : "nein"];
-    saveAnswers(answers);
+    saveAnswers({ ...loadAnswers(), [fact.key]: values });
     navigate(nextPath(fact, loadAnswers()));
   });
   form.hidden = false;

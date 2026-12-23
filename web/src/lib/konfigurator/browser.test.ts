@@ -142,7 +142,7 @@ describe("question page", () => {
 
   it("stores a date from day, month and year", async () => {
     await show(FactPage, { fact: "bezugsdatum" });
-    saveAnswers({ bezugsdatum: ["2027-03-01"] });
+    saveAnswers({ kind_geboren: ["nein"], bezugsdatum: ["2027-03-01"] });
     const navigate = vi.fn();
     initFactPage(document, { navigate, on: "2026-12-22" });
     const [day, month, year] = dateParts();
@@ -156,21 +156,43 @@ describe("question page", () => {
     expect(navigate).toHaveBeenCalledWith("/konfigurator/familie");
   });
 
-  it("sets whether the child is born by the date", async () => {
+  // Today is 2026-12-22
+  it.each([
+    ["ja", "2026-12-22"],
+    ["nein", "2026-12-23"],
+    // Overdue, up to 3 weeks
+    ["nein", "2026-12-22"],
+    ["nein", "2026-12-01"],
+  ])("keeps the answer '%s' with the date %s", async (born, date) => {
     await show(FactPage, { fact: "bezugsdatum" });
-    saveAnswers({ kind_geboren: ["nein"], bezugsdatum: ["2027-03-01"] });
-    initFactPage(document, { navigate: vi.fn(), on: "2026-12-22" });
+    saveAnswers({ kind_geboren: [born] });
+    const navigate = vi.fn();
+    initFactPage(document, { navigate, on: "2026-12-22" });
     const [day, month, year] = dateParts();
 
-    // A date up to today: born
-    [day.value, month.value, year.value] = ["22", "12", "2026"];
+    [year.value, month.value, day.value] = date.split("-");
     submit();
-    expect(loadAnswers().kind_geboren).toEqual(["ja"]);
 
-    // A date after today: not yet born
-    [day.value, month.value, year.value] = ["23", "12", "2026"];
+    expect(loadAnswers()).toEqual({ kind_geboren: [born], bezugsdatum: [date] });
+    expect(navigate).toHaveBeenCalledWith("/konfigurator/familie");
+  });
+
+  it.each([
+    ["ja", "2026-12-23", "Das Geburtsdatum darf nicht in der Zukunft liegen."],
+    ["nein", "2026-11-30", "Der errechnete Geburtstermin liegt mehr als 3 Wochen zurück."],
+  ])("shows an error if '%s' contradicts the date %s", async (born, date, message) => {
+    await show(FactPage, { fact: "bezugsdatum" });
+    saveAnswers({ kind_geboren: [born] });
+    const navigate = vi.fn();
+    initFactPage(document, { navigate, on: "2026-12-22" });
+    const [day, month, year] = dateParts();
+
+    [year.value, month.value, day.value] = date.split("-");
     submit();
-    expect(loadAnswers().kind_geboren).toEqual(["nein"]);
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(loadAnswers()).toEqual({ kind_geboren: [born] });
+    expect(visible("[data-date-error]")).toEqual([expect.stringContaining(message)]);
   });
 
   it("asks for the date of birth or the expected date, as the child is born or not", async () => {
