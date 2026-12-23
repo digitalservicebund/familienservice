@@ -81,6 +81,12 @@ const recommendation = task.recommendation ? `Empfehlung: ${task.recommendation}
   .task-card__fact > .task-card__icon {
     margin-top: var(--kern-metric-baseline-body-default-padding-top, 6px);
   }
+  .task-card__fact > .kern-icon {
+    background-color: var(--kern-color-layout-text-muted);
+  }
+  .task-card__fact > .task-card__icon {
+    color: var(--kern-color-layout-text-muted);
+  }
   .task-card__fact[hidden] {
     display: none;
   }
