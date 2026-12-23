@@ -3,7 +3,7 @@
  * (e.g. to the homepage) and continue later. The answers never leave the device: they are neither
  * in the URL nor in a cookie, so no request to the server carries them.
  *
- * Runs in the browser only. "Zurücksetzen" / "Neu starten" deletes them.
+ * Runs in the browser only. "Angaben löschen" / "Neu starten" deletes them.
  */
 import { facts } from "./data";
 import { isDate } from "./deadline";

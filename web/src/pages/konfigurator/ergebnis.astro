@@ -99,12 +99,14 @@ import { tasks } from "../../lib/konfigurator/data";
 <script>
   import {
     importSharedAnswers,
+    initDeleteAnswers,
     initResultPage,
     reloadWhenRestoredFromCache,
   } from "../../lib/konfigurator/browser";
 
   // A shared link brings its answers in the URL fragment, which never reaches the server
   initResultPage(document, { shared: importSharedAnswers() });
+  initDeleteAnswers();
   reloadWhenRestoredFromCache();
 </script>
 

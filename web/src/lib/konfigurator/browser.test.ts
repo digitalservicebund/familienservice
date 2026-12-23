@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CHECKLIST_CREATED, type ChecklistCreatedDetail } from "./checklist";
 import {
   importSharedAnswers,
+  initDeleteAnswers,
   initFactPage,
   initHomepage,
   initResultPage,
@@ -16,6 +17,7 @@ import { STORAGE_KEY, loadAnswers, saveAnswers } from "./storage";
 import HomePage from "../../pages/index.astro";
 import FactPage from "../../pages/konfigurator/[fact].astro";
 import ResultPage from "../../pages/konfigurator/ergebnis.astro";
+import StartPage from "../../pages/konfigurator/index.astro";
 
 let dom: JSDOM | undefined;
 let window: JSDOM["window"];
@@ -643,6 +645,47 @@ describe("sharing and exporting the checklist", () => {
     expect(loadAnswers()).toEqual({ familie: ["allein"] });
     expect(visible("[data-shared-notice]")).toEqual([]);
     expect(window.location.hash).toBe("");
+  });
+});
+
+describe("delete answers", () => {
+  const click = (selector: string) => document.querySelector<HTMLElement>(selector)!.click();
+
+  it("is offered on every Konfigurator page, only if there are answers", async () => {
+    const pages = [
+      [StartPage, {}],
+      [FactPage, { fact: "familie" }],
+      [ResultPage, {}],
+    ] as const;
+    for (const [page, params] of pages) {
+      await show(page, params);
+      initDeleteAnswers(document, { navigate: vi.fn() });
+      expect(visible("[data-delete-open]")).toEqual([]);
+
+      saveAnswers({ familie: ["allein"] });
+      initDeleteAnswers(document, { navigate: vi.fn() });
+      expect(visible("[data-delete-open]")).toEqual(["Angaben löschen"]);
+    }
+  });
+
+  it("asks before it deletes the answers and leads back to the start", async () => {
+    await show(ResultPage);
+    saveAnswers({ familie: ["allein"] });
+    const navigate = vi.fn();
+    initDeleteAnswers(document, { navigate });
+    const dialog = document.querySelector<HTMLDialogElement>("[data-delete-dialog]")!;
+
+    click("[data-delete-open]");
+    expect(dialog.open).toBe(true);
+    click("[data-delete-dialog] footer [data-dialog-close]");
+    expect(dialog.open).toBe(false);
+    expect(loadAnswers()).toEqual({ familie: ["allein"] });
+    expect(navigate).not.toHaveBeenCalled();
+
+    click("[data-delete-open]");
+    click("[data-delete-confirm]");
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+    expect(navigate).toHaveBeenCalledWith("/konfigurator");
   });
 });
 

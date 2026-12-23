@@ -77,8 +77,13 @@ const back = previous ? factPath(previous) : KONFIGURATOR_PATH;
 )}
 
 <script>
-  import { initFactPage, reloadWhenRestoredFromCache } from "../../lib/konfigurator/browser";
+  import {
+    initDeleteAnswers,
+    initFactPage,
+    reloadWhenRestoredFromCache,
+  } from "../../lib/konfigurator/browser";
 
   initFactPage();
+  initDeleteAnswers();
   reloadWhenRestoredFromCache();
 </script>

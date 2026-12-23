@@ -21,7 +21,7 @@ import { answersFromFragment, shareUrl } from "./share";
 import { clearAnswers, loadAnswers, saveAnswers } from "./storage";
 import type { Fact, Task } from "./types";
 import { facts, shortLabels, tasks } from "./data";
-import { factProgress, nextPath, previousPath, resumePath } from "./urls";
+import { KONFIGURATOR_PATH, factProgress, nextPath, previousPath, resumePath } from "./urls";
 
 /** What sharing needs from `navigator`: copying to the clipboard. */
 type ShareNavigator = {
@@ -45,7 +45,7 @@ function defaultNavigate(path: string): void {
 
 /**
  * The back/forward cache restores a page as it was left, e.g. the result with the answers after
- * "Zurücksetzen". Reload such pages, so they show the answers as stored now.
+ * "Angaben löschen". Reload such pages, so they show the answers as stored now.
  */
 export function reloadWhenRestoredFromCache(
   target: EventTarget = window,
@@ -61,6 +61,34 @@ function initReset(root: ParentNode): void {
   for (const element of root.querySelectorAll("[data-konfigurator-reset]")) {
     element.addEventListener("click", () => clearAnswers());
   }
+}
+
+/** The buttons with data-dialog-close close their dialog. */
+function initDialogClose(dialog: HTMLDialogElement): void {
+  for (const close of dialog.querySelectorAll("[data-dialog-close]")) {
+    close.addEventListener("click", () => dialog.close());
+  }
+}
+
+/**
+ * "Angaben löschen" below every Konfigurator page, only shown if answers are stored: asks in a
+ * dialog, deletes them and leads back to the start of the Konfigurator.
+ */
+export function initDeleteAnswers(
+  root: ParentNode = document,
+  { navigate = defaultNavigate }: Pick<Options, "navigate"> = {},
+): void {
+  const element = root.querySelector<HTMLElement>("[data-delete-answers]");
+  const dialog = element?.querySelector<HTMLDialogElement>("[data-delete-dialog]");
+  if (!element || !dialog) return;
+
+  element.hidden = Object.keys(loadAnswers()).length === 0;
+  element.querySelector("[data-delete-open]")?.addEventListener("click", () => dialog.showModal());
+  initDialogClose(dialog);
+  dialog.querySelector("[data-delete-confirm]")?.addEventListener("click", () => {
+    clearAnswers();
+    navigate(KONFIGURATOR_PATH);
+  });
 }
 
 /** Homepage: "Weiter, wo Sie aufgehört haben" instead of "Zum Konfigurator" if answers exist. */
@@ -344,9 +372,7 @@ function initShare(
     print();
   });
 
-  for (const close of dialog.querySelectorAll("[data-dialog-close]")) {
-    close.addEventListener("click", () => dialog.close());
-  }
+  initDialogClose(dialog);
 
   dialog.querySelector("[data-share-copy]")?.addEventListener("click", async () => {
     try {
