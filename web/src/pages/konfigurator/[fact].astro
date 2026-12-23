@@ -25,11 +25,14 @@ const back = previous ? factPath(previous) : KONFIGURATOR_PATH;
 
 {fact ? (
   <KonfiguratorLayout title={fact.question} back={{ href: back, label: "Zurück" }}>
-    <Progress
-      value={index + 1}
-      max={facts.length}
-      label={`Frage ${index + 1} von ${facts.length}`}
-    />
+    {/* Hidden until the browser has left out the questions that are skipped */}
+    <div data-konfigurator-progress hidden>
+      <Progress
+        value={index + 1}
+        max={facts.length}
+        label={`Frage ${index + 1} von ${facts.length}`}
+      />
+    </div>
     <p class="kern-preline kern-preline--large">Personalisieren</p>
     {/* The date question shows its own error message instead of the browser's */}
     <form

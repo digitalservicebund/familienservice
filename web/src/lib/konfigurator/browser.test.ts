@@ -240,6 +240,32 @@ describe("question page", () => {
     );
   });
 
+  it.each([
+    // Nothing decided yet: every question may be asked
+    ["kind_geboren", {}, "Frage 1 von 10", 1, 10],
+    // Not born: no question about Besonderheiten
+    ["bezugsdatum", { kind_geboren: ["nein"] }, "Frage 2 von 9", 2, 9],
+    // Single parent: no questions about the other parent
+    ["e1_versicherung", { kind_geboren: ["ja"], familie: ["allein"] }, "Frage 5 von 8", 5, 8],
+    // The last question
+    [
+      "besonderheiten",
+      { kind_geboren: ["ja"], familie: ["allein"], einkommen: ["reicht"] },
+      "Frage 7 von 7",
+      7,
+      7,
+    ],
+  ])("counts only the questions that are asked: %s", async (fact, answers, label, value, max) => {
+    await show(FactPage, { fact });
+    saveAnswers(answers as Record<string, string[]>);
+
+    initFactPage(document, { navigate: vi.fn() });
+
+    expect(visible("[data-konfigurator-progress] label")).toEqual([label]);
+    const bar = document.querySelector("progress")!;
+    expect([bar.value, bar.max]).toEqual([value, max]);
+  });
+
   it("leads back to the previous question that was asked", async () => {
     await show(FactPage, { fact: "e1_versicherung" });
     saveAnswers({ familie: ["allein"] });

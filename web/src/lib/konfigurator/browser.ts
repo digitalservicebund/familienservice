@@ -19,8 +19,9 @@ import {
 import type { Answers } from "./engine";
 import { answersFromFragment, shareUrl } from "./share";
 import { clearAnswers, loadAnswers, saveAnswers } from "./storage";
+import type { Fact } from "./types";
 import { facts, tasks } from "./data";
-import { nextPath, previousPath, resumePath } from "./urls";
+import { factProgress, nextPath, previousPath, resumePath } from "./urls";
 
 /** What sharing needs from `navigator`: copying to the clipboard. */
 type ShareNavigator = {
@@ -118,6 +119,19 @@ function showDateError(form: HTMLFormElement, message?: string): void {
   }
 }
 
+/** "Frage 3 von 9", without the questions that are skipped */
+function showProgress(root: ParentNode, fact: Fact, answers: Answers): void {
+  const element = root.querySelector<HTMLElement>("[data-konfigurator-progress]");
+  const bar = element?.querySelector("progress");
+  const label = element?.querySelector("label");
+  if (!element || !bar || !label) return;
+  const { value, max } = factProgress(fact, answers);
+  bar.max = max;
+  bar.value = value;
+  label.textContent = `Frage ${value} von ${max}`;
+  element.hidden = false;
+}
+
 /**
  * Question page: preselects the stored answer, stores the chosen one and goes on to the next
  * question that is asked with the answers (see Fact.askIf). The back link leads to the previous one.
@@ -148,6 +162,7 @@ export function initFactPage(
 
   const back = root.querySelector<HTMLAnchorElement>("[data-konfigurator-back]");
   if (back) back.href = previousPath(fact, loadAnswers());
+  showProgress(root, fact, loadAnswers());
 
   // E.g. "Wann wurde Ihr Kind geboren?" once the child is born
   const born = loadAnswers().kind_geboren?.[0];

@@ -30,6 +30,15 @@ export function previousPath(fact: Fact, answers: Answers): string {
   return previous ? factPath(previous) : KONFIGURATOR_PATH;
 }
 
+/**
+ * "Frage 3 von 9": counts the questions that are asked with these answers. Those that depend on an
+ * open answer count too, so the total only gets smaller along the way.
+ */
+export function factProgress(fact: Fact, answers: Answers): { value: number; max: number } {
+  const asked = facts.filter((other) => other === fact || isAsked(other, answers));
+  return { value: asked.indexOf(fact) + 1, max: asked.length };
+}
+
 /** Where to continue: the first unanswered question, or the result if all are answered. */
 export function resumePath(answers: Answers): string {
   const unanswered = facts.find((fact) => !answers[fact.key] && isAsked(fact, answers));
