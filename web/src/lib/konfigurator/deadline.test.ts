@@ -1,0 +1,155 @@
+import { describe, expect, it } from "vitest";
+
+import { tasks } from "./data";
+import {
+  addOffset,
+  dateFromParts,
+  deadlineStatus,
+  deadlineText,
+  formatDate,
+  isDate,
+  parseSpan,
+  recommendationText,
+  today,
+} from "./deadline";
+
+const task = (id: number) => tasks.find((other) => other.id === id)!;
+const born = { kind_geboren: ["ja"], bezugsdatum: ["2026-12-12"] };
+const expected = { kind_geboren: ["nein"], bezugsdatum: ["2026-12-12"] };
+
+describe("isDate", () => {
+  it("accepts only dates that exist", () => {
+    expect(isDate("2027-03-01")).toBe(true);
+    expect(isDate("2028-02-29")).toBe(true);
+    for (const value of ["2027-02-30", "2027-13-01", "2027-00-10", "2027-01-32", "1.3.2027"]) {
+      expect(isDate(value)).toBe(false);
+    }
+  });
+});
+
+describe("addOffset", () => {
+  it("adds weeks, months and years, also backwards", () => {
+    expect(addOffset("2026-12-12", { weeks: 1 })).toBe("2026-12-19");
+    expect(addOffset("2026-12-12", { weeks: -7 })).toBe("2026-10-24");
+    expect(addOffset("2026-12-12", { months: 2 })).toBe("2027-02-12");
+    expect(addOffset("2026-12-12", { years: 3 })).toBe("2029-12-12");
+  });
+
+  it("ends on the last day of a shorter month", () => {
+    expect(addOffset("2027-01-31", { months: 1 })).toBe("2027-02-28");
+    expect(addOffset("2024-02-29", { years: 1 })).toBe("2025-02-28");
+  });
+});
+
+describe("parseSpan", () => {
+  it("reads dates relative to the ET or the birth", () => {
+    expect(parseSpan("bis 1 Woche nach der Geburt")).toEqual({ until: { weeks: 1 } });
+    expect(parseSpan("bis 2 Monate nach der Geburt")).toEqual({ until: { months: 2 } });
+    expect(parseSpan("ab 27 Wochen vor ET")).toEqual({ from: { weeks: -27 } });
+    expect(parseSpan("bis zur Geburt")).toEqual({ until: { weeks: 0 } });
+    expect(parseSpan("ab der Geburt")).toEqual({ from: { weeks: 0 } });
+    expect(parseSpan("7 bis 6 Wochen vor ET")).toEqual({
+      from: { weeks: -7 },
+      until: { weeks: -6 },
+    });
+    expect(parseSpan("6 Wochen vor ET bis 8 Wochen nach der Geburt")).toEqual({
+      from: { weeks: -6 },
+      until: { weeks: 8 },
+    });
+    expect(parseSpan("  bis 3  Jahre nach Geburt ")).toEqual({ until: { years: 3 } });
+  });
+
+  it("leaves any other text as it is", () => {
+    expect(parseSpan("so früh wie möglich")).toBeUndefined();
+    expect(parseSpan("spätestens 7 Wochen vor Beginn der Elternzeit")).toBeUndefined();
+    expect(parseSpan("bei Bedarf, ab der Geburt")).toBeUndefined();
+    expect(parseSpan("bis 2 Tage nach der Geburt")).toBeUndefined();
+    expect(parseSpan("ab 8 Wochen nach dem Kita-Start")).toBeUndefined();
+  });
+});
+
+describe("deadlineText", () => {
+  it("computes the dates from the Bezugsdatum", () => {
+    expect(deadlineText(task(23), born)).toBe("bis 19.12.2026");
+    expect(deadlineText(task(27), born)).toBe("bis 12.06.2027");
+    expect(deadlineText(task(9), expected)).toBe("ab 06.06.2026");
+    expect(deadlineText(task(8), born)).toBe("bis 12.12.2026");
+  });
+
+  it('shows "vor ET" as written once the child is born, as the ET is unknown then', () => {
+    expect(deadlineText(task(9), born)).toBe("ab 27 Wochen vor ET");
+    expect(recommendationText(task(19), born)).toBe("Empfehlung: 7 bis 6 Wochen vor ET");
+  });
+
+  it("shows the deadline as written without a date to compute from", () => {
+    expect(deadlineText(task(27), {})).toBe("bis 6 Monate nach der Geburt");
+    expect(deadlineText(task(13), born)).toBe(
+      "spätestens 7 Wochen vor Beginn (13 Wochen für Zeit nach 3. Geburtstag)",
+    );
+  });
+
+  it("has nothing without a deadline", () => {
+    expect(deadlineText(task(2), born)).toBeUndefined();
+  });
+});
+
+describe("recommendationText", () => {
+  it("computes the recommended dates, or shows the recommendation as written", () => {
+    expect(recommendationText(task(19), expected)).toBe("Empfehlung: 24.10.2026 bis 31.10.2026");
+    expect(recommendationText(task(2), expected)).toBe(
+      "Empfehlung: so früh wie möglich, regional knapp",
+    );
+    expect(recommendationText(task(19), {})).toBe("Empfehlung: 7 bis 6 Wochen vor ET");
+    expect(recommendationText(task(23), expected)).toBeUndefined();
+  });
+
+  it("shows a recommendation besides a deadline", () => {
+    // Babyerstausstattung: possible from 13 weeks before the ET, best until 8 weeks before
+    expect(deadlineText(task(10), expected)).toBe("ab 12.09.2026");
+    expect(recommendationText(task(10), expected)).toBe("Empfehlung: bis 17.10.2026");
+    expect(deadlineText(task(25), born)).toBe("bis 12.02.2027");
+    expect(recommendationText(task(25), born)).toBe(
+      "Empfehlung: vor der Geburt klären, wie Ihr Kind versichert wird",
+    );
+  });
+});
+
+describe("deadlineStatus", () => {
+  it("expires the day after the deadline", () => {
+    expect(deadlineStatus(task(23), born, "2026-12-19")).toBe("soon");
+    expect(deadlineStatus(task(23), born, "2026-12-20")).toBe("expired");
+  });
+
+  it("runs out soon within 4 weeks", () => {
+    // Kind krankenversichern: bis 12.02.2027
+    expect(deadlineStatus(task(25), born, "2027-01-14")).toBeUndefined();
+    expect(deadlineStatus(task(25), born, "2027-01-15")).toBe("soon");
+  });
+
+  it("only for a deadline with an end date", () => {
+    // A recommendation never expires
+    expect(deadlineStatus(task(19), born, "2027-12-01")).toBeUndefined();
+    // Only a start
+    expect(deadlineStatus(task(9), born, "2027-12-01")).toBeUndefined();
+    // Not relative to the birth
+    expect(deadlineStatus(task(13), born, "2027-12-01")).toBeUndefined();
+    // No Bezugsdatum
+    expect(deadlineStatus(task(23), {}, "2027-12-01")).toBeUndefined();
+  });
+});
+
+describe("dates", () => {
+  it("formats and gets today in the browser's time zone", () => {
+    expect(formatDate("2027-03-01")).toBe("01.03.2027");
+    expect(today(new Date(2026, 0, 5, 23, 30))).toBe("2026-01-05");
+  });
+
+  it("reads day, month and year as typed", () => {
+    expect(dateFromParts("1", "3", "2027")).toBe("2027-03-01");
+    expect(dateFromParts(" 01 ", "03", "2027")).toBe("2027-03-01");
+    expect(dateFromParts("30", "2", "2027")).toBeUndefined();
+    expect(dateFromParts("1", "3", "27")).toBeUndefined();
+    expect(dateFromParts("", "3", "2027")).toBeUndefined();
+    expect(dateFromParts("1.", "3", "2027")).toBeUndefined();
+  });
+});

@@ -1,11 +1,12 @@
-import type { Condition, Fact, Familienleistung, Task } from "./types";
+import type { Condition, Expression, Fact, Rule, Task } from "./types";
 
 // Keeps the values as literal types ("ja" | "nein") instead of string
 function defineFact<Value extends string>(fact: Fact<Value>): Fact<Value> {
   return fact;
 }
 
-function defineCondition<Value extends string>(
+/** At least one of the values is chosen, e.g. is(familie, ["paar", "getrennt"]) */
+function is<Value extends string>(
   fact: Fact<Value>,
   // NoInfer: don't infer 'Value' from 'matchingValues', only check them against it
   matchingValues: NoInfer<Value>[],
@@ -13,173 +14,706 @@ function defineCondition<Value extends string>(
   return { fact, matchingValues };
 }
 
-const rolle = defineFact({
-  key: "rolle",
-  question: "Wer sind Sie für das Kind?",
-  answerOptions: [
-    { value: "schwanger-entbunden", label: "Schwanger bzw. entbunden" },
-    { value: "anderer-elternteil", label: "Anderer Elternteil" },
-  ],
-});
+function all(...expressions: Expression[]): Expression {
+  return { all: expressions };
+}
 
-const erwerbsart = defineFact({
-  key: "erwerbsart",
-  question: "Wie arbeiten Sie derzeit?",
-  answerOptions: [
-    { value: "angestellt", label: "Angestellt" },
-    { value: "ausbildung", label: "Ausbildung" },
-    { value: "selbststaendig", label: "Selbstständig" },
-    { value: "verbeamtet", label: "Verbeamtet" },
-    { value: "schule-studium", label: "Schule/Studium" },
-    { value: "ohne-arbeit", label: "Ohne Arbeit" },
-  ],
-});
+function any(...expressions: Expression[]): Expression {
+  return { any: expressions };
+}
 
-const krankengeldGesetzlich = defineFact({
-  key: "krankengeld_gesetzlich",
-  question: "Sind Sie gesetzlich versichert mit Anspruch auf Krankengeld?",
+function not(expression: Expression): Expression {
+  return { not: expression };
+}
+
+//
+// Questions
+//
+const kindGeboren = defineFact({
+  key: "kind_geboren",
+  question: "Ist das Kind schon geboren?",
+  type: "single",
   answerOptions: [
     { value: "ja", label: "Ja" },
-    { value: "nein", label: "Nein" },
+    { value: "nein", label: "Noch nicht" },
   ],
 });
 
-const wohnsitzInDeutschland = defineFact({
-  key: "wohnsitz_de",
-  question: "Wohnen Sie in Deutschland?",
+const bezugsdatum = defineFact({
+  key: "bezugsdatum",
+  question: "Geburtsdatum bzw. errechneter Entbindungstermin",
+  questionBeforeBirth: "Wann ist der errechnete Geburtstermin?",
+  questionAfterBirth: "Wann wurde Ihr Kind geboren?",
+  type: "date",
+  answerOptions: [],
+});
+
+const familie = defineFact({
+  key: "familie",
+  question: "Wie ist Ihre Familiensituation?",
+  type: "single",
   answerOptions: [
-    { value: "ja", label: "Ja" },
-    { value: "nein", label: "Nein" },
+    { value: "verheiratet", label: "Wir sind verheiratet" },
+    { value: "paar", label: "Wir sind ein Paar, aber nicht verheiratet" },
+    {
+      value: "zwei_muetter",
+      label: "Wir sind zwei Mütter (verheiratet oder nicht)",
+    },
+    { value: "getrennt", label: "Wir sind getrennt, kümmern uns aber beide" },
+    { value: "allein", label: "Ich bin alleinerziehend" },
+    { value: "keine_angabe", label: "Möchte ich nicht sagen" },
   ],
 });
 
-const kindImHaushalt = defineFact({
-  key: "kind_im_haushalt",
-  question: "Wird das Kind bei Ihnen leben und werden Sie es selbst betreuen?",
-  answerOptions: [
-    { value: "ja", label: "Ja" },
-    { value: "nein", label: "Nein" },
-  ],
+const erwerbOptions = [
+  { value: "angestellt", label: "Angestellt (Voll- oder Teilzeit)" },
+  { value: "minijob", label: "Minijob" },
+  { value: "ausbildung", label: "In Ausbildung" },
+  { value: "studium", label: "Im Studium / in der Schule" },
+  { value: "beamtet", label: "Verbeamtet" },
+  { value: "selbststaendig", label: "Selbstständig" },
+  { value: "alg1", label: "Arbeitslos mit Arbeitslosengeld I" },
+  { value: "nicht_erwerbstaetig", label: "Gerade nicht erwerbstätig" },
+  { value: "weiss_nicht", label: "Weiß ich nicht" },
+] as const;
+
+const e1Erwerb = defineFact({
+  key: "e1_erwerb",
+  question: "Was macht die schwangere Person bzw. Mutter beruflich?",
+  type: "multiple",
+  answerOptions: [...erwerbOptions],
 });
 
-const arbeitszeit = defineFact({
-  key: "arbeitszeit",
-  question: "Wie viele Stunden pro Woche wollen Sie arbeiten, solange das Kind klein ist?",
-  answerOptions: [
-    { value: "gar-nicht", label: "Gar nicht" },
-    { value: "bis-32-stunden", label: "Bis 32 Stunden" },
-    { value: "mehr-als-32-stunden", label: "Mehr als 32 Stunden" },
-  ],
+const e2Erwerb = defineFact({
+  key: "e2_erwerb",
+  question: "Was macht der andere Elternteil beruflich?",
+  type: "multiple",
+  answerOptions: [...erwerbOptions],
+  askIf: not(is(familie, ["allein"])),
+});
+
+const versicherungOptions = [
+  { value: "gesetzlich", label: "Gesetzlich" },
+  { value: "privat", label: "Privat" },
+  { value: "weiss_nicht", label: "Weiß ich nicht" },
+] as const;
+
+const e1Versicherung = defineFact({
+  key: "e1_versicherung",
+  question: "Wie ist die schwangere Person bzw. Mutter krankenversichert?",
+  type: "single",
+  answerOptions: [...versicherungOptions],
+});
+
+const e2Versicherung = defineFact({
+  key: "e2_versicherung",
+  question: "Wie ist der andere Elternteil krankenversichert?",
+  type: "single",
+  answerOptions: [...versicherungOptions],
+  askIf: not(is(familie, ["allein"])),
 });
 
 const einkommen = defineFact({
   key: "einkommen",
-  question: "Zu versteuerndes Einkommen im Jahr vor der Geburt (bei Paaren beide zusammen)?",
+  question: "Wie schätzen Sie das Einkommen Ihres Haushalts ein?",
+  type: "single",
   answerOptions: [
-    { value: "bis-175000", label: "Bis 175.000 €" },
-    { value: "mehr-als-175000", label: "Mehr als 175.000 €" },
+    {
+      value: "hoch",
+      label: "Hoch (zu versteuerndes Einkommen über 175.000 €)",
+    },
+    { value: "reicht", label: "Es reicht" },
+    { value: "knapp", label: "Es ist knapp oder reicht nicht" },
+    { value: "keine_angabe", label: "Möchte ich nicht sagen" },
   ],
 });
 
+const buergergeld = defineFact({
+  key: "buergergeld",
+  question: "Beziehen Sie bereits Bürgergeld?",
+  type: "single",
+  answerOptions: [
+    { value: "ja", label: "Ja" },
+    { value: "nein", label: "Nein" },
+    { value: "weiss_nicht", label: "Weiß ich nicht" },
+  ],
+  askIf: is(einkommen, ["knapp"]),
+});
+
+const besonderheiten = defineFact({
+  key: "besonderheiten",
+  question: "Trifft etwas davon zu?",
+  type: "multiple",
+  answerOptions: [
+    { value: "mehrlinge", label: "Zwillinge oder Mehrlinge" },
+    { value: "fruehgeburt", label: "Frühgeburt" },
+    {
+      value: "behinderung",
+      label: "Behinderung oder chronische Erkrankung des Kindes",
+    },
+    { value: "keine", label: "Nichts davon" },
+  ],
+  // Only known after the birth
+  askIf: is(kindGeboren, ["ja"]),
+});
+
+/** In this order; a question's askIf may only depend on the questions before it */
 export const facts: Fact[] = [
-  rolle,
-  erwerbsart,
-  krankengeldGesetzlich,
-  wohnsitzInDeutschland,
-  kindImHaushalt,
-  arbeitszeit,
+  kindGeboren,
+  bezugsdatum,
+  familie,
+  e1Erwerb,
+  e2Erwerb,
+  e1Versicherung,
+  e2Versicherung,
   einkommen,
+  buergergeld,
+  besonderheiten,
 ];
 
-const elterngeld: Familienleistung = {
-  name: "Elterngeld",
-  slug: "elterngeld", // Must match the slug from Strapi
-  requirements: [
-    [defineCondition(wohnsitzInDeutschland, ["ja"])],
-    [defineCondition(kindImHaushalt, ["ja"])],
-    [defineCondition(arbeitszeit, ["gar-nicht", "bis-32-stunden"])],
-    [defineCondition(einkommen, ["bis-175000"])],
-  ],
+/** Short names of the questions, by Fact.key */
+export const shortLabels: Record<string, string> = {
+  bezugsdatum: "Geburtstermin",
+  familie: "Familie",
+  e1_erwerb: "Beruf Mutter",
+  e2_erwerb: "Beruf anderer Elternteil",
+  e1_versicherung: "Krankenversicherung Mutter",
+  e2_versicherung: "Krankenversicherung anderer Elternteil",
+  einkommen: "Einkommen",
+  buergergeld: "Bürgergeld",
+  besonderheiten: "Besonderheiten",
 };
 
-const elternzeit: Familienleistung = {
-  name: "Elternzeit",
-  slug: "elternzeit",
-  requirements: [
-    [defineCondition(erwerbsart, ["angestellt", "ausbildung"])],
-    [defineCondition(kindImHaushalt, ["ja"])],
-    [defineCondition(arbeitszeit, ["gar-nicht", "bis-32-stunden"])],
-  ],
-};
+//
+// Rules
+//
+function defineRules<Key extends string>(
+  definitions: Record<Key, Omit<Rule, "key">>,
+): Record<Key, Rule> {
+  return Object.fromEntries(
+    Object.entries<Omit<Rule, "key">>(definitions).map(([key, rule]) => [key, { key, ...rule }]),
+  ) as Record<Key, Rule>;
+}
 
-const mutterschutz: Familienleistung = {
-  name: "Mutterschutz",
-  slug: "mutterschutz",
-  requirements: [
-    [defineCondition(rolle, ["schwanger-entbunden"])],
-    [defineCondition(erwerbsart, ["angestellt", "ausbildung", "schule-studium"])],
-  ],
-};
+const mutterschutzErwerb = is(e1Erwerb, [
+  "angestellt",
+  "minijob",
+  "ausbildung",
+  "studium",
+  "beamtet",
+]);
+const mutterschaftsgeldErwerb = is(e1Erwerb, [
+  "angestellt",
+  "minijob",
+  "ausbildung",
+  "selbststaendig",
+  "alg1",
+]);
+const e1Privat = is(e1Versicherung, ["privat"]);
+const e2Privat = is(e2Versicherung, ["privat"]);
+const e1Gesetzlich = is(e1Versicherung, ["gesetzlich"]);
+const e2Gesetzlich = is(e2Versicherung, ["gesetzlich"]);
 
-const mutterschaftsgeld: Familienleistung = {
-  name: "Mutterschaftsgeld",
-  slug: "mutterschaftsgeld",
-  requirements: [
-    [defineCondition(rolle, ["schwanger-entbunden"])],
-    [
-      defineCondition(erwerbsart, ["angestellt", "ausbildung"]),
-      // OR
-      defineCondition(krankengeldGesetzlich, ["ja"]),
-    ],
-  ],
-};
+export const rules = defineRules({
+  MUTTERSCHUTZ: {
+    description: "Mutterschutz gilt für die Mutter",
+    relevantFor: "Mütter in Anstellung, Minijob, Ausbildung, Studium oder Beamtenverhältnis",
+    condition: mutterschutzErwerb,
+  },
+  MUTTERSCHUTZ_VERLAENGERT: {
+    description: "Mutterschutz gilt und Mehrlinge, Frühgeburt oder Behinderung",
+    relevantFor: "Mütter im Mutterschutz bei Mehrlingen, Frühgeburt oder Behinderung des Kindes",
+    condition: all(
+      mutterschutzErwerb,
+      is(besonderheiten, ["mehrlinge", "fruehgeburt", "behinderung"]),
+    ),
+  },
+  MUTTERSCHAFTSGELD: {
+    description: "Mutter hat Anspruch auf Mutterschaftsgeld",
+    relevantFor:
+      "Mütter in Anstellung, Minijob, Ausbildung, Selbstständigkeit oder mit Arbeitslosengeld I",
+    condition: mutterschaftsgeldErwerb,
+  },
+  MUTTERSCHAFTSGELD_KRANKENKASSE: {
+    description:
+      "Mutterschaftsgeld über die gesetzliche Krankenkasse (die Mutter selbst ist nicht privat versichert)",
+    relevantFor: "Mütter mit Anspruch auf Mutterschaftsgeld, die nicht privat versichert sind",
+    // The mother herself must not be privately insured
+    condition: all(mutterschaftsgeldErwerb, not(e1Privat)),
+  },
+  STEUERKLASSE: {
+    description: "Verheiratet und mindestens ein Elternteil lohnsteuerpflichtig",
+    relevantFor:
+      "verheiratete Eltern, wenn mindestens ein Elternteil angestellt, verbeamtet oder in Ausbildung ist",
+    condition: all(
+      is(familie, ["verheiratet", "zwei_muetter"]),
+      any(
+        is(e1Erwerb, ["angestellt", "ausbildung", "beamtet"]),
+        is(e2Erwerb, ["angestellt", "ausbildung", "beamtet"]),
+      ),
+    ),
+  },
+  ELTERNZEIT: {
+    description: "Mindestens ein Elternteil hat Anspruch auf Elternzeit",
+    relevantFor: "Eltern in Anstellung, Minijob, Ausbildung oder Beamtenverhältnis",
+    condition: any(
+      is(e1Erwerb, ["angestellt", "minijob", "ausbildung", "beamtet"]),
+      is(e2Erwerb, ["angestellt", "minijob", "ausbildung", "beamtet"]),
+    ),
+  },
+  NICHT_VERHEIRATET: {
+    description: "Eltern sind nicht miteinander verheiratet (Mann und Frau)",
+    relevantFor: "Eltern, die nicht miteinander verheiratet sind",
+    condition: is(familie, ["paar", "getrennt", "allein"]),
+  },
+  ZWEI_MUETTER: {
+    description: "Zwei Mütter",
+    relevantFor: "zwei Mütter",
+    condition: is(familie, ["zwei_muetter"]),
+  },
+  GETRENNT_ODER_ALLEIN: {
+    description: "Getrennt erziehend oder alleinerziehend",
+    relevantFor: "getrennte oder alleinerziehende Eltern",
+    condition: is(familie, ["getrennt", "allein"]),
+  },
+  GEMEINSAM_ERZIEHEND: {
+    description: "Eltern erziehen gemeinsam in einem Haushalt",
+    relevantFor: "Eltern, die ihr Kind gemeinsam erziehen",
+    condition: is(familie, ["verheiratet", "paar", "zwei_muetter"]),
+  },
+  // Versicherung des Babys: both GKV -> Familienversicherung; both PKV -> PKV only; one each:
+  // Familienversicherung possible, unless married and the PKV parent earns more than the
+  // Jahresarbeitsentgeltgrenze (JAEG, 2026: 6.450 € a month) and more than the GKV parent. That is
+  // not asked, but explained in the detail view. No step depends on these three: they are for the
+  // detail view of step 25 (Kind krankenversichern).
+  FAMILIENVERSICHERUNG_EINKOMMENSABHAENGIG: {
+    description:
+      "Verheiratet, ein Elternteil gesetzlich und einer privat versichert: Familienversicherung nur, wenn der privat versicherte Elternteil nicht über der JAEG und mehr als der andere verdient",
+    condition: all(
+      is(familie, ["verheiratet"]),
+      any(e1Privat, e2Privat),
+      any(e1Gesetzlich, e2Gesetzlich),
+    ),
+  },
+  PRIVAT_VERSICHERT: {
+    description: "Mindestens ein Elternteil privat versichert: PKV für das Baby möglich oder nötig",
+    condition: any(e1Privat, e2Privat),
+  },
+  GKV_MOEGLICH: {
+    description:
+      "Baby kann in die GKV (familienversichert oder freiwillig): nicht beide Eltern privat versichert",
+    condition: any(e1Gesetzlich, e2Gesetzlich),
+  },
+  EINKOMMEN_GERING: {
+    description: "Einkommen knapp oder reicht nicht",
+    relevantFor: "Familien mit wenig Einkommen",
+    condition: is(einkommen, ["knapp"]),
+  },
+  BUERGERGELD_BEZUG: {
+    description: "Bezieht bereits Bürgergeld",
+    relevantFor: "Familien, die Bürgergeld beziehen",
+    condition: is(buergergeld, ["ja"]),
+  },
+  BUERGERGELD_PRUEFEN: {
+    description: "Einkommen knapp, noch kein Bürgergeld",
+    relevantFor: "Familien mit wenig Einkommen, die noch kein Bürgergeld beziehen",
+    condition: all(is(einkommen, ["knapp"]), not(is(buergergeld, ["ja"]))),
+  },
+  ELTERNGELD: {
+    description: "Einkommen unter der Elterngeld-Grenze",
+    relevantFor: "Familien mit einem zu versteuernden Einkommen bis 175.000 €",
+    condition: not(is(einkommen, ["hoch"])),
+  },
+  BEHINDERUNG: {
+    description: "Behinderung oder chronische Erkrankung des Kindes",
+    relevantFor: "Familien, deren Kind eine Behinderung oder chronische Erkrankung hat",
+    condition: is(besonderheiten, ["behinderung"]),
+  },
+});
 
-export const familienleistungen: Familienleistung[] = [
-  elterngeld,
-  elternzeit,
-  mutterschutz,
-  mutterschaftsgeld,
-];
-
+//
+// Checklist steps. Whether the child is born (kind_geboren) only places the user in time: it hides
+// no step, but moves those marked beforeBirth into the past. How deadline and recommendation are
+// computed: see ./deadline.ts.
+//
 export const tasks: Task[] = [
-  { id: 1, title: "Frauenärztliche Praxis suchen", section: "before-birth" },
-  { id: 2, title: "Hebamme suchen", section: "before-birth" },
+  {
+    id: 1,
+    title: "Frauenärztliche Praxis suchen",
+    phase: "schwangerschaft",
+    beforeBirth: true,
+    where: "Frauenärztliche Praxis",
+    recommendation: "so früh wie möglich",
+  },
+  {
+    id: 2,
+    title: "Hebamme suchen",
+    phase: "schwangerschaft",
+    beforeBirth: true,
+    where: "Hebammenverband / vor Ort",
+    recommendation: "so früh wie möglich, regional knapp",
+  },
   {
     id: 3,
-    title: "Geburtseinrichtung suchen und Anmeldung der Geburt",
-    section: "before-birth",
+    title: "Schwangerschaft und ET dem Arbeitgeber mitteilen",
+    phase: "schwangerschaft",
+    rule: rules.MUTTERSCHUTZ,
+    beforeBirth: true,
+    where: "Arbeitgeber",
+    recommendation: "so früh wie möglich",
   },
-  { id: 4, title: "Geburtsvorbereitungskurse besuchen", section: "before-birth" },
-  { id: 5, title: "Kinderärztliche Praxis suchen", section: "before-birth" },
+  {
+    id: 4,
+    title: "Bei Beschäftigungsverbot: Attest beim Arbeitgeber vorlegen",
+    phase: "schwangerschaft",
+    rule: rules.MUTTERSCHUTZ,
+    beforeBirth: true,
+    where: "Arbeitgeber",
+    recommendation: "so schnell wie möglich",
+  },
+  {
+    id: 5,
+    title: "Geburtsvorbereitungskurs buchen",
+    phase: "schwangerschaft",
+    beforeBirth: true,
+    where: "Anbieter vor Ort",
+    recommendation: "während der Schwangerschaft",
+  },
   {
     id: 6,
-    title: "Mutterschaftsgeld beantragen",
-    section: "before-birth",
-    familienleistung: mutterschaftsgeld,
+    title: "Geburtseinrichtung wählen und anmelden",
+    phase: "schwangerschaft",
+    beforeBirth: true,
+    where: "Klinik / Geburtshaus / Hausgeburt",
+    recommendation: "früh, Plätze begrenzt",
   },
   {
     id: 7,
-    title: "Elterngeld planen",
-    section: "before-birth",
-    familienleistung: elterngeld,
+    title: "Kinderärztliche Praxis suchen",
+    phase: "schwangerschaft",
+    where: "Kinderarztpraxis",
+    recommendation: "während der Schwangerschaft (ab U3 nötig)",
   },
-  { id: 8, title: "Vaterschaftsanerkennung", section: "before-birth" },
-  { id: 9, title: "Sorgerechtserklärung", section: "before-birth" },
-  { id: 10, title: "Kitaplatz oder Tagespflegeperson suchen", section: "before-birth" },
-  { id: 11, title: "Anmeldung beim Standesamt", section: "after-birth" },
-  { id: 12, title: "Anmeldung bei der Krankenkasse", section: "after-birth" },
-  { id: 13, title: "Steuerliche Identifikationsnummer erhalten", section: "after-birth" },
-  { id: 14, title: "Kindergeld beantragen", section: "after-birth" },
+  {
+    id: 8,
+    title: "Bundesstiftung Mutter und Kind beantragen",
+    phase: "schwangerschaft",
+    rule: rules.EINKOMMEN_GERING,
+    beforeBirth: true,
+    where: "Schwangerschaftsberatungsstelle",
+    deadline: "bis zur Geburt",
+  },
+  {
+    id: 9,
+    title: "Jobcenter: Mehrbedarf und Schwangerschaftskleidung beantragen",
+    phase: "schwangerschaft",
+    rule: rules.BUERGERGELD_BEZUG,
+    beforeBirth: true,
+    where: "Jobcenter",
+    deadline: "ab 27 Wochen vor ET",
+  },
+  {
+    id: 10,
+    title: "Jobcenter: Babyerstausstattung beantragen",
+    phase: "schwangerschaft",
+    rule: rules.EINKOMMEN_GERING,
+    beforeBirth: true,
+    where: "Jobcenter",
+    deadline: "ab 13 Wochen vor ET",
+    recommendation: "bis 8 Wochen vor ET",
+  },
+  {
+    id: 11,
+    title: "Steuerklasse prüfen und ggf. wechseln",
+    phase: "schwangerschaft",
+    rule: rules.STEUERKLASSE,
+    beforeBirth: true,
+    where: "Finanzamt",
+    recommendation: "früh, wirkt nur vor dem Elterngeld-Bemessungszeitraum",
+  },
+  {
+    id: 12,
+    title: "Elterngeld und Elternzeit gemeinsam planen",
+    phase: "schwangerschaft",
+    where: "Elterngeldrechner",
+    recommendation: "am besten vor der Geburt; spätestens vor der Elternzeit-Anmeldung",
+  },
+  {
+    id: 13,
+    title: "Elternzeit beim Arbeitgeber anmelden",
+    phase: "schwangerschaft",
+    rule: rules.ELTERNZEIT,
+    where: "Arbeitgeber",
+    deadline: "spätestens 7 Wochen vor Beginn (13 Wochen für Zeit nach 3. Geburtstag)",
+  },
+  {
+    id: 14,
+    title: "Vaterschaft anerkennen lassen",
+    phase: "schwangerschaft",
+    rule: rules.NICHT_VERHEIRATET,
+    where: "Jugendamt / Standesamt / Amtsgericht / Notariat",
+    recommendation: "vor der Geburt empfohlen, Termin früh vereinbaren",
+  },
   {
     id: 15,
-    title: "Elterngeld beantragen",
-    section: "after-birth",
-    familienleistung: elterngeld,
+    title: "Gemeinsame Sorgeerklärung abgeben",
+    phase: "schwangerschaft",
+    rule: rules.NICHT_VERHEIRATET,
+    where: "Jugendamt / Notariat",
+    recommendation: "vor der Geburt empfohlen",
   },
   {
     id: 16,
-    title: "Elternzeit beim Arbeitgeber anmelden",
-    section: "after-birth",
-    familienleistung: elternzeit,
+    title: "Kita-Bedarf und Startdatum festlegen",
+    phase: "schwangerschaft",
+    recommendation: "aus der Elternzeit-Planung",
+  },
+  {
+    id: 17,
+    title: "Kita oder Tagespflege suchen und vormerken",
+    phase: "schwangerschaft",
+    where: "Jugendamt / Anbieter vor Ort",
+    recommendation: "während der Schwangerschaft (Wartelisten)",
+  },
+  {
+    id: 18,
+    title: "Zeugnis über den mutmaßlichen Entbindungstag holen",
+    phase: "schwangerschaft",
+    rule: rules.MUTTERSCHAFTSGELD,
+    beforeBirth: true,
+    where: "Frauenarzt / Hebamme",
+    deadline: "ab 7 Wochen vor ET",
+  },
+  {
+    id: 19,
+    title: "Mutterschaftsgeld beantragen",
+    phase: "schwangerschaft",
+    rule: rules.MUTTERSCHAFTSGELD,
+    where: "Krankenkasse oder Bundesamt für Soziale Sicherung",
+    recommendation: "7 bis 6 Wochen vor ET",
+  },
+  {
+    id: 20,
+    title: "Mutterschutzfrist beginnt",
+    phase: "schwangerschaft",
+    rule: rules.MUTTERSCHUTZ,
+    beforeBirth: true,
+    where: "Arbeitgeber (MuSchG)",
+    deadline: "ab 6 Wochen vor ET",
+  },
+  // {
+  //   id: 21,
+  //   title: "Mutterschutz nach Fehlgeburt (gestaffelt)",
+  //   phase: "schwangerschaft",
+  //   where: "Arbeitgeber (MuSchG)",
+  //   recommendation: "freiwillig, Dauer nach SSW",
+  // },
+  // Mutterschutz after a miscarriage is nothing to plan, so not part of the checklist for now
+  {
+    id: 22,
+    title: "Verlängerten Mutterschutz klären (12 Wochen)",
+    phase: "geburt",
+    rule: rules.MUTTERSCHUTZ_VERLAENGERT,
+    where: "Arbeitgeber",
+    deadline: "bis 12 Wochen nach der Geburt",
+  },
+  {
+    id: 23,
+    title: "Geburt beim Standesamt anzeigen und Namen mitteilen",
+    phase: "geburt",
+    where: "Standesamt des Geburtsorts",
+    deadline: "bis 1 Woche nach der Geburt",
+  },
+  {
+    id: 24,
+    title: "Geburtsurkunde an die Krankenkasse schicken",
+    phase: "geburt",
+    rule: rules.MUTTERSCHAFTSGELD_KRANKENKASSE,
+    where: "Krankenkasse",
+    recommendation: "direkt nach Erhalt",
+  },
+  {
+    id: 25,
+    title: "Kind krankenversichern",
+    phase: "geburt",
+    where: "Krankenkasse",
+    deadline: "bis 2 Monate nach der Geburt",
+    recommendation: "vor der Geburt klären, wie Ihr Kind versichert wird",
+  },
+  {
+    id: 26,
+    title: "Steuer-ID des Kindes abwarten",
+    phase: "geburt",
+    where: "Bundeszentralamt für Steuern",
+    deadline: "kommt automatisch, danach Schreiben der Familienkasse",
+  },
+  {
+    id: 27,
+    title: "Kindergeld beantragen",
+    phase: "geburt",
+    where: "Familienkasse",
+    deadline: "bis 6 Monate nach der Geburt",
+  },
+  {
+    id: 28,
+    title: "Stiefkindadoption einleiten",
+    phase: "geburt",
+    rule: rules.ZWEI_MUETTER,
+    where: "Familiengericht / Jugendamt",
+    recommendation: "nach der Geburt beim Familiengericht",
+  },
+  {
+    id: 29,
+    title: "Lohnsteuerklasse II beantragen",
+    phase: "geburt",
+    rule: rules.GETRENNT_ODER_ALLEIN,
+    where: "Finanzamt",
+    recommendation: "ab der Geburt",
+  },
+  {
+    id: 30,
+    title: "Unterhalt und Umgang klären",
+    phase: "geburt",
+    rule: rules.GETRENNT_ODER_ALLEIN,
+    where: "Jugendamt",
+    recommendation: "bei Bedarf, ab der Geburt",
+  },
+  {
+    id: 31,
+    title: "Unterhaltsvorschuss beantragen",
+    phase: "geburt",
+    rule: rules.GETRENNT_ODER_ALLEIN,
+    where: "Jugendamt",
+    deadline: "rückwirkend max. 1 Monat",
+  },
+  {
+    id: 32,
+    title: "Kinderzuschlag prüfen (KiZ-Lotse)",
+    phase: "geburt",
+    rule: rules.EINKOMMEN_GERING,
+    where: "Familienkasse (online)",
+    recommendation: "ab der Geburt",
+  },
+  {
+    id: 33,
+    title: "Kinderzuschlag beantragen",
+    phase: "geburt",
+    rule: rules.EINKOMMEN_GERING,
+    where: "Familienkasse",
+    recommendation: "ab der Geburt, früh stellen",
+  },
+  {
+    id: 34,
+    title: "Elterngeld beantragen",
+    phase: "erstes-jahr",
+    rule: rules.ELTERNGELD,
+    where: "Elterngeldstelle / ElterngeldDigital",
+    deadline: "bis 3 Monate nach der Geburt",
+  },
+  {
+    id: 35,
+    title: "Elterngeld-Zuschläge im Antrag angeben",
+    phase: "erstes-jahr",
+    rule: rules.ELTERNGELD,
+    where: "Elterngeldstelle",
+    deadline: "bis 3 Monate nach der Geburt",
+    recommendation: "mit dem Elterngeldantrag",
+  },
+  {
+    id: 36,
+    title: "Rückbildungskurs anmelden",
+    phase: "erstes-jahr",
+    where: "Hebammenpraxis",
+    recommendation: "ab 8 Wochen nach der Geburt",
+  },
+  {
+    id: 37,
+    title: "Kindererziehungszeiten zuordnen (Rente)",
+    phase: "erstes-jahr",
+    rule: rules.GEMEINSAM_ERZIEHEND,
+    where: "Deutsche Rentenversicherung",
+    deadline: "Erklärung max. 2 Monate rückwirkend",
+  },
+  {
+    id: 38,
+    title: "Stillen dem Arbeitgeber mitteilen",
+    phase: "erstes-jahr",
+    rule: rules.MUTTERSCHUTZ,
+    where: "Arbeitgeber",
+    recommendation: "vor der Rückkehr an den Arbeitsplatz",
+  },
+  {
+    id: 39,
+    title: "Für Kita oder Tagespflege bewerben und Vertrag schließen",
+    phase: "erstes-jahr",
+    where: "Kita / Träger / Kita-Gutschein",
+    recommendation: "Monate vor dem Start, lokal sehr unterschiedlich",
+  },
+  {
+    id: 40,
+    title: "Wohngeld beantragen",
+    phase: "durchgehend",
+    rule: rules.EINKOMMEN_GERING,
+    where: "Wohngeldstelle / Bürgeramt",
+    recommendation: "bei Bedarf, gilt ab Antragsmonat",
+  },
+  {
+    id: 41,
+    title: "Grundsicherung beantragen",
+    phase: "durchgehend",
+    rule: rules.BUERGERGELD_PRUEFEN,
+    where: "Jobcenter",
+    recommendation: "bei Bedarf",
+  },
+  {
+    id: 42,
+    title: "U-Untersuchungen wahrnehmen und Termine vereinbaren",
+    phase: "durchgehend",
+    where: "Kinderarztpraxis",
+    recommendation: "U3 in der 4.–5. Lebenswoche, U4–U9 bis 6 Jahre",
+  },
+  {
+    id: 43,
+    title: "Frühe Hilfen nutzen",
+    phase: "durchgehend",
+    where: "Beratungsstellen Frühe Hilfen",
+    recommendation: "ab Schwangerschaft bis 3. Geburtstag",
+  },
+  {
+    id: 44,
+    title: "Haushaltshilfe oder Mutter-Vater-Kind-Kur beantragen",
+    phase: "durchgehend",
+    where: "Krankenkasse / Jugendamt",
+    deadline: "vor Beginn der Hilfe",
+  },
+  {
+    id: 45,
+    title: "Pflegegrad, Frühförderung oder Eingliederungshilfe beantragen",
+    phase: "durchgehend",
+    rule: rules.BEHINDERUNG,
+    where: "Pflegekasse / Eingliederungshilfe",
+    recommendation: "sobald absehbar",
+  },
+  {
+    id: 46,
+    title: "Landesleistungen prüfen",
+    phase: "durchgehend",
+    where: "Land",
+    recommendation: "je Land",
+  },
+  {
+    id: 47,
+    title: "Kita-Gebühren klären bzw. Befreiung beantragen",
+    phase: "kleinkind",
+    where: "Kommune",
+    recommendation: "mit dem Kita-Vertrag",
+  },
+  {
+    id: 48,
+    title: "Bildung und Teilhabe beantragen",
+    phase: "kleinkind",
+    rule: rules.EINKOMMEN_GERING,
+    where: "Kommune / Jobcenter",
+    recommendation: "mit dem Kita-Start",
   },
 ];

@@ -1,10 +1,14 @@
 ---
 // One question per page. The answer never goes to the server: in the browser it is stored on the
-// device and the page leads on to the next question or to the result page.
+// device and the page leads on to the next question or to the result page. Which question is
+// next (or before) depends on the answers (Fact.askIf), so the browser sets it; the server renders
+// the order of all questions.
 import Button from "../../components/kern/Button.astro";
 import Heading from "../../components/kern/Heading.astro";
 import Link from "../../components/kern/Link.astro";
 import Progress from "../../components/kern/Progress.astro";
+import CheckboxGroup from "../../components/kern/CheckboxGroup.astro";
+import DateInput from "../../components/kern/DateInput.astro";
 import RadioGroup from "../../components/kern/RadioGroup.astro";
 import KonfiguratorLayout from "../../layouts/KonfiguratorLayout.astro";
 import { KONFIGURATOR_PATH, RESULT_PATH, factPath } from "../../lib/konfigurator/urls";
@@ -21,20 +25,42 @@ const back = previous ? factPath(previous) : KONFIGURATOR_PATH;
 
 {fact ? (
   <KonfiguratorLayout title={fact.question} back={{ href: back, label: "Zurück" }}>
-    <Progress
-      value={index + 1}
-      max={facts.length}
-      label={`Frage ${index + 1} von ${facts.length}`}
-    />
-    <p class="kern-preline kern-preline--large">Personalisieren</p>
-    <form action={next ? factPath(next) : RESULT_PATH} data-konfigurator-fact={fact.key} hidden>
-      <RadioGroup
-        name={fact.key}
-        legend={fact.question}
-        options={fact.answerOptions}
-        required
-        legendIsHeading
+    {/* Hidden until the browser has left out the questions that are skipped */}
+    <div data-konfigurator-progress hidden>
+      <Progress
+        value={index + 1}
+        max={facts.length}
+        label={`Frage ${index + 1} von ${facts.length}`}
       />
+    </div>
+    <p class="kern-preline kern-preline--large">Personalisieren</p>
+    {/* The date question shows its own error message instead of the browser's */}
+    <form
+      action={next ? factPath(next) : RESULT_PATH}
+      data-konfigurator-fact={fact.key}
+      novalidate={fact.type === "date"}
+      hidden
+    >
+      {fact.type === "single" && (
+        <RadioGroup
+          name={fact.key}
+          legend={fact.question}
+          options={fact.answerOptions}
+          required
+          legendIsHeading
+        />
+      )}
+      {fact.type === "multiple" && (
+        <CheckboxGroup
+          name={fact.key}
+          legend={fact.question}
+          options={fact.answerOptions}
+          legendIsHeading
+        />
+      )}
+      {fact.type === "date" && (
+        <DateInput name={fact.key} legend={fact.question} required legendIsHeading />
+      )}
       <Button>Weiter</Button>
     </form>
   </KonfiguratorLayout>
@@ -51,8 +77,13 @@ const back = previous ? factPath(previous) : KONFIGURATOR_PATH;
 )}
 
 <script>
-  import { initFactPage, reloadWhenRestoredFromCache } from "../../lib/konfigurator/browser";
+  import {
+    initDeleteAnswers,
+    initFactPage,
+    reloadWhenRestoredFromCache,
+  } from "../../lib/konfigurator/browser";
 
   initFactPage();
+  initDeleteAnswers();
   reloadWhenRestoredFromCache();
 </script>

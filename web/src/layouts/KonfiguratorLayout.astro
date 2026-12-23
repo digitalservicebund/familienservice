@@ -1,5 +1,6 @@
 ---
-// Page frame of the Konfigurator prototype: a back link on top, the prototype note at the bottom.
+// Page frame of the Konfigurator prototype: a back link on top (scripts may change it via
+// data-konfigurator-back), the prototype note at the bottom.
 import PrototypeNotice from "../components/PrototypeNotice.astro";
 import Link from "../components/kern/Link.astro";
 import Layout from "./Layout.astro";
@@ -7,15 +8,17 @@ import Layout from "./Layout.astro";
 interface Props {
   title: string;
   back: { href: string; label: string };
+  /** The full container width, for the result page; the questions stay narrow */
+  wide?: boolean;
 }
 
-const { title, back } = Astro.props;
+const { title, back, wide = false } = Astro.props;
 ---
 
 <Layout title={`${title} – Familienservice`}>
-  <div class="konfigurator">
+  <div class:list={["konfigurator", wide && "konfigurator--wide"]}>
     <p class="konfigurator__back">
-      <Link href={back.href} size="small" icon="arrow-back">
+      <Link href={back.href} size="small" icon="arrow-back" data-konfigurator-back>
         {back.label}
       </Link>
     </p>
@@ -33,6 +36,9 @@ const { title, back } = Astro.props;
 <style>
   .konfigurator {
     max-width: 48rem;
+  }
+  .konfigurator--wide {
+    max-width: none;
   }
   .konfigurator__back {
     margin-bottom: var(--kern-metric-space-default, 16px);

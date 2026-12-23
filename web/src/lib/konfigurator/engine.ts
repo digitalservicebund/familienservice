@@ -1,53 +1,79 @@
 import { tasks } from "./data";
-import type { Condition, Familienleistung, Task } from "./types";
+import type { Expression, Fact, Task } from "./types";
 
 /** Fact.key -> chosen values */
 export type Answers = Record<string, string[]>;
 
+/** met / unmet once the answers decide it, open while answers are missing */
 export type Status = "met" | "open" | "unmet";
 
-function isMet(condition: Condition, answers: Answers): boolean {
-  return (answers[condition.fact.key] ?? []).some((value) =>
-    condition.matchingValues.includes(value),
-  );
+/** "Weiß ich nicht" and "Möchte ich nicht sagen": such an answer never rules anything out */
+const UNKNOWN_VALUES = ["weiss_nicht", "keine_angabe"];
+
+/** Whether the question is asked: its askIf is met or still open. */
+export function isAsked(fact: Fact, answers: Answers): boolean {
+  return !fact.askIf || evaluate(fact.askIf, answers) !== "unmet";
 }
 
 /**
- * A requirement is met if one of its conditions fits.
- * unmet as soon as a requirement can no longer be met (all its conditions answered, none fits),
- * met if every requirement is met, open otherwise.
+ * Three-valued: a condition on an unanswered question is open (unless the question is skipped,
+ * then nothing is chosen), and so is one on an unknown answer (see UNKNOWN_VALUES). "all" is unmet
+ * as soon as one part is unmet, "any" met as soon as one part is met, "not" turns met and unmet
+ * around and keeps open.
  */
-export function evaluateFamilienleistung(
-  familienleistung: Familienleistung,
-  answers: Answers,
-): Status {
-  let anyOpen = false;
-
-  for (const requirement of familienleistung.requirements) {
-    // One condition fits -> requirement met, check the next one
-    if (requirement.some((condition) => isMet(condition, answers))) {
-      continue;
-    }
-
-    // All answered, none fits -> requirement failed, the other requirements don't matter
-    if (requirement.every((condition) => Object.hasOwn(answers, condition.fact.key))) {
-      return "unmet";
-    }
-
-    // Some still unanswered -> may still be met; keep checking, a later one may fail
-    anyOpen = true;
+export function evaluate(expression: Expression, answers: Answers): Status {
+  if ("fact" in expression) {
+    const { fact, matchingValues } = expression;
+    if (!Object.hasOwn(answers, fact.key)) return isAsked(fact, answers) ? "open" : "unmet";
+    const chosen = answers[fact.key] ?? [];
+    if (chosen.some((value) => matchingValues.includes(value))) return "met";
+    return chosen.some((value) => UNKNOWN_VALUES.includes(value)) ? "open" : "unmet";
+  }
+  if ("not" in expression) {
+    const status = evaluate(expression.not, answers);
+    return status === "met" ? "unmet" : status === "unmet" ? "met" : "open";
   }
 
-  // None failed -> open if any is still open, otherwise all are met
-  return anyOpen ? "open" : "met";
+  if ("all" in expression) {
+    const statuses = expression.all.map((part) => evaluate(part, answers));
+    if (statuses.includes("unmet")) return "unmet";
+    return statuses.includes("open") ? "open" : "met";
+  }
+  const statuses = expression.any.map((part) => evaluate(part, answers));
+  if (statuses.includes("met")) return "met";
+  return statuses.includes("open") ? "open" : "unmet";
+}
+
+/** The questions whose unknown answer (see UNKNOWN_VALUES) keeps the expression open */
+function openByUnknown(expression: Expression, answers: Answers): Fact[] {
+  if (evaluate(expression, answers) !== "open") return [];
+  if ("fact" in expression) {
+    return Object.hasOwn(answers, expression.fact.key) ? [expression.fact] : [];
+  }
+  if ("not" in expression) return openByUnknown(expression.not, answers);
+  const parts = "all" in expression ? expression.all : expression.any;
+  return parts.flatMap((part) => openByUnknown(part, answers));
+}
+
+/**
+ * The questions with an unknown answer because of which the task may not apply. None if it applies
+ * for sure, or if a question is only not answered yet.
+ */
+export function unknownFacts(task: Task, answers: Answers): Fact[] {
+  return task.rule ? [...new Set(openByUnknown(task.rule.condition, answers))] : [];
+}
+
+/** The child is born and the task was only relevant before: it lies in the past. */
+export function isPast(task: Task, answers: Answers): boolean {
+  return Boolean(task.beforeBirth) && (answers.kind_geboren ?? []).includes("ja");
 }
 
 export function getRelevantTasks(answers: Answers): Task[] {
   return tasks.filter(
     (task) =>
-      // Tasks without a Familienleistung are always relevant
-      !task.familienleistung ||
-      // Otherwise relevant while the requirements for its Familienleistung are met or still open
-      evaluateFamilienleistung(task.familienleistung, answers) !== "unmet",
+      // Tasks without a rule are always relevant
+      !task.rule ||
+      // Otherwise relevant while its rule is met or still open
+      evaluate(task.rule.condition, answers) !== "unmet",
   );
 }

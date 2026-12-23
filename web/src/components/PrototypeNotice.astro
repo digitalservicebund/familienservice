@@ -1,17 +1,41 @@
 ---
-// Note below every Konfigurator page: it is a prototype, and answers stay on the device.
+// Note below every Konfigurator page: it is a prototype, and answers stay on the device. There they
+// can also be deleted; scripts show the button if there are any (data-delete-answers).
+import Button from "./kern/Button.astro";
+import Dialog from "./kern/Dialog.astro";
 ---
 
 <footer class="prototype-notice">
   <hr class="kern-divider" aria-hidden="true" />
   <p class="kern-body kern-body--small">
     Das ist ein Prototyp. Ihre Angaben werden nicht übermittelt. Sie werden nur in Ihrem Browser
-    gespeichert, damit Sie später weitermachen können. „Zurücksetzen“ löscht sie.
+    gespeichert, damit Sie später weitermachen können.
   </p>
+  <div class="prototype-notice__delete" data-delete-answers hidden>
+    <Button type="button" variant="secondary" data-delete-open>Angaben löschen</Button>
+    <Dialog id="delete-dialog" title="Möchten Sie alle Angaben löschen?" data-delete-dialog>
+      <p class="kern-body">
+        Ihre Angaben werden aus diesem Browser gelöscht. Das lässt sich nicht rückgängig machen.
+        Links, die Sie schon geteilt haben, funktionieren weiter.
+      </p>
+      <Fragment slot="footer">
+        <Button type="button" variant="secondary" data-dialog-close>Abbrechen</Button>
+        <Button type="button" data-delete-confirm>Angaben löschen</Button>
+      </Fragment>
+    </Dialog>
+  </div>
 </footer>
 
 <style>
   .prototype-notice {
     margin-top: var(--kern-metric-space-x-large, 32px);
+  }
+  .prototype-notice__delete {
+    margin-top: var(--kern-metric-space-large, 24px);
+  }
+  @media print {
+    .prototype-notice__delete {
+      display: none;
+    }
   }
 </style>

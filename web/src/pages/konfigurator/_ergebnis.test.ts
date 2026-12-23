@@ -11,25 +11,39 @@ async function render(path: string) {
 }
 
 describe("Konfigurator result page", () => {
-  it("renders every answer, status and task for the browser to choose from", async () => {
+  it("renders every step as KERN card for the browser to choose from", async () => {
     const html = await (await render("/konfigurator/ergebnis")).text();
 
     expect(html).toContain("Wenn Sie Eltern werden");
-    expect(html).toMatch(/<div data-konfigurator-result hidden[ >]/);
-    expect(html).toContain('data-answer="rolle=anderer-elternteil" hidden');
-    expect(html).toMatch(/data-familienleistung="elterngeld"/);
-    expect(html.match(/data-status="(met|open|unmet)" hidden/g)).toHaveLength(4 * 3);
-    expect(html.match(/data-task-id="\d+"/g)).toHaveLength(16);
-    expect(html).toContain('<h2 class="kern-heading-large">Vor der Geburt</h2>');
-    expect(html).toContain('href="/konfigurator/rolle" data-konfigurator-reset');
+    expect(html).toMatch(/<div[^>]* data-konfigurator-result hidden[\s>]/);
+    expect(html).toContain("Nächste Schritte");
+    expect(html).toMatch(/class="kern-grid kern-grid-cols-1 kern-grid-cols-2-lg kern-gap-lg"/);
+    // Every step among the next steps, those only relevant before the birth also among the past ones
+    expect(html.match(/<article class="kern-card[^"]*"[^>]*data-task-id="\d+"/g)).toHaveLength(
+      47 + 12,
+    );
+    expect(html).toMatch(/<div class="past[^"]*" data-past-tasks hidden[\s>]/);
+    expect(html).toContain("Vergangene Schritte");
   });
 
-  it("renders the share dialog without any answers or link in it", async () => {
+  it("renders a card with the deadline as written, the place and hidden deadline badges", async () => {
     const html = await (await render("/konfigurator/ergebnis")).text();
 
-    expect(html).toMatch(/<dialog class="kern-dialog"[^>]*data-share-dialog/);
-    expect(html).toContain("Checkliste teilen");
-    expect(html).toMatch(/<input[^>]*id="share-link"[^>]*>/);
-    expect(html).not.toMatch(/<input[^>]*value=/);
+    expect(html).toContain("Kindergeld beantragen");
+    expect(html).toContain("bis 6 Monate nach der Geburt");
+    expect(html).toContain("Familienkasse");
+    expect(html).toContain('class="kern-icon kern-icon--calendar-today"');
+    expect(html.match(/data-status="expired" hidden/g)).toHaveLength(47 + 12);
+    expect(html).toContain("Frist läuft bald ab");
+  });
+
+  it("leads to the questions and offers sharing, the link only once the browser has answers", async () => {
+    const html = await (await render("/konfigurator/ergebnis")).text();
+
+    expect(html).toMatch(/href="\/konfigurator\/kind_geboren"[^>]*>[\s\S]*?Angaben ändern/);
+    expect(html).not.toContain('href="/konfigurator/bezugsdatum"');
+    expect(html).toContain("Teilen und Exportieren");
+    expect(html).toMatch(/<li data-share hidden[\s>]/);
+    expect(html).toContain("PDF herunterladen");
   });
 });

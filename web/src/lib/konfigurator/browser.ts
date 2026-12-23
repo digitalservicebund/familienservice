@@ -7,22 +7,36 @@
  * JavaScript nothing can be entered (and sent along with a form) by accident.
  */
 import { createChecklist, dispatchChecklistCreated } from "./checklist";
-import type { Answers } from "./engine";
+import {
+  addOffset,
+  dateFromParts,
+  deadlineStatus,
+  deadlineText,
+  formatDate,
+  recommendationText,
+  today,
+} from "./deadline";
+import { type Answers, unknownFacts } from "./engine";
 import { answersFromFragment, shareUrl } from "./share";
 import { clearAnswers, loadAnswers, saveAnswers } from "./storage";
-import { RESULT_PATH, resumePath } from "./urls";
+import type { Fact, Task } from "./types";
+import { facts, shortLabels, tasks } from "./data";
+import { KONFIGURATOR_PATH, factProgress, nextPath, previousPath, resumePath } from "./urls";
 
-/** What sharing needs from `navigator`: copying and the device's share function, if any. */
+/** What sharing needs from `navigator`: copying to the clipboard. */
 type ShareNavigator = {
   clipboard?: Pick<Clipboard, "writeText">;
-  share?: (data: ShareData) => Promise<void>;
 };
 
 type Options = {
   navigate?: (path: string) => void;
+  /** The day to compare the deadlines with, YYYY-MM-DD (default: today) */
+  on?: string;
   /** The result page was opened with a shared link (see importSharedAnswers) */
   shared?: boolean;
   navigator?: ShareNavigator;
+  /** "PDF herunterladen" (default: the browser's print dialog, which can save as PDF) */
+  print?: () => void;
 };
 
 function defaultNavigate(path: string): void {
@@ -31,7 +45,7 @@ function defaultNavigate(path: string): void {
 
 /**
  * The back/forward cache restores a page as it was left, e.g. the result with the answers after
- * "Zurücksetzen". Reload such pages, so they show the answers as stored now.
+ * "Angaben löschen". Reload such pages, so they show the answers as stored now.
  */
 export function reloadWhenRestoredFromCache(
   target: EventTarget = window,
@@ -47,6 +61,34 @@ function initReset(root: ParentNode): void {
   for (const element of root.querySelectorAll("[data-konfigurator-reset]")) {
     element.addEventListener("click", () => clearAnswers());
   }
+}
+
+/** The buttons with data-dialog-close close their dialog. */
+function initDialogClose(dialog: HTMLDialogElement): void {
+  for (const close of dialog.querySelectorAll("[data-dialog-close]")) {
+    close.addEventListener("click", () => dialog.close());
+  }
+}
+
+/**
+ * "Angaben löschen" below every Konfigurator page, only shown if answers are stored: asks in a
+ * dialog, deletes them and leads back to the start of the Konfigurator.
+ */
+export function initDeleteAnswers(
+  root: ParentNode = document,
+  { navigate = defaultNavigate }: Pick<Options, "navigate"> = {},
+): void {
+  const element = root.querySelector<HTMLElement>("[data-delete-answers]");
+  const dialog = element?.querySelector<HTMLDialogElement>("[data-delete-dialog]");
+  if (!element || !dialog) return;
+
+  element.hidden = Object.keys(loadAnswers()).length === 0;
+  element.querySelector("[data-delete-open]")?.addEventListener("click", () => dialog.showModal());
+  initDialogClose(dialog);
+  dialog.querySelector("[data-delete-confirm]")?.addEventListener("click", () => {
+    clearAnswers();
+    navigate(KONFIGURATOR_PATH);
+  });
 }
 
 /** Homepage: "Weiter, wo Sie aufgehört haben" instead of "Zum Konfigurator" if answers exist. */
@@ -65,29 +107,201 @@ export function initHomepage(root: ParentNode = document): void {
   initReset(resume);
 }
 
-/** Question page: preselects the stored answer, stores the chosen one and goes on. */
+const SELECT_ONE = "Bitte wählen Sie mindestens eine Antwort aus.";
+const EMPTY_DATE = "Das Datum darf nicht leer sein.";
+const VALID_DATE = "Bitte geben Sie ein gültiges Datum ein, zum Beispiel 12 3 2027.";
+const BORN_IN_FUTURE =
+  "Das Geburtsdatum darf nicht in der Zukunft liegen. Wenn Ihr Kind noch nicht geboren ist, gehen Sie zurück und ändern Sie Ihre Antwort.";
+const DUE_DATE_LONG_PAST =
+  "Der errechnete Geburtstermin liegt mehr als 3 Wochen zurück. Wenn Ihr Kind schon geboren ist, gehen Sie zurück und ändern Sie Ihre Antwort.";
+
+/** A child can be born after the due date: up to this long it doesn't contradict "Noch nicht" */
+const OVERDUE_WEEKS = 3;
+
+/** The error message if the date contradicts the answer to "Ist das Kind schon geboren?" */
+function dateContradiction(date: string, born: string | undefined, on: string): string | undefined {
+  if (born === "ja" && date > on) return BORN_IN_FUTURE;
+  if (born === "nein" && date < addOffset(on, { weeks: -OVERDUE_WEEKS })) return DUE_DATE_LONG_PAST;
+  return undefined;
+}
+
+/** The date fields (day, month, year) of a KERN date input */
+function dateParts(form: HTMLFormElement): HTMLInputElement[] {
+  return ["day", "month", "year"].flatMap(
+    (part) => form.querySelector<HTMLInputElement>(`input[data-date-part="${part}"]`) ?? [],
+  );
+}
+
+/** Shows the error message of a KERN date input and marks its fields, or removes both. */
+function showDateError(form: HTMLFormElement, message?: string): void {
+  const error = form.querySelector<HTMLElement>("[data-date-error]");
+  const text = error?.querySelector("[data-date-error-text]");
+  if (!error || !text) return;
+  error.hidden = !message;
+  text.textContent = message ?? "";
+  error.closest("fieldset")?.classList.toggle("kern-fieldset--error", Boolean(message));
+  for (const input of dateParts(form)) {
+    input.classList.toggle("kern-form-input__input--error", Boolean(message));
+    if (message) input.setAttribute("aria-invalid", "true");
+    else input.removeAttribute("aria-invalid");
+  }
+}
+
+/** "Frage 3 von 9", without the questions that are skipped */
+function showProgress(root: ParentNode, fact: Fact, answers: Answers): void {
+  const element = root.querySelector<HTMLElement>("[data-konfigurator-progress]");
+  const bar = element?.querySelector("progress");
+  const label = element?.querySelector("label");
+  if (!element || !bar || !label) return;
+  const { value, max } = factProgress(fact, answers);
+  bar.max = max;
+  bar.value = value;
+  label.textContent = `Frage ${value} von ${max}`;
+  element.hidden = false;
+}
+
+/**
+ * Question page: preselects the stored answer, stores the chosen one and goes on to the next
+ * question that is asked with the answers (see Fact.askIf). The back link leads to the previous one.
+ * A date that contradicts whether the child is born is not stored but shows an error.
+ */
 export function initFactPage(
   root: ParentNode = document,
-  { navigate = defaultNavigate }: Options = {},
+  { navigate = defaultNavigate, on = today() }: Options = {},
 ): void {
   const form = root.querySelector<HTMLFormElement>("form[data-konfigurator-fact]");
-  const key = form?.dataset.konfiguratorFact;
-  if (!form || !key) return;
+  const fact = facts.find((other) => other.key === form?.dataset.konfiguratorFact);
+  if (!form || !fact) return;
 
-  const stored = loadAnswers()[key] ?? [];
-  for (const input of form.querySelectorAll<HTMLInputElement>(`input[name="${key}"]`)) {
-    input.checked = stored.includes(input.value);
+  const inputs =
+    fact.type === "date"
+      ? dateParts(form)
+      : [...form.querySelectorAll<HTMLInputElement>(`input[name="${fact.key}"]`)];
+  const stored = loadAnswers()[fact.key] ?? [];
+  if (fact.type === "date") {
+    // YYYY-MM-DD -> day, month, year as written: 1 3 2027
+    const [year, month, day] = stored[0]?.split("-") ?? [];
+    [day, month, year].forEach((value, index) => {
+      if (inputs[index]) inputs[index].value = value ? String(Number(value)) : "";
+    });
+  } else {
+    for (const input of inputs) input.checked = stored.includes(input.value);
+  }
+
+  const back = root.querySelector<HTMLAnchorElement>("[data-konfigurator-back]");
+  if (back) back.href = previousPath(fact, loadAnswers());
+  showProgress(root, fact, loadAnswers());
+
+  // E.g. "Wann wurde Ihr Kind geboren?" once the child is born
+  const born = loadAnswers().kind_geboren?.[0];
+  const question = born === "ja" ? fact.questionAfterBirth : born ? fact.questionBeforeBirth : "";
+  const heading = form.querySelector("[data-question]");
+  if (question && heading) heading.textContent = question;
+
+  // Checkboxes can't require "at least one" by themselves, nor can three fields require a date
+  const [first] = inputs;
+  const invalid = (message: string) => {
+    if (fact.type === "date") {
+      showDateError(form, message);
+      first?.focus();
+    } else {
+      first?.setCustomValidity(message);
+      form.reportValidity();
+    }
+  };
+  if (fact.type !== "single" && first) {
+    const clear = () => (fact.type === "date" ? showDateError(form) : first.setCustomValidity(""));
+    for (const input of inputs) {
+      for (const type of ["change", "input"]) input.addEventListener(type, clear);
+    }
   }
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const values = [...form.querySelectorAll<HTMLInputElement>(`input[name="${key}"]:checked`)].map(
-      (input) => input.value,
-    );
-    saveAnswers({ ...loadAnswers(), [key]: values });
-    navigate(form.getAttribute("action") ?? RESULT_PATH);
+    let values: string[];
+    if (fact.type === "date") {
+      const [day = "", month = "", year = ""] = inputs.map((input) => input.value);
+      if (![day, month, year].some((part) => part.trim())) return invalid(EMPTY_DATE);
+      const date = dateFromParts(day, month, year);
+      if (!date) return invalid(VALID_DATE);
+      const contradiction = dateContradiction(date, born, on);
+      if (contradiction) return invalid(contradiction);
+      values = [date];
+    } else {
+      values = inputs.filter((input) => input.checked).map((input) => input.value);
+      if (fact.type === "multiple" && values.length === 0) return invalid(SELECT_ONE);
+    }
+    saveAnswers({ ...loadAnswers(), [fact.key]: values });
+    navigate(nextPath(fact, loadAnswers()));
   });
   form.hidden = false;
+}
+
+/**
+ * A card: the deadline in the date field, a badge if it runs out soon or has (see ./deadline.ts),
+ * the recommendation, and for whom the step is if it may not apply.
+ */
+function updateCard(card: HTMLElement, answers: Answers, on: string): void {
+  const task = tasks.find((other) => String(other.id) === card.dataset.taskId);
+  if (!task) return;
+
+  const text = deadlineText(task, answers);
+  const deadline = card.querySelector<HTMLElement>("[data-deadline]");
+  const deadlineTextElement = card.querySelector("[data-deadline-text]");
+  if (deadline && deadlineTextElement) {
+    deadline.hidden = !text;
+    deadlineTextElement.textContent = text ?? "";
+  }
+
+  const status = deadlineStatus(task, answers, on);
+  for (const badge of card.querySelectorAll<HTMLElement>("[data-status]")) {
+    badge.hidden = badge.dataset.status !== status;
+  }
+
+  const recommendation = recommendationText(task, answers);
+  const recommendationElement = card.querySelector<HTMLElement>("[data-recommendation]");
+  const recommendationTextElement = card.querySelector("[data-recommendation-text]");
+  if (recommendationElement && recommendationTextElement) {
+    recommendationElement.hidden = !recommendation;
+    recommendationTextElement.textContent = recommendation ?? "";
+  }
+
+  const uncertainElement = card.querySelector<HTMLElement>("[data-uncertain]");
+  if (uncertainElement) uncertainElement.hidden = unknownFacts(task, answers).length === 0;
+
+  const footer = card.querySelector<HTMLElement>("[data-card-footer]");
+  if (footer) footer.hidden = !status;
+}
+
+/**
+ * Explains why some of the shown steps may not apply: names the questions with the unknown answers.
+ * Hidden if every shown step applies for sure.
+ */
+function showUnknownNotice(root: ParentNode, shown: Task[], answers: Answers): void {
+  const notice = root.querySelector<HTMLElement>("[data-unknown-notice]");
+  const questions = notice?.querySelector("[data-unknown-questions]");
+  if (!notice || !questions) return;
+  const unknown = new Set(shown.flatMap((task) => unknownFacts(task, answers)));
+  notice.hidden = unknown.size === 0;
+  questions.textContent = facts
+    .filter((fact) => unknown.has(fact))
+    .map((fact) => shortLabels[fact.key])
+    .join(", ");
+}
+
+/** "Ihr Geburtstermin: …", or the birthday once the child is born */
+function showReferenceDate(root: ParentNode, answers: Answers): void {
+  const element = root.querySelector<HTMLElement>("[data-reference-date]");
+  const date = answers.bezugsdatum?.[0];
+  if (!element) return;
+  element.hidden = !date;
+  if (!date) return;
+
+  const born = (answers.kind_geboren ?? []).includes("ja");
+  const label = element.querySelector("[data-reference-date-label]");
+  const text = element.querySelector("[data-reference-date-text]");
+  if (label) label.textContent = born ? "Geburtsdatum Ihres Kindes" : "Ihr Geburtstermin";
+  if (text) text.textContent = formatDate(date);
 }
 
 /**
@@ -106,22 +320,59 @@ export function importSharedAnswers({
   return true;
 }
 
-/** "Checkliste teilen": a dialog that explains what the link shows, with the link to copy or share. */
-function initShare(result: HTMLElement, answers: Answers, navigator?: ShareNavigator): void {
-  const share = result.querySelector<HTMLElement>("[data-share]");
-  const dialog = result.querySelector<HTMLDialogElement>("[data-share-dialog]");
+/**
+ * "Teilen und Exportieren": "Link kopieren" opens a dialog that explains which answers the link
+ * holds, with the link to copy; "PDF herunterladen" prints.
+ */
+function initShare(
+  root: ParentNode,
+  answers: Answers,
+  navigator: ShareNavigator | undefined,
+  print: () => void,
+): void {
+  const menu = root.querySelector<HTMLDetailsElement>("[data-share-menu]");
+  const share = root.querySelector<HTMLElement>("[data-share]");
+  const dialog = root.querySelector<HTMLDialogElement>("[data-share-dialog]");
   const link = dialog?.querySelector<HTMLInputElement>("[data-share-link]");
   const status = dialog?.querySelector<HTMLElement>("[data-share-status]");
-  if (!share || !dialog || !link || !status) return;
+  if (!menu || !share || !dialog || !link || !status) return;
 
   // Without answers there is nothing personal to share
   share.hidden = Object.keys(answers).length === 0;
-  link.value = shareUrl(answers, result.ownerDocument.baseURI);
+  link.value = shareUrl(answers, dialog.ownerDocument.baseURI);
 
-  share.querySelector("[data-share-open]")?.addEventListener("click", () => {
+  // One line per answered question: its answers, or the date
+  for (const item of dialog.querySelectorAll<HTMLElement>("[data-share-answer]")) {
+    const fact = facts.find((other) => other.key === item.dataset.shareAnswer);
+    const values = (fact && answers[fact.key]) ?? [];
+    item.hidden = values.length === 0;
+    const text = item.querySelector("[data-share-answer-text]");
+    if (!fact || !text) continue;
+    text.textContent =
+      fact.type === "date"
+        ? values.map((value) => formatDate(value)).join(", ")
+        : values
+            .map((value) => fact.answerOptions.find((option) => option.value === value)?.label)
+            .join(", ");
+    const label = item.querySelector("[data-share-answer-label]");
+    if (fact.type === "date" && label && answers.kind_geboren?.includes("ja")) {
+      label.textContent = "Geburtsdatum";
+    }
+  }
+
+  menu.querySelector("[data-share-open]")?.addEventListener("click", () => {
+    menu.open = false;
     status.textContent = "";
+    const field = dialog.querySelector<HTMLElement>("[data-share-link-field]");
+    if (field) field.hidden = true;
     dialog.showModal();
   });
+  menu.querySelector("[data-share-print]")?.addEventListener("click", () => {
+    menu.open = false;
+    print();
+  });
+
+  initDialogClose(dialog);
 
   dialog.querySelector("[data-share-copy]")?.addEventListener("click", async () => {
     try {
@@ -129,26 +380,26 @@ function initShare(result: HTMLElement, answers: Answers, navigator?: ShareNavig
       await navigator.clipboard.writeText(link.value);
       status.textContent = "Der Link ist kopiert.";
     } catch {
+      const field = dialog.querySelector<HTMLElement>("[data-share-link-field]");
+      if (field) field.hidden = false;
       link.select();
       status.textContent = "Bitte kopieren Sie den Link selbst.";
     }
   });
-
-  const native = dialog.querySelector<HTMLElement>("[data-share-native]");
-  const nativeShare = navigator?.share?.bind(navigator);
-  if (native && nativeShare) {
-    native.hidden = false;
-    native.addEventListener("click", () => {
-      // Rejects when the user closes the share sheet: nothing to do
-      nativeShare({ title: "Checkliste: Wenn Sie Eltern werden", url: link.value }).catch(() => {});
-    });
-  }
 }
 
-/** Result page: shows the given answers, the status per Familienleistung and the relevant tasks. */
+/**
+ * Result page: shows the relevant tasks as cards with their deadlines, those in the past in
+ * "Vergangene Schritte".
+ */
 export function initResultPage(
   root: ParentNode = document,
-  { shared = false, navigator = globalThis.navigator }: Options = {},
+  {
+    on = today(),
+    shared = false,
+    navigator = globalThis.navigator,
+    print = () => window.print(),
+  }: Options = {},
 ): void {
   const result = root.querySelector<HTMLElement>("[data-konfigurator-result]");
   if (!result) return;
@@ -156,34 +407,31 @@ export function initResultPage(
   const answers = loadAnswers();
   const checklist = createChecklist(answers);
 
-  let anyAnswer = false;
-  for (const badge of result.querySelectorAll<HTMLElement>("[data-answer]")) {
-    const [key, value] = (badge.dataset.answer ?? "").split("=");
-    badge.hidden = !answers[key]?.includes(value);
-    anyAnswer ||= !badge.hidden;
-  }
-  const noAnswers = result.querySelector<HTMLElement>("[data-no-answers]");
-  if (noAnswers) noAnswers.hidden = anyAnswer;
-
-  for (const item of result.querySelectorAll<HTMLElement>("[data-familienleistung]")) {
-    const status = checklist.statuses[item.dataset.familienleistung ?? ""];
-    for (const badge of item.querySelectorAll<HTMLElement>("[data-status]")) {
-      badge.hidden = badge.dataset.status !== status;
+  // Every task is rendered among the next steps, those only relevant before the birth also among
+  // the past ones
+  const show = (selector: string, shown: { id: number }[]) => {
+    const ids = new Set(shown.map((task) => String(task.id)));
+    for (const card of result.querySelectorAll<HTMLElement>(`${selector} [data-task-id]`)) {
+      card.hidden = !ids.has(card.dataset.taskId ?? "");
+      if (!card.hidden) updateCard(card, answers, on);
     }
-  }
+  };
+  show("[data-tasks]", checklist.tasks);
+  show("[data-past-tasks]", checklist.pastTasks);
 
-  const taskIds = new Set(checklist.tasks.map((task) => String(task.id)));
-  for (const item of result.querySelectorAll<HTMLElement>("[data-task-id]")) {
-    item.hidden = !taskIds.has(item.dataset.taskId ?? "");
-  }
   const count = result.querySelector<HTMLElement>("[data-task-count]");
   if (count) count.textContent = `${checklist.tasks.length} Schritte`;
+  const past = result.querySelector<HTMLElement>("[data-past-tasks]");
+  if (past) past.hidden = checklist.pastTasks.length === 0;
+  const pastCount = result.querySelector<HTMLElement>("[data-past-task-count]");
+  if (pastCount) pastCount.textContent = String(checklist.pastTasks.length);
 
   const sharedNotice = result.querySelector<HTMLElement>("[data-shared-notice]");
   if (sharedNotice) sharedNotice.hidden = !shared;
 
-  initShare(result, answers, navigator);
-  initReset(result);
+  showUnknownNotice(result, [...checklist.tasks, ...checklist.pastTasks], answers);
+  showReferenceDate(root, answers);
+  initShare(root, answers, navigator, print);
   result.hidden = false;
   dispatchChecklistCreated(result.ownerDocument ?? document, checklist);
 }

@@ -1,27 +1,21 @@
-import type { FamilienleistungKurz } from "../strapi";
-
 //
-// Familienleistungen
+// Questions
 //
-export type Familienleistung = FamilienleistungKurz & {
-  requirements: Requirement[];
-};
-
-/**
- * All requirements of a Familienleistung must be met.
- * Within one requirement, one of its conditions is enough.
- */
-export type Requirement = Condition[];
-
-export type Condition = {
-  fact: Fact;
-  matchingValues: string[];
-};
-
 export type Fact<Value extends string = string> = {
   key: string;
   question: string;
+  /** single: one answer (radio), multiple: any number (checkboxes), date: a date (YYYY-MM-DD) */
+  type: "single" | "multiple" | "date";
+  /** Asked instead of question once kind_geboren is answered: before / after the birth */
+  questionBeforeBirth?: string;
+  questionAfterBirth?: string;
+  /** Empty for type date */
   answerOptions: AnswerOption<Value>[];
+  /**
+   * The question is skipped once this is unmet. A skipped question counts as answered with nothing
+   * chosen, its stored answer is dropped.
+   */
+  askIf?: Expression;
 };
 
 export type AnswerOption<Value extends string = string> = {
@@ -30,11 +24,53 @@ export type AnswerOption<Value extends string = string> = {
 };
 
 //
+// Rules: when a checklist step applies
+//
+/** At least one of the matching values is chosen */
+export type Condition = {
+  fact: Fact;
+  matchingValues: string[];
+};
+
+export type Expression =
+  | Condition
+  | { all: Expression[] }
+  | { any: Expression[] }
+  | { not: Expression };
+
+export type Rule = {
+  /** E.g. MUTTERSCHUTZ */
+  key: string;
+  description: string;
+  /** "Relevant für …": shown on the steps if it is not known whether the rule is met */
+  relevantFor?: string;
+  condition: Expression;
+};
+
+//
 // Checklists
 //
+export type Phase = "schwangerschaft" | "geburt" | "erstes-jahr" | "durchgehend" | "kleinkind";
+
 export type Task = {
   id: number;
   title: string;
-  section: "before-birth" | "after-birth";
-  familienleistung?: Familienleistung;
+  phase: Phase;
+  /** Without a rule the task always applies */
+  rule?: Rule;
+  /**
+   * Only relevant before the birth: once the child is born, the task is in the past ("Vergangene
+   * Schritte"), still shown but no longer among the next steps.
+   */
+  beforeBirth?: true;
+  where?: string;
+  /**
+   * A date relative to the ET or the birth, e.g. "bis 1 Woche nach der Geburt", is computed (see
+   * ./deadline.ts), any other text is shown as it is.
+   */
+  deadline?: string;
+  /** Computed like the deadline, but it never expires */
+  recommendation?: string;
 };
+
+export type Offset = { weeks: number } | { months: number } | { years: number };
