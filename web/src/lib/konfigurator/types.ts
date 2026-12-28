@@ -71,6 +71,11 @@ export type Task = {
   deadline?: string;
   /** Computed like the deadline, but it never expires */
   recommendation?: string;
+  /**
+   * The detail information: a file in ./content, without ".html" (see ./content.ts). Steps that
+   * share a topic share a file. Without it the step has no detail page.
+   */
+  content?: string;
 };
 
 export type Offset = { weeks: number } | { months: number } | { years: number };

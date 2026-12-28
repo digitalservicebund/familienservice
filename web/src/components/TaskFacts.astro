@@ -1,0 +1,77 @@
+---
+// When and where of a checklist step, on its card and its detail page. Rendered as written; the
+// browser computes the dates (updateCard in lib/konfigurator/browser.ts).
+import type { Task } from "../lib/konfigurator/types";
+
+interface Props {
+  task: Task;
+}
+
+const { task } = Astro.props;
+const deadline = task.deadline ?? "";
+const recommendation = task.recommendation ? `Empfehlung: ${task.recommendation}` : "";
+---
+
+<div class="kern-stack kern-gap-sm">
+  <div class="task-facts__fact" data-deadline hidden={!deadline}>
+    <span class="kern-sr-only">Frist</span>
+    <span class="kern-icon kern-icon--calendar-today" aria-hidden="true"></span>
+    <span class="kern-body" data-deadline-text>
+      {deadline}
+    </span>
+  </div>
+  <div class="task-facts__fact" data-recommendation hidden={!recommendation}>
+    <span class="kern-icon kern-icon--info" aria-hidden="true"></span>
+    <span class="kern-body" data-recommendation-text>
+      {recommendation}
+    </span>
+  </div>
+  {task.where && (
+    <div class="task-facts__fact">
+      <span class="kern-sr-only">Ort</span>
+      {/* KERN has no place icon (yet): Material Symbols "location_on" */}
+      <svg class="task-facts__icon" viewBox="0 -960 960 960" aria-hidden="true" focusable="false">
+        <path
+          fill="currentColor"
+          d="M480-480q33 0 56.5-23.5T560-560q0-33-23.5-56.5T480-640q-33 0-56.5 23.5T400-560q0 33 23.5 56.5T480-480Zm0 400Q319-217 239.5-334.5T160-552q0-150 96.5-239T480-880q127 0 223.5 89T800-552q0 100-79.5 217.5T480-80Z"
+        ></path>
+      </svg>
+      <span class="kern-body">{task.where}</span>
+    </div>
+  )}
+  {task.rule?.relevantFor && (
+    <div class="task-facts__fact" data-uncertain hidden>
+      <span class="kern-icon kern-icon--help" aria-hidden="true"></span>
+      <span class="kern-body kern-body--small">
+        Trifft vielleicht zu: nur relevant für {task.rule.relevantFor}.
+      </span>
+    </div>
+  )}
+</div>
+
+<style>
+  .task-facts__fact {
+    display: flex;
+    gap: var(--kern-metric-space-small, 8px);
+    align-items: flex-start;
+  }
+  /* In line with the text's first line: KERN's body text starts below its padding */
+  .task-facts__fact > .kern-icon,
+  .task-facts__fact > .task-facts__icon {
+    margin-top: var(--kern-metric-baseline-body-default-padding-top, 6px);
+  }
+  .task-facts__fact > .kern-icon {
+    background-color: var(--kern-color-layout-text-muted);
+  }
+  .task-facts__fact > .task-facts__icon {
+    color: var(--kern-color-layout-text-muted);
+  }
+  .task-facts__fact[hidden] {
+    display: none;
+  }
+  .task-facts__icon {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+</style>

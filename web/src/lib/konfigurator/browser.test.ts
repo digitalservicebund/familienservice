@@ -11,6 +11,7 @@ import {
   initFactPage,
   initHomepage,
   initResultPage,
+  initTaskPage,
   reloadWhenRestoredFromCache,
 } from "./browser";
 import { STORAGE_KEY, loadAnswers, saveAnswers } from "./storage";
@@ -18,6 +19,7 @@ import HomePage from "../../pages/index.astro";
 import FactPage from "../../pages/konfigurator/[fact].astro";
 import ResultPage from "../../pages/konfigurator/ergebnis.astro";
 import StartPage from "../../pages/konfigurator/index.astro";
+import TaskPage from "../../pages/konfigurator/schritt/[id].astro";
 
 let dom: JSDOM | undefined;
 let window: JSDOM["window"];
@@ -304,6 +306,25 @@ describe("question page", () => {
     expect(document.querySelector("[data-konfigurator-back]")?.getAttribute("href")).toBe(
       "/konfigurator/e1_erwerb",
     );
+  });
+});
+
+describe("detail page of a step", () => {
+  it("shows the deadline as date", async () => {
+    await show(TaskPage, { id: "27" });
+    saveAnswers({ kind_geboren: ["ja"], bezugsdatum: ["2026-12-12"] });
+
+    initTaskPage(document);
+
+    expect(visible("[data-deadline-text]")).toEqual(["bis 12.06.2027"]);
+  });
+
+  it("shows the deadline as written without answers", async () => {
+    await show(TaskPage, { id: "27" });
+
+    initTaskPage(document);
+
+    expect(visible("[data-deadline-text]")).toEqual(["bis 6 Monate nach der Geburt"]);
   });
 });
 

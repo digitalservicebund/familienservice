@@ -17,11 +17,14 @@ const { title, back, wide = false } = Astro.props;
 
 <Layout title={`${title} – Familienservice`}>
   <div class:list={["konfigurator", wide && "konfigurator--wide"]}>
-    <p class="konfigurator__back">
-      <Link href={back.href} size="small" icon="arrow-back" data-konfigurator-back>
-        {back.label}
-      </Link>
-    </p>
+    {/* E.g. a breadcrumb instead of the back link */}
+    <slot name="navigation">
+      <p class="konfigurator__back">
+        <Link href={back.href} size="small" icon="arrow-back" data-konfigurator-back>
+          {back.label}
+        </Link>
+      </p>
+    </slot>
     <noscript>
       <p class="kern-body konfigurator__noscript">
         Bitte aktivieren Sie JavaScript. Der Konfigurator verarbeitet Ihre Angaben nur in Ihrem

@@ -239,7 +239,7 @@ export function initFactPage(
 }
 
 /**
- * A card: the deadline in the date field, a badge if it runs out soon or has (see ./deadline.ts),
+ * A card, or the facts on a detail page: the deadline in the date field, a badge if it runs out soon or has (see ./deadline.ts),
  * the recommendation, and for whom the step is if it may not apply.
  */
 function updateCard(card: HTMLElement, answers: Answers, on: string): void {
@@ -272,6 +272,15 @@ function updateCard(card: HTMLElement, answers: Answers, on: string): void {
 
   const footer = card.querySelector<HTMLElement>("[data-card-footer]");
   if (footer) footer.hidden = !status;
+}
+
+/** Detail page of a step: its deadline and recommendation as dates, like on its card. */
+export function initTaskPage(
+  root: ParentNode = document,
+  { on = today() }: Pick<Options, "on"> = {},
+): void {
+  const facts = root.querySelector<HTMLElement>("[data-task-id]");
+  if (facts) updateCard(facts, loadAnswers(), on);
 }
 
 /**

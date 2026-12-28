@@ -37,6 +37,13 @@ describe("Konfigurator result page", () => {
     expect(html).toContain("Frist läuft bald ab");
   });
 
+  it("links the steps with detail information to their page, the others not", async () => {
+    const html = await (await render("/konfigurator/ergebnis")).text();
+
+    expect(html).toMatch(/href="\/konfigurator\/schritt\/27"[^>]*>\s*Kindergeld beantragen/);
+    expect(html).not.toContain('href="/konfigurator/schritt/8"');
+  });
+
   it("leads to the questions and offers sharing, the link only once the browser has answers", async () => {
     const html = await (await render("/konfigurator/ergebnis")).text();
 
