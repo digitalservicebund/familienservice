@@ -5,12 +5,14 @@
  *
  * Runs in the browser only. "Angaben löschen" / "Neu starten" deletes them.
  */
-import { facts } from "./data";
+import { facts, tasks } from "./data";
 import { isDate } from "./deadline";
 import { type Answers, isAsked } from "./engine";
-import type { Fact } from "./types";
+import type { Fact, TaskMark, TaskMarks } from "./types";
 
 export const STORAGE_KEY = "familienservice.konfigurator.antworten";
+/** The marked steps ("Als erledigt markieren", "Das brauche ich nicht"), apart from the answers */
+export const MARKS_KEY = "familienservice.konfigurator.schritte";
 
 function knownValues(fact: Fact, given: unknown[]): string[] {
   if (fact.type === "date") {
@@ -60,9 +62,39 @@ export function saveAnswers(answers: Answers): void {
   }
 }
 
+/** The marked steps; only known steps and marks. */
+export function loadMarks(): TaskMarks {
+  const marks: TaskMarks = {};
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(MARKS_KEY) ?? "null");
+    if (typeof raw !== "object" || raw === null) return marks;
+    for (const { id } of tasks) {
+      const mark = (raw as Record<string, unknown>)[id];
+      if (mark === "done" || mark === "not-needed") marks[id] = mark;
+    }
+  } catch {
+    // See loadAnswers
+  }
+  return marks;
+}
+
+/** Marks a step, or opens it again without a mark. */
+export function saveMark(taskId: number, mark?: TaskMark): void {
+  const marks = loadMarks();
+  if (mark) marks[taskId] = mark;
+  else delete marks[taskId];
+  try {
+    localStorage.setItem(MARKS_KEY, JSON.stringify(marks));
+  } catch {
+    // See saveAnswers
+  }
+}
+
+/** Forgets everything: the answers and the marked steps. */
 export function clearAnswers(): void {
   try {
     localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(MARKS_KEY);
   } catch {
     // See saveAnswers
   }

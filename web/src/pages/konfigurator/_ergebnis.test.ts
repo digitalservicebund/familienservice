@@ -18,9 +18,10 @@ describe("Konfigurator result page", () => {
     expect(html).toMatch(/<div[^>]* data-konfigurator-result hidden[\s>]/);
     expect(html).toContain("Nächste Schritte");
     expect(html).toMatch(/class="kern-grid kern-grid-cols-1 kern-grid-cols-2-lg kern-gap-lg"/);
-    // Every step among the next steps, those only relevant before the birth also among the past ones
+    // Every step among the next steps, those only relevant before the birth also among the past ones,
+    // and every step among the done and the not needed ones
     expect(html.match(/<article class="kern-card[^"]*"[^>]*data-task-id="\d+"/g)).toHaveLength(
-      47 + 12,
+      3 * 47 + 12,
     );
     expect(html).toMatch(/<div class="past[^"]*" data-past-tasks hidden[\s>]/);
     expect(html).toContain("Vergangene Schritte");
@@ -33,8 +34,15 @@ describe("Konfigurator result page", () => {
     expect(html).toContain("bis 6 Monate nach der Geburt");
     expect(html).toContain("Familienkasse");
     expect(html).toContain('class="kern-icon kern-icon--calendar-today"');
-    expect(html.match(/data-status="expired" hidden/g)).toHaveLength(47 + 12);
+    expect(html.match(/data-status="expired" hidden/g)).toHaveLength(3 * 47 + 12);
     expect(html).toContain("Frist läuft bald ab");
+  });
+
+  it("has small buttons on the cards, so both fit side by side", async () => {
+    const html = await (await render("/konfigurator/ergebnis")).text();
+
+    expect(html).toMatch(/class="task-mark task-mark--card"/);
+    expect(html).toMatch(/class="kern-btn kern-btn--primary kern-btn--small"[^>]*data-mark="done"/);
   });
 
   it("links the steps with detail information to their page, the others not", async () => {

@@ -6,7 +6,7 @@
  * Each page hides its interactive part (`hidden`) until its function has run, so without
  * JavaScript nothing can be entered (and sent along with a form) by accident.
  */
-import { createChecklist, dispatchChecklistCreated } from "./checklist";
+import { type Checklist, createChecklist, dispatchChecklistCreated } from "./checklist";
 import {
   dateFromParts,
   deadlineStatus,
@@ -18,8 +18,8 @@ import {
 } from "./deadline";
 import { type Answers, unknownFacts } from "./engine";
 import { answersFromFragment, shareUrl } from "./share";
-import { clearAnswers, loadAnswers, saveAnswers } from "./storage";
-import type { Fact, Task } from "./types";
+import { clearAnswers, loadAnswers, loadMarks, saveAnswers, saveMark } from "./storage";
+import type { Fact, Task, TaskMark } from "./types";
 import { facts, shortLabels, tasks } from "./data";
 import { KONFIGURATOR_PATH, factProgress, nextPath, previousPath, resumePath } from "./urls";
 
@@ -71,7 +71,7 @@ function initDialogClose(dialog: HTMLDialogElement): void {
 }
 
 /**
- * "Angaben löschen" below every Konfigurator page, only shown if answers are stored: asks in a
+ * "Angaben löschen" below every Konfigurator page, only shown if answers or marked steps are stored: asks in a
  * dialog, deletes them and leads back to the start of the Konfigurator.
  */
 export function initDeleteAnswers(
@@ -82,7 +82,7 @@ export function initDeleteAnswers(
   const dialog = element?.querySelector<HTMLDialogElement>("[data-delete-dialog]");
   if (!element || !dialog) return;
 
-  element.hidden = Object.keys(loadAnswers()).length === 0;
+  element.hidden = Object.keys({ ...loadAnswers(), ...loadMarks() }).length === 0;
   element.querySelector("[data-delete-open]")?.addEventListener("click", () => dialog.showModal());
   initDialogClose(dialog);
   dialog.querySelector("[data-delete-confirm]")?.addEventListener("click", () => {
@@ -239,10 +239,11 @@ export function initFactPage(
 }
 
 /**
- * A card, or the facts on a detail page: the deadline in the date field, a badge if it runs out soon or has (see ./deadline.ts),
- * the recommendation, and for whom the step is if it may not apply.
+ * A card, or the facts on a detail page: the deadline in the date field, a badge if it runs out
+ * soon or has (see ./deadline.ts; not on marked steps), the recommendation, and for whom the step
+ * is if it may not apply.
  */
-function updateCard(card: HTMLElement, answers: Answers, on: string): void {
+function updateCard(card: HTMLElement, answers: Answers, on: string, mark?: TaskMark): void {
   const task = tasks.find((other) => String(other.id) === card.dataset.taskId);
   if (!task) return;
 
@@ -254,7 +255,7 @@ function updateCard(card: HTMLElement, answers: Answers, on: string): void {
     deadlineTextElement.textContent = text ?? "";
   }
 
-  const status = deadlineStatus(task, answers, on);
+  const status = mark ? undefined : deadlineStatus(task, answers, on);
   for (const badge of card.querySelectorAll<HTMLElement>("[data-status]")) {
     badge.hidden = badge.dataset.status !== status;
   }
@@ -272,15 +273,58 @@ function updateCard(card: HTMLElement, answers: Answers, on: string): void {
 
   const footer = card.querySelector<HTMLElement>("[data-card-footer]");
   if (footer) footer.hidden = !status;
+
+  const markElement = card.querySelector<HTMLElement>("[data-task-mark]");
+  if (markElement) updateMark(markElement, mark);
 }
 
-/** Detail page of a step: its deadline and recommendation as dates, like on its card. */
+/**
+ * "Als erledigt markieren" and "Das brauche ich nicht", or once marked: the mark as badge and "Als
+ * offen markieren".
+ */
+function updateMark(element: HTMLElement, mark: TaskMark | undefined): void {
+  for (const button of element.querySelectorAll<HTMLElement>("[data-mark]")) {
+    button.hidden = Boolean(mark);
+  }
+  for (const badge of element.querySelectorAll<HTMLElement>("[data-mark-badge]")) {
+    badge.hidden = badge.dataset.markBadge !== mark;
+  }
+  const reopen = element.querySelector<HTMLElement>("[data-mark-reopen]");
+  if (reopen) reopen.hidden = !mark;
+  element.hidden = false;
+}
+
+/** The buttons store the mark, or remove it, before onChange shows what is different. */
+function initMark(
+  element: HTMLElement,
+  taskId: number,
+  onChange: (mark: TaskMark | undefined) => void,
+): void {
+  for (const button of element.querySelectorAll<HTMLElement>("[data-mark], [data-mark-reopen]")) {
+    button.addEventListener("click", () => {
+      saveMark(taskId, button.dataset.mark as TaskMark | undefined);
+      onChange(loadMarks()[taskId]);
+    });
+  }
+}
+
+/** Detail page of a step: its dates, like on its card, and the buttons to mark it. */
 export function initTaskPage(
   root: ParentNode = document,
   { on = today() }: Pick<Options, "on"> = {},
 ): void {
   const facts = root.querySelector<HTMLElement>("[data-task-id]");
-  if (facts) updateCard(facts, loadAnswers(), on);
+  if (!facts) return;
+  updateCard(facts, loadAnswers(), on);
+  const mark = root.querySelector<HTMLElement>("[data-task-mark]");
+  if (!mark) return;
+  const taskId = Number(facts.dataset.taskId);
+  updateMark(mark, loadMarks()[taskId]);
+  initMark(mark, taskId, (marked) => {
+    updateMark(mark, marked);
+    // The clicked button disappeared: the focus goes to what took its place
+    mark.querySelector<HTMLElement>(marked ? "[data-mark-reopen]" : "[data-mark]")?.focus();
+  });
 }
 
 /**
@@ -398,9 +442,74 @@ function initShare(
   });
 }
 
+function countText(count: number): string {
+  return count === 1 ? "1 Schritt" : `${count} Schritte`;
+}
+
+const MARK_MESSAGES: Record<TaskMark | "open", string> = {
+  done: "ist jetzt unter „Bereits erledigt“.",
+  "not-needed": "ist jetzt unter „Brauche ich nicht“.",
+  open: "ist wieder offen.",
+};
+
+/** Shows every step in the list it belongs to: ahead, past or marked. */
+function showChecklist(result: HTMLElement, answers: Answers, on: string): Checklist {
+  const marks = loadMarks();
+  const checklist = createChecklist(answers, marks);
+
+  // Every task is rendered in every list, only the past ones are those relevant before the birth
+  const show = (selector: string, shown: Task[]) => {
+    const list = result.querySelector<HTMLElement>(selector);
+    if (!list) return;
+    const ids = new Set(shown.map((task) => String(task.id)));
+    for (const card of list.querySelectorAll<HTMLElement>("[data-task-id]")) {
+      const id = card.dataset.taskId ?? "";
+      card.hidden = !ids.has(id);
+      if (!card.hidden) updateCard(card, answers, on, marks[id]);
+    }
+    // The next steps keep their heading, even if all are done
+    if (selector !== "[data-tasks]") list.hidden = shown.length === 0;
+  };
+  show("[data-tasks]", checklist.tasks);
+  show("[data-past-tasks]", checklist.pastTasks);
+  show("[data-done-tasks]", checklist.doneTasks);
+  show("[data-not-needed-tasks]", checklist.notNeededTasks);
+
+  const count = result.querySelector<HTMLElement>("[data-task-count]");
+  if (count) count.textContent = countText(checklist.tasks.length);
+  const pastCount = result.querySelector<HTMLElement>("[data-past-task-count]");
+  if (pastCount) pastCount.textContent = String(checklist.pastTasks.length);
+  showUnknownNotice(result, [...checklist.tasks, ...checklist.pastTasks], answers);
+  return checklist;
+}
+
+/**
+ * The buttons on the cards. A marked card moves to another list, so the focus goes on to the title
+ * of the next card (not to its button: a second key press must not mark that step, too), and the
+ * status says where the step is now.
+ */
+function initCardMarks(result: HTMLElement, answers: Answers, on: string): void {
+  for (const card of result.querySelectorAll<HTMLElement>("[data-task-id]")) {
+    const element = card.querySelector<HTMLElement>("[data-task-mark]");
+    const task = tasks.find((other) => String(other.id) === card.dataset.taskId);
+    if (!element || !task) continue;
+    initMark(element, task.id, (mark) => {
+      const cards = [...(card.parentElement?.children ?? [])] as HTMLElement[];
+      const index = cards.indexOf(card);
+      const next =
+        cards.slice(index + 1).find((other) => !other.hidden) ??
+        cards.slice(0, index).findLast((other) => !other.hidden);
+      showChecklist(result, answers, on);
+      const status = result.querySelector("[data-mark-status]");
+      if (status) status.textContent = `„${task.title}“ ${MARK_MESSAGES[mark ?? "open"]}`;
+      (next ?? result).querySelector<HTMLElement>(next ? "h3" : "[data-task-count]")?.focus();
+    });
+  }
+}
+
 /**
  * Result page: shows the relevant tasks as cards with their deadlines, those in the past in
- * "Vergangene Schritte".
+ * "Vergangene Schritte" and the marked ones in lists of their own.
  */
 export function initResultPage(
   root: ParentNode = document,
@@ -415,31 +524,12 @@ export function initResultPage(
   if (!result) return;
 
   const answers = loadAnswers();
-  const checklist = createChecklist(answers);
-
-  // Every task is rendered among the next steps, those only relevant before the birth also among
-  // the past ones
-  const show = (selector: string, shown: { id: number }[]) => {
-    const ids = new Set(shown.map((task) => String(task.id)));
-    for (const card of result.querySelectorAll<HTMLElement>(`${selector} [data-task-id]`)) {
-      card.hidden = !ids.has(card.dataset.taskId ?? "");
-      if (!card.hidden) updateCard(card, answers, on);
-    }
-  };
-  show("[data-tasks]", checklist.tasks);
-  show("[data-past-tasks]", checklist.pastTasks);
-
-  const count = result.querySelector<HTMLElement>("[data-task-count]");
-  if (count) count.textContent = `${checklist.tasks.length} Schritte`;
-  const past = result.querySelector<HTMLElement>("[data-past-tasks]");
-  if (past) past.hidden = checklist.pastTasks.length === 0;
-  const pastCount = result.querySelector<HTMLElement>("[data-past-task-count]");
-  if (pastCount) pastCount.textContent = String(checklist.pastTasks.length);
+  const checklist = showChecklist(result, answers, on);
+  initCardMarks(result, answers, on);
 
   const sharedNotice = result.querySelector<HTMLElement>("[data-shared-notice]");
   if (sharedNotice) sharedNotice.hidden = !shared;
 
-  showUnknownNotice(result, [...checklist.tasks, ...checklist.pastTasks], answers);
   showReferenceDate(root, answers);
   initShare(root, answers, navigator, print);
   result.hidden = false;

@@ -1,0 +1,64 @@
+---
+// Marks a step as done or not needed, on its card and its detail page. Stored in the browser only,
+// which also shows what applies (updateMark in lib/konfigurator/browser.ts).
+import Badge from "./kern/Badge.astro";
+import Button from "./kern/Button.astro";
+
+interface Props {
+  /** On a card: which of the many steps the buttons mark, for screen readers */
+  title?: string;
+}
+
+const { title } = Astro.props;
+const size = title ? "small" : "default";
+---
+
+<div class:list={["task-mark", title && "task-mark--card"]} data-task-mark hidden>
+  {/* The result page has one status for all cards */}
+  <div role={title ? undefined : "status"}>
+    <span data-mark-badge="done" hidden>
+      <Badge variant="success" icon>Erledigt</Badge>
+    </span>
+    <span data-mark-badge="not-needed" hidden>
+      <Badge>Brauche ich nicht</Badge>
+    </span>
+  </div>
+  <Button type="button" size={size} data-mark="done">
+    Als erledigt markieren{title && <span class="kern-sr-only">: {title}</span>}
+  </Button>
+  <Button type="button" size={size} variant="tertiary" data-mark="not-needed">
+    Das brauche ich nicht{title && <span class="kern-sr-only">: {title}</span>}
+  </Button>
+  <Button type="button" size={size} variant="tertiary" data-mark-reopen hidden>
+    Als offen markieren{title && <span class="kern-sr-only">: {title}</span>}
+  </Button>
+</div>
+
+<style>
+  .task-mark {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: var(--kern-metric-space-small, 8px);
+  }
+  /* Always side by side: in a narrow card the labels wrap, not the buttons */
+  .task-mark--card {
+    flex-wrap: nowrap;
+  }
+  .task-mark--card > div {
+    flex: none;
+  }
+  /* No column-gap: the empty badge area would indent the first button */
+  .task-mark [data-mark="done"] {
+    margin-right: var(--kern-metric-space-default, 16px);
+  }
+  .task-mark [data-mark-reopen] {
+    margin-left: auto;
+  }
+  /* Nothing to mark on paper */
+  @media print {
+    .task-mark :global(.kern-btn) {
+      display: none;
+    }
+  }
+</style>

@@ -1,5 +1,6 @@
 ---
 import TaskFacts from "./TaskFacts.astro";
+import TaskMark from "./TaskMark.astro";
 import Badge from "./kern/Badge.astro";
 import Link from "./kern/Link.astro";
 import { taskPath } from "../lib/konfigurator/urls";
@@ -15,7 +16,7 @@ const { task } = Astro.props;
 <article class="kern-card task-card" data-task-id={task.id}>
   <div class="kern-card__container">
     <header class="kern-card__header">
-      <h3 class="kern-title">
+      <h3 class="kern-title" tabindex="-1">
         {task.content ? <Link href={taskPath(task)}>{task.title}</Link> : task.title}
       </h3>
     </header>
@@ -30,6 +31,9 @@ const { task } = Astro.props;
         <Badge variant="warning">Frist läuft bald ab</Badge>
       </span>
     </footer>
+    <div class="task-card__mark">
+      <TaskMark title={task.title} />
+    </div>
   </div>
 </article>
 
@@ -39,6 +43,9 @@ const { task } = Astro.props;
     display: inline;
     padding: 0;
     font: inherit;
+  }
+  .task-card__mark {
+    align-self: stretch;
   }
   .task-card__footer[hidden],
   .task-card__footer [hidden] {

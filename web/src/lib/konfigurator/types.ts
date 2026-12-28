@@ -78,4 +78,10 @@ export type Task = {
   content?: string;
 };
 
+/** What the user marked a step as, on its card or detail page. Without a mark the step is open. */
+export type TaskMark = "done" | "not-needed";
+
+/** Task.id -> mark */
+export type TaskMarks = Record<string, TaskMark>;
+
 export type Offset = { weeks: number } | { months: number } | { years: number };

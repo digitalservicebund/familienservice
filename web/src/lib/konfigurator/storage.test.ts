@@ -2,7 +2,15 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { facts } from "./data";
-import { STORAGE_KEY, clearAnswers, loadAnswers, sanitizeAnswers, saveAnswers } from "./storage";
+import {
+  MARKS_KEY,
+  STORAGE_KEY,
+  clearAnswers,
+  loadAnswers,
+  loadMarks,
+  sanitizeAnswers,
+  saveAnswers,
+} from "./storage";
 import { nextPath, previousPath, resumePath } from "./urls";
 
 const fact = (key: string) => facts.find((other) => other.key === key)!;
@@ -32,6 +40,14 @@ describe("Konfigurator storage", () => {
 
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
     expect(loadAnswers()).toEqual({});
+  });
+
+  it("drops unknown marks and steps", () => {
+    localStorage.setItem(MARKS_KEY, '{"1":"done","2":"quatsch","99":"done"}');
+    expect(loadMarks()).toEqual({ 1: "done" });
+
+    localStorage.setItem(MARKS_KEY, "{kaputt");
+    expect(loadMarks()).toEqual({});
   });
 
   it("drops unknown facts and values", () => {

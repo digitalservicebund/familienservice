@@ -3,6 +3,7 @@
 // looks like a button (for navigation, e.g. "Zum Konfigurator"), otherwise a <button>.
 interface Props {
   variant?: "primary" | "secondary" | "tertiary";
+  size?: "small" | "default";
   href?: string;
   type?: "submit" | "button";
   hidden?: boolean;
@@ -10,8 +11,15 @@ interface Props {
   [data: `data-${string}`]: string | boolean | undefined;
 }
 
-const { variant = "primary", href, type = "submit", hidden, ...data } = Astro.props;
-const classes = ["kern-btn", `kern-btn--${variant}`];
+const {
+  variant = "primary",
+  size = "default",
+  href,
+  type = "submit",
+  hidden,
+  ...data
+} = Astro.props;
+const classes = ["kern-btn", `kern-btn--${variant}`, size === "small" && "kern-btn--small"];
 ---
 
 {href ? (
