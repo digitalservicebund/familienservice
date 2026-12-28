@@ -15,7 +15,7 @@ describe("Konfigurator start page", () => {
     const html = await (await render("/konfigurator")).text();
 
     expect(html).toContain("Eltern werden");
-    expect(html).toContain('href="/konfigurator/rolle"');
+    expect(html).toContain('href="/konfigurator/kind_geboren"');
     expect(html).toContain('href="/konfigurator/ergebnis"');
     expect(html).toContain("Das ist ein Prototyp.");
   });

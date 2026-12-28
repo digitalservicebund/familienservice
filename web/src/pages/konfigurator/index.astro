@@ -18,3 +18,10 @@ import { facts } from "../../lib/konfigurator/data";
     <Button href={RESULT_PATH} variant="tertiary">Überspringen</Button>
   </div>
 </KonfiguratorLayout>
+
+<script>
+  import { initDeleteAnswers, reloadWhenRestoredFromCache } from "../../lib/konfigurator/browser";
+
+  initDeleteAnswers();
+  reloadWhenRestoredFromCache();
+</script>

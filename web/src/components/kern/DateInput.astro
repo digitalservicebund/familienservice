@@ -1,0 +1,67 @@
+---
+// KERN date input (https://www.kern-ux.de/komponenten/form-inputs/date-input): day, month and year
+// as three text fields in a fieldset. Scripts find them by data-date-part, the question by
+// data-question. The error message is empty and hidden until a script shows it (data-date-error).
+interface Props {
+  name: string;
+  legend: string;
+  hint?: string;
+  required?: boolean;
+  /** Render the legend as the page's <h1>, for pages that ask a single question */
+  legendIsHeading?: boolean;
+}
+
+const {
+  name,
+  legend,
+  hint = "Zum Beispiel: 12 3 2027",
+  required = false,
+  legendIsHeading = false,
+} = Astro.props;
+const hintId = `${name}-hint`;
+const errorId = `${name}-error`;
+const parts = [
+  { part: "day", label: "Tag", id: `${name}-tag`, width: 2, maxlength: 2 },
+  { part: "month", label: "Monat", id: `${name}-monat`, width: 2, maxlength: 2 },
+  { part: "year", label: "Jahr", id: `${name}-jahr`, width: 4, maxlength: 4 },
+];
+---
+
+<fieldset class="kern-fieldset" aria-describedby={`${hintId} ${errorId}`}>
+  {legendIsHeading ? (
+    <legend class="kern-label kern-label--large">
+      <h1 class="kern-heading-large" data-question>
+        {legend}
+      </h1>
+    </legend>
+  ) : (
+    <legend class="kern-label">{legend}</legend>
+  )}
+  <div class="kern-hint" id={hintId}>
+    {hint}
+  </div>
+  <div class="kern-fieldset__body kern-fieldset__body--horizontal">
+    {parts.map(({ part, label, id, width, maxlength }) => (
+      <div class="kern-form-input">
+        <label class="kern-label" for={id}>
+          {label}
+        </label>
+        <input
+          class={`kern-form-input__input kern-form-input__input--width-${width}`}
+          id={id}
+          name={id}
+          type="text"
+          inputmode="numeric"
+          maxlength={maxlength}
+          autocomplete="off"
+          required={required}
+          data-date-part={part}
+        />
+      </div>
+    ))}
+  </div>
+  <p class="kern-error" id={errorId} role="alert" data-date-error hidden>
+    <span class="kern-icon kern-icon--danger kern-icon--md" aria-hidden="true"></span>
+    <span class="kern-text" data-date-error-text></span>
+  </p>
+</fieldset>

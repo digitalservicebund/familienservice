@@ -1,6 +1,6 @@
 /**
  * Sharing a checklist by link: the answers go into the URL fragment (after "#"), e.g.
- * /konfigurator/ergebnis#rolle=anderer-elternteil&erwerbsart=angestellt.
+ * /konfigurator/ergebnis#familie=allein&bezugsdatum=2027-03-01.
  *
  * Browsers never send the fragment to the server (neither in the request nor in the Referer), so
  * the answers stay in the browsers of the people who have the link. Nothing is stored on our side:
@@ -11,7 +11,7 @@ import type { Answers } from "./engine";
 import { sanitizeAnswers } from "./storage";
 import { RESULT_PATH } from "./urls";
 
-/** The answers as fragment (without "#"), e.g. "rolle=anderer-elternteil". */
+/** The answers as fragment (without "#"), e.g. "familie=allein". */
 export function answersToFragment(answers: Answers): string {
   return new URLSearchParams(
     Object.entries(sanitizeAnswers(answers)).flatMap(([key, values]) =>

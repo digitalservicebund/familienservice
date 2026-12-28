@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { facts } from "./data";
 import { STORAGE_KEY, clearAnswers, loadAnswers, sanitizeAnswers, saveAnswers } from "./storage";
-import { resumePath } from "./urls";
+import { nextPath, previousPath, resumePath } from "./urls";
+
+const fact = (key: string) => facts.find((other) => other.key === key)!;
 
 describe("Konfigurator storage", () => {
   // The jsdom environment has one localStorage for all tests of this file
@@ -12,7 +14,11 @@ describe("Konfigurator storage", () => {
   });
 
   it("saves and loads answers", () => {
-    const answers = { rolle: ["anderer-elternteil"], arbeitszeit: ["gar-nicht"] };
+    const answers = {
+      bezugsdatum: ["2027-03-01"],
+      familie: ["paar"],
+      e1_erwerb: ["angestellt", "minijob"],
+    };
 
     saveAnswers(answers);
 
@@ -20,7 +26,7 @@ describe("Konfigurator storage", () => {
   });
 
   it("forgets the answers", () => {
-    saveAnswers({ rolle: ["anderer-elternteil"] });
+    saveAnswers({ familie: ["paar"] });
 
     clearAnswers();
 
@@ -30,8 +36,31 @@ describe("Konfigurator storage", () => {
 
   it("drops unknown facts and values", () => {
     expect(
-      sanitizeAnswers({ rolle: ["gibtsnicht"], quatsch: ["1"], arbeitszeit: "gar-nicht" }),
+      sanitizeAnswers({ familie: ["gibtsnicht"], quatsch: ["1"], einkommen: "reicht" }),
     ).toEqual({});
+  });
+
+  it("keeps one answer for single choice questions and only real dates", () => {
+    expect(
+      sanitizeAnswers({
+        familie: ["paar", "allein"],
+        bezugsdatum: ["2027-02-30"],
+        kind_geboren: ["ja"],
+      }),
+    ).toEqual({ familie: ["paar"], kind_geboren: ["ja"] });
+    expect(sanitizeAnswers({ bezugsdatum: ["1.3.2027"] })).toEqual({});
+  });
+
+  it("drops the answers to skipped questions", () => {
+    expect(sanitizeAnswers({ familie: ["allein"], e2_erwerb: ["angestellt"] })).toEqual({
+      familie: ["allein"],
+    });
+    expect(sanitizeAnswers({ einkommen: ["reicht"], buergergeld: ["ja"] })).toEqual({
+      einkommen: ["reicht"],
+    });
+    expect(sanitizeAnswers({ kind_geboren: ["nein"], besonderheiten: ["mehrlinge"] })).toEqual({
+      kind_geboren: ["nein"],
+    });
   });
 
   it("ignores unusable stored values", () => {
@@ -51,7 +80,7 @@ describe("Konfigurator storage", () => {
     });
     try {
       expect(loadAnswers()).toEqual({});
-      expect(() => saveAnswers({ rolle: ["anderer-elternteil"] })).not.toThrow();
+      expect(() => saveAnswers({ familie: ["paar"] })).not.toThrow();
       expect(() => clearAnswers()).not.toThrow();
     } finally {
       if (original) Object.defineProperty(globalThis, "localStorage", original);
@@ -62,14 +91,54 @@ describe("Konfigurator storage", () => {
 
 describe("resumePath", () => {
   it("continues at the first unanswered question", () => {
-    expect(resumePath({ rolle: ["anderer-elternteil"] })).toBe("/konfigurator/erwerbsart");
+    expect(resumePath({ kind_geboren: ["ja"] })).toBe("/konfigurator/bezugsdatum");
+  });
+
+  it("passes over skipped questions", () => {
+    expect(
+      resumePath({
+        kind_geboren: ["ja"],
+        bezugsdatum: ["2026-12-01"],
+        familie: ["allein"],
+        e1_erwerb: ["angestellt"],
+      }),
+    ).toBe("/konfigurator/e1_versicherung");
   });
 
   it("leads to the result once every question is answered", () => {
     const answers = Object.fromEntries(
-      facts.map((fact) => [fact.key, [fact.answerOptions[0].value]]),
+      facts.map((fact) => [
+        fact.key,
+        [fact.type === "date" ? "2027-03-01" : fact.answerOptions[0].value],
+      ]),
     );
 
     expect(resumePath(answers)).toBe("/konfigurator/ergebnis");
+  });
+});
+
+describe("nextPath and previousPath", () => {
+  it("lead through the questions that are asked", () => {
+    expect(nextPath(fact("e1_erwerb"), { familie: ["paar"] })).toBe("/konfigurator/e2_erwerb");
+    expect(nextPath(fact("e1_erwerb"), { familie: ["allein"] })).toBe(
+      "/konfigurator/e1_versicherung",
+    );
+    expect(previousPath(fact("e1_versicherung"), { familie: ["allein"] })).toBe(
+      "/konfigurator/e1_erwerb",
+    );
+
+    expect(nextPath(fact("einkommen"), { einkommen: ["knapp"] })).toBe("/konfigurator/buergergeld");
+    expect(nextPath(fact("einkommen"), { einkommen: ["hoch"] })).toBe(
+      "/konfigurator/besonderheiten",
+    );
+  });
+
+  it("start at the intro and end at the result", () => {
+    expect(previousPath(facts[0], {})).toBe("/konfigurator");
+    expect(nextPath(facts.at(-1)!, {})).toBe("/konfigurator/ergebnis");
+    // Before the birth, the last question is skipped
+    expect(nextPath(fact("einkommen"), { kind_geboren: ["nein"], einkommen: ["reicht"] })).toBe(
+      "/konfigurator/ergebnis",
+    );
   });
 });

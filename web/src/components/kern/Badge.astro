@@ -3,12 +3,13 @@
 interface Props {
   variant?: "info" | "success" | "warning" | "danger";
   icon?: boolean;
+  small?: boolean;
 }
 
-const { variant = "info", icon = false } = Astro.props;
+const { variant = "info", icon = false, small = false } = Astro.props;
 ---
 
-<span class:list={["kern-badge", `kern-badge--${variant}`]}>
+<span class:list={["kern-badge", `kern-badge--${variant}`, small && "kern-badge--small"]}>
   {icon && <span class={`kern-icon kern-icon--${variant}`} aria-hidden="true" />}
   <span class="kern-label">
     <slot />
