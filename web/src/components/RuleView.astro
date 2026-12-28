@@ -1,0 +1,103 @@
+---
+// A rule of the Konfigurator as picture, for the overview of all steps: every question with the
+// answers that make the step visible, connected by "und" / "oder". Renders itself for the parts.
+import RuleView from "./RuleView.astro";
+import Badge from "./kern/Badge.astro";
+import { connector, factLabel, visibleLabels } from "../lib/konfigurator/overview";
+import type { Expression } from "../lib/konfigurator/types";
+
+interface Props {
+  expression: Expression;
+  /** Inside of a "not": shows the other answers instead, so no rule needs a "nicht" */
+  negated?: boolean;
+  /** Part of another group: gets a frame, so it is clear what belongs together */
+  nested?: boolean;
+}
+
+const { expression, negated = false, nested = false } = Astro.props;
+const condition = "fact" in expression ? expression : undefined;
+const not = "not" in expression ? expression.not : undefined;
+const group = "all" in expression || "any" in expression ? expression : undefined;
+const parts = group ? ("all" in group ? group.all : group.any) : [];
+---
+
+{condition && (
+  <dl class="kern-description-list">
+    <div class="kern-description-list-item">
+      <dt class="kern-description-list-item__key">{factLabel(condition.fact)}</dt>
+      <dd class="kern-description-list-item__value">
+        <ul class="answers">
+          {visibleLabels(condition, negated).map((label) => (
+            <li>
+              <Badge variant="success" small>
+                {label}
+              </Badge>
+            </li>
+          ))}
+        </ul>
+      </dd>
+    </div>
+  </dl>
+)}
+{not && <RuleView expression={not} negated={!negated} nested={nested} />}
+{group && (
+  <div class:list={["group", nested && "group--nested"]}>
+    {parts.map((part, index) => (
+      <Fragment>
+        {index > 0 && (
+          <p class="connector">
+            <span>{connector(group, negated)}</span>
+          </p>
+        )}
+        <RuleView expression={part} negated={negated} nested />
+      </Fragment>
+    ))}
+  </div>
+)}
+
+<style>
+  .answers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--kern-metric-space-small, 8px);
+    margin: 0;
+  }
+  /* The same dashed frame for a group in a group and for "und" / "oder", as thick as the line
+     of .connector. Whole pixels: browsers round borders down, but not widths */
+  .group--nested,
+  .connector span {
+    border: 1px dashed var(--kern-color-action-default);
+    border-radius: var(--kern-metric-border-radius-default, 4px);
+  }
+  .group--nested {
+    padding: var(--kern-metric-space-small, 8px) var(--kern-metric-space-default, 16px);
+  }
+  /* On a line that joins the question above with the one below */
+  .connector {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 4rem;
+    margin: 0;
+  }
+  .connector::before,
+  .connector::after {
+    width: 1px;
+    height: 12px;
+    background: var(--kern-color-action-default);
+    content: "";
+  }
+  /* Looks like code, so it differs from question and answers */
+  .connector span {
+    display: block;
+    padding: 8px 12px;
+    color: var(--kern-color-layout-text-default);
+    /* Not the KERN token for Fira Mono: KERN does not ship that font */
+    font-family: "Fira Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.875rem;
+    line-height: 1;
+    text-transform: uppercase;
+    /* Only the capitals count for the height, so they are exactly in the middle */
+    text-box: trim-both cap alphabetic;
+  }
+</style>

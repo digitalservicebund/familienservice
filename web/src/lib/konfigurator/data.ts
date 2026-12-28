@@ -173,6 +173,7 @@ export const facts: Fact[] = [
 
 /** Short names of the questions, by Fact.key */
 export const shortLabels: Record<string, string> = {
+  kind_geboren: "Kind schon geboren",
   bezugsdatum: "Geburtstermin",
   familie: "Familie",
   e1_erwerb: "Beruf Mutter",

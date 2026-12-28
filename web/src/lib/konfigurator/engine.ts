@@ -8,7 +8,7 @@ export type Answers = Record<string, string[]>;
 export type Status = "met" | "open" | "unmet";
 
 /** "Weiß ich nicht" and "Möchte ich nicht sagen": such an answer never rules anything out */
-const UNKNOWN_VALUES = ["weiss_nicht", "keine_angabe"];
+export const UNKNOWN_VALUES = ["weiss_nicht", "keine_angabe"];
 
 /** Whether the question is asked: its askIf is met or still open. */
 export function isAsked(fact: Fact, answers: Answers): boolean {

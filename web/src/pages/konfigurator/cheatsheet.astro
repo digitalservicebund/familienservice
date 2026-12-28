@@ -1,0 +1,139 @@
+---
+// For the team: which answers make which step visible, and which question is asked when. Rendered
+// from lib/konfigurator/data.ts, so it is always up to date. Not linked and not for search engines.
+import QuestionTree from "../../components/QuestionTree.astro";
+import RuleView from "../../components/RuleView.astro";
+import BodyText from "../../components/kern/BodyText.astro";
+import Heading from "../../components/kern/Heading.astro";
+import Summary from "../../components/kern/Summary.astro";
+import Layout from "../../layouts/Layout.astro";
+import { facts, tasks } from "../../lib/konfigurator/data";
+import { factLabel, factsOf, tasksOf } from "../../lib/konfigurator/overview";
+
+Astro.response.headers.set("X-Robots-Tag", "noindex");
+
+const beforeBirthLabel = "Nur vor Geburt relevant";
+const alwaysVisible = tasks.filter((task) => !task.rule);
+const dependent = tasks.flatMap(({ id, title, rule, beforeBirth }) =>
+  rule ? [{ id, title, beforeBirth, condition: rule.condition }] : [],
+);
+const firstQuestions = facts.filter((fact) => !fact.askIf);
+const filterFacts = facts.filter((fact) => tasksOf(fact).length > 0);
+---
+
+<Layout title="Cheatsheet: Wann ist welcher Schritt sichtbar? – Familienservice">
+  <Heading level={1}>Cheatsheet: Wann ist welcher Schritt sichtbar?</Heading>
+  <p class="kern-preline kern-preline--large">
+    Von <strong>{tasks.length} Schritten</strong> hängen <strong>{dependent.length}</strong> von
+    Antworten ab. Unter jedem Schritt stehen die Antworten, die ihn sichtbar machen. Stehen bei
+    einer Frage <strong>mehrere Antworten</strong>, reicht eine davon. Offene Fragen,{" "}
+    <strong>Weiß ich nicht</strong> und <strong>Möchte ich nicht sagen</strong> blenden für sich
+    genommen keinen Schritt aus. Schritte mit dem Label <strong>{beforeBirthLabel}</strong> werden
+    bei „Kind schon geboren: Ja“ unter „Vergangene Schritte“ angezeigt.
+  </p>
+
+  <div class="filter">
+    <div class="kern-form-input">
+      <label class="kern-label" for="overview-filter">
+        Nach Frage filtern
+      </label>
+      <div class="kern-form-input__select-wrapper">
+        <select class="kern-form-input__select" id="overview-filter" data-overview-filter>
+          <option value="">Alle Schritte</option>
+          {filterFacts.map((fact) => (
+            <option value={fact.key}>{factLabel(fact)}</option>
+          ))}
+        </select>
+      </div>
+    </div>
+    <p class="kern-body" role="status" data-overview-count>
+      {tasks.length} von {tasks.length} Schritten
+    </p>
+  </div>
+
+  <section class="kern-summary-group section" aria-labelledby="dependent" data-overview-section>
+    <div class="kern-summary-group__header">
+      <h2 class="kern-heading-medium" id="dependent">
+        Abhängig von Antworten ({dependent.length})
+      </h2>
+    </div>
+    {dependent.map(({ id, title, beforeBirth, condition }) => (
+      <Summary
+        number={id}
+        title={title}
+        badge={beforeBirth ? beforeBirthLabel : undefined}
+        id={`schritt-${id}`}
+        data-overview-step={factsOf(condition)
+          .map((fact) => fact.key)
+          .join(" ")}
+      >
+        <div>
+          <p class="kern-sr-only">Sichtbar bei:</p>
+          <RuleView expression={condition} />
+        </div>
+      </Summary>
+    ))}
+  </section>
+
+  <section
+    class="kern-summary-group section"
+    aria-labelledby="always-visible"
+    data-overview-section
+  >
+    <div class="kern-summary-group__header">
+      <h2 class="kern-heading-medium" id="always-visible">
+        Immer sichtbar ({alwaysVisible.length})
+      </h2>
+    </div>
+    <div class="always">
+      {alwaysVisible.map(({ id, title, beforeBirth }) => (
+        <Summary
+          number={id}
+          title={title}
+          badge={beforeBirth ? beforeBirthLabel : undefined}
+          id={`schritt-${id}`}
+          data-overview-step=""
+        />
+      ))}
+    </div>
+  </section>
+
+  <section class="kern-summary-group section" aria-labelledby="questions">
+    <div class="kern-summary-group__header">
+      <h2 class="kern-heading-medium" id="questions">
+        Wann wird welche Frage gestellt?
+      </h2>
+      <BodyText>
+        Die Fragen links werden immer gestellt. Folgefragen erscheinen bei einer der Antworten vor
+        dem Pfeil.
+      </BodyText>
+    </div>
+    <QuestionTree facts={firstQuestions} />
+  </section>
+</Layout>
+
+<script>
+  import { initOverview } from "../../lib/konfigurator/overview";
+
+  initOverview();
+</script>
+
+<style>
+  .filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--kern-metric-space-default, 16px);
+    margin-top: var(--kern-metric-space-large, 24px);
+  }
+  .section {
+    margin-top: var(--kern-metric-space-x-large, 32px);
+  }
+  @media (min-width: 62rem) {
+    .always {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: var(--kern-metric-space-large, 24px);
+    }
+  }
+</style>

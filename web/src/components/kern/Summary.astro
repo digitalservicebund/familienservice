@@ -1,0 +1,43 @@
+---
+// KERN summary (https://www.kern-ux.de/komponenten/summary): numbered title and, if there is
+// content, a box with it. Belongs into an element with the class kern-summary-group.
+import type { HTMLAttributes } from "astro/types";
+
+import Badge from "./Badge.astro";
+
+interface Props extends Omit<HTMLAttributes<"div">, "title"> {
+  number: number;
+  title: string;
+  /** Shown at the right, on the line of the title */
+  badge?: string;
+}
+
+const { number, title, badge, ...attributes } = Astro.props;
+---
+
+<div class="kern-summary" {...attributes}>
+  <div class="kern-summary__header">
+    <h3 class="kern-title kern-title--small kern-summary__title-wrapper">
+      <span class="kern-number">{number}</span>
+      <span>{title}</span>
+    </h3>
+    {badge && <Badge small>{badge}</Badge>}
+  </div>
+  {Astro.slots.has("default") && (
+    <div class="kern-summary__body">
+      <slot />
+    </div>
+  )}
+</div>
+
+<style>
+  /* The badge is on the line of the title, at the right edge of the box below. If there is not
+     enough space, it moves below the title. */
+  .kern-summary__header {
+    flex-wrap: wrap;
+    align-items: baseline;
+  }
+  .kern-summary__title-wrapper {
+    flex: 1 1 16rem;
+  }
+</style>
