@@ -11,13 +11,15 @@ import {
   initFactPage,
   initHomepage,
   initResultPage,
+  initTaskPage,
   reloadWhenRestoredFromCache,
 } from "./browser";
-import { STORAGE_KEY, loadAnswers, saveAnswers } from "./storage";
+import { MARKS_KEY, STORAGE_KEY, loadAnswers, loadMarks, saveAnswers, saveMark } from "./storage";
 import HomePage from "../../pages/index.astro";
 import FactPage from "../../pages/konfigurator/[fact].astro";
 import ResultPage from "../../pages/konfigurator/ergebnis.astro";
 import StartPage from "../../pages/konfigurator/index.astro";
+import TaskPage from "../../pages/konfigurator/schritt/[id].astro";
 
 let dom: JSDOM | undefined;
 let window: JSDOM["window"];
@@ -307,7 +309,122 @@ describe("question page", () => {
   });
 });
 
+describe("detail page of a step", () => {
+  it("shows the deadline as date", async () => {
+    await show(TaskPage, { id: "27" });
+    saveAnswers({ kind_geboren: ["ja"], bezugsdatum: ["2026-12-12"] });
+
+    initTaskPage(document);
+
+    expect(visible("[data-deadline-text]")).toEqual(["bis 12.06.2027"]);
+  });
+
+  it("shows the deadline as written without answers", async () => {
+    await show(TaskPage, { id: "27" });
+
+    initTaskPage(document);
+
+    expect(visible("[data-deadline-text]")).toEqual(["bis 6 Monate nach der Geburt"]);
+  });
+});
+
+describe("marking a step on its detail page", () => {
+  const click = (selector: string) => document.querySelector<HTMLElement>(selector)!.click();
+
+  it.each([
+    ["done", "Erledigt"],
+    ["not-needed", "Brauche ich nicht"],
+  ])("marks it as %s and opens it again", async (mark, badge) => {
+    await show(TaskPage, { id: "7" });
+    initTaskPage(document);
+    const open = ["Als erledigt markieren", "Das brauche ich nicht"];
+    expect(visible("[data-task-mark] button")).toEqual(open);
+    expect(visible("[data-mark-badge]")).toEqual([]);
+
+    click(`[data-mark="${mark}"]`);
+    expect(loadMarks()).toEqual({ 7: mark });
+    expect(visible("[data-mark-badge]")).toEqual([badge]);
+    expect(visible("[data-task-mark] button")).toEqual(["Als offen markieren"]);
+    expect(document.activeElement?.textContent?.trim()).toBe("Als offen markieren");
+
+    click("[data-mark-reopen]");
+    expect(loadMarks()).toEqual({});
+    expect(visible("[data-task-mark] button")).toEqual(open);
+    expect(document.activeElement?.textContent?.trim()).toBe("Als erledigt markieren");
+  });
+
+  it("shows the stored mark", async () => {
+    await show(TaskPage, { id: "7" });
+    saveMark(7, "done");
+
+    initTaskPage(document);
+
+    expect(visible("[data-mark-badge]")).toEqual(["Erledigt"]);
+  });
+});
+
 describe("result page", () => {
+  it("moves the marked steps, also past ones, into lists of their own", async () => {
+    await show(ResultPage);
+    saveAnswers({ kind_geboren: ["ja"] });
+    saveMark(2, "done"); // Hebamme suchen, past
+    saveMark(27, "done"); // Kindergeld beantragen
+    saveMark(43, "not-needed"); // Frühe Hilfen nutzen
+
+    initResultPage(document);
+
+    const done = ["Hebamme suchen", "Kindergeld beantragen"];
+    expect(titles("[data-done-tasks]")).toEqual(done);
+    expect(titles("[data-not-needed-tasks]")).toEqual(["Frühe Hilfen nutzen"]);
+    const open = visible("[data-tasks] h3");
+    for (const title of [...done, "Frühe Hilfen nutzen"]) {
+      expect([...open, ...visible("[data-past-tasks] h3")]).not.toContain(title);
+    }
+    expect(visible("[data-task-count]")).toEqual([`${open.length} Schritte`]);
+  });
+
+  it("marks a step on its card and opens it again", async () => {
+    await show(ResultPage);
+    // The deadline has expired, which doesn't matter once the step is done
+    saveAnswers({ kind_geboren: ["ja"], bezugsdatum: ["2026-12-01"] });
+    initResultPage(document, { on: "2026-12-22" });
+    const title = "Geburt beim Standesamt anzeigen und Namen mitteilen";
+    const open = titles("[data-tasks]");
+    const click = (selector: string, button: string) =>
+      card(selector, title)!.querySelector<HTMLElement>(button)!.click();
+    expect(card("[data-tasks]", title)!.textContent).toContain("Das brauche ich nicht");
+
+    click("[data-tasks]", '[data-mark="done"]');
+
+    expect(loadMarks()).toEqual({ 23: "done" });
+    expect(titles("[data-tasks]")).toEqual(open.filter((other) => other !== title));
+    expect(titles("[data-done-tasks]")).toEqual([title]);
+    expect(visible("[data-done-tasks] [data-mark-badge]")).toEqual(["Erledigt"]);
+    expect(visible("[data-done-tasks] [data-status]")).toEqual([]);
+    expect(visible("[data-done-tasks] button")).toEqual([`Als offen markieren: ${title}`]);
+    expect(visible("[data-mark-status]")).toEqual([
+      `„${title}“ ist jetzt unter „Bereits erledigt“.`,
+    ]);
+    // The focus goes on to the next step
+    expect(document.activeElement?.textContent?.trim()).toBe(open[open.indexOf(title) + 1]);
+
+    click("[data-done-tasks]", "[data-mark-reopen]");
+
+    expect(loadMarks()).toEqual({});
+    expect(titles("[data-tasks]")).toEqual(open);
+    expect(visible("[data-done-tasks]")).toEqual([]);
+    expect(visible("[data-mark-status]")).toEqual([`„${title}“ ist wieder offen.`]);
+    expect(document.activeElement?.hasAttribute("data-task-count")).toBe(true);
+  });
+
+  it("shows no lists of marked steps without any", async () => {
+    await show(ResultPage);
+
+    initResultPage(document);
+
+    expect(visible("[data-done-tasks], [data-not-needed-tasks]")).toEqual([]);
+  });
+
   const single = {
     kind_geboren: ["ja"],
     bezugsdatum: ["2026-12-12"],
@@ -663,15 +780,28 @@ describe("sharing and exporting the checklist", () => {
     expect(window.location.href).toBe(RESULT);
   });
 
+  it("replaces the stored answers and deletes the marked steps", async () => {
+    await show(ResultPage, {}, `${RESULT}#familie=paar`);
+    saveAnswers({ familie: ["allein"], einkommen: ["knapp"] });
+    saveMark(7, "done");
+
+    expect(importSharedAnswers(window)).toBe(true);
+
+    expect(loadAnswers()).toEqual({ familie: ["paar"] });
+    expect(loadMarks()).toEqual({});
+  });
+
   it("ignores links without usable answers, and shows no notice", async () => {
     await show(ResultPage, {}, `${RESULT}#familie=gibtsnicht`);
     saveAnswers({ familie: ["allein"] });
+    saveMark(7, "done");
 
     const shared = importSharedAnswers(window);
     initResultPage(document, { shared });
 
     expect(shared).toBe(false);
     expect(loadAnswers()).toEqual({ familie: ["allein"] });
+    expect(loadMarks()).toEqual({ 7: "done" });
     expect(visible("[data-shared-notice]")).toEqual([]);
     expect(window.location.hash).toBe("");
   });
@@ -700,6 +830,7 @@ describe("delete answers", () => {
   it("asks before it deletes the answers and leads back to the start", async () => {
     await show(ResultPage);
     saveAnswers({ familie: ["allein"] });
+    saveMark(7, "done");
     const navigate = vi.fn();
     initDeleteAnswers(document, { navigate });
     const dialog = document.querySelector<HTMLDialogElement>("[data-delete-dialog]")!;
@@ -714,6 +845,7 @@ describe("delete answers", () => {
     click("[data-delete-open]");
     click("[data-delete-confirm]");
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem(MARKS_KEY)).toBeNull();
     expect(navigate).toHaveBeenCalledWith("/konfigurator");
   });
 });

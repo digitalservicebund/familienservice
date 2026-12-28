@@ -345,6 +345,7 @@ export const tasks: Task[] = [
     beforeBirth: true,
     where: "Frauenärztliche Praxis",
     recommendation: "so früh wie möglich",
+    content: "frauenaerztliche-praxis-suchen",
   },
   {
     id: 2,
@@ -353,6 +354,7 @@ export const tasks: Task[] = [
     beforeBirth: true,
     where: "Hebammenverband / vor Ort",
     recommendation: "so früh wie möglich, regional knapp",
+    content: "hebamme-suchen",
   },
   {
     id: 3,
@@ -362,6 +364,7 @@ export const tasks: Task[] = [
     beforeBirth: true,
     where: "Arbeitgeber",
     recommendation: "so früh wie möglich",
+    content: "schwangerschaft-und-errechneten-entbindungs-termin-ihrem-arbeitgeber-mitteilen",
   },
   {
     id: 4,
@@ -371,6 +374,7 @@ export const tasks: Task[] = [
     beforeBirth: true,
     where: "Arbeitgeber",
     recommendation: "so schnell wie möglich",
+    content: "mutterschutzlohn",
   },
   {
     id: 5,
@@ -379,6 +383,7 @@ export const tasks: Task[] = [
     beforeBirth: true,
     where: "Anbieter vor Ort",
     recommendation: "während der Schwangerschaft",
+    content: "geburtsvorbereitungskurse-besuchen",
   },
   {
     id: 6,
@@ -387,6 +392,7 @@ export const tasks: Task[] = [
     beforeBirth: true,
     where: "Klinik / Geburtshaus / Hausgeburt",
     recommendation: "früh, Plätze begrenzt",
+    content: "geburtseinrichtung-suchen-und-anmeldung-der-geburt",
   },
   {
     id: 7,
@@ -394,6 +400,7 @@ export const tasks: Task[] = [
     phase: "schwangerschaft",
     where: "Kinderarztpraxis",
     recommendation: "während der Schwangerschaft (ab U3 nötig)",
+    content: "kinderaerztliche-praxis-suchen",
   },
   {
     id: 8,
@@ -412,6 +419,7 @@ export const tasks: Task[] = [
     beforeBirth: true,
     where: "Jobcenter",
     deadline: "ab 27 Wochen vor ET",
+    content: "leistungen-im-jobcenter",
   },
   {
     id: 10,
@@ -422,6 +430,7 @@ export const tasks: Task[] = [
     where: "Jobcenter",
     deadline: "ab 13 Wochen vor ET",
     recommendation: "bis 8 Wochen vor ET",
+    content: "leistungen-im-jobcenter",
   },
   {
     id: 11,
@@ -438,6 +447,7 @@ export const tasks: Task[] = [
     phase: "schwangerschaft",
     where: "Elterngeldrechner",
     recommendation: "am besten vor der Geburt; spätestens vor der Elternzeit-Anmeldung",
+    content: "elterngeld-planen",
   },
   {
     id: 13,
@@ -446,6 +456,7 @@ export const tasks: Task[] = [
     rule: rules.ELTERNZEIT,
     where: "Arbeitgeber",
     deadline: "spätestens 7 Wochen vor Beginn (13 Wochen für Zeit nach 3. Geburtstag)",
+    content: "elternzeit-beantragen",
   },
   {
     id: 14,
@@ -454,6 +465,7 @@ export const tasks: Task[] = [
     rule: rules.NICHT_VERHEIRATET,
     where: "Jugendamt / Standesamt / Amtsgericht / Notariat",
     recommendation: "vor der Geburt empfohlen, Termin früh vereinbaren",
+    content: "vaterschaftsanerkennung",
   },
   {
     id: 15,
@@ -462,6 +474,7 @@ export const tasks: Task[] = [
     rule: rules.NICHT_VERHEIRATET,
     where: "Jugendamt / Notariat",
     recommendation: "vor der Geburt empfohlen",
+    content: "sorgerechtserklaerung",
   },
   {
     id: 16,
@@ -475,6 +488,7 @@ export const tasks: Task[] = [
     phase: "schwangerschaft",
     where: "Jugendamt / Anbieter vor Ort",
     recommendation: "während der Schwangerschaft (Wartelisten)",
+    content: "kitaplatz-oder-tagespflegeperson-suchen",
   },
   {
     id: 18,
@@ -492,6 +506,7 @@ export const tasks: Task[] = [
     rule: rules.MUTTERSCHAFTSGELD,
     where: "Krankenkasse oder Bundesamt für Soziale Sicherung",
     recommendation: "7 bis 6 Wochen vor ET",
+    content: "mutterschaftsgeld-beantragen",
   },
   {
     id: 20,
@@ -524,6 +539,7 @@ export const tasks: Task[] = [
     phase: "geburt",
     where: "Standesamt des Geburtsorts",
     deadline: "bis 1 Woche nach der Geburt",
+    content: "anmeldung-standesamt",
   },
   {
     id: 24,
@@ -540,6 +556,7 @@ export const tasks: Task[] = [
     where: "Krankenkasse",
     deadline: "bis 2 Monate nach der Geburt",
     recommendation: "vor der Geburt klären, wie Ihr Kind versichert wird",
+    content: "anmeldung-bei-der-krankenkasse",
   },
   {
     id: 26,
@@ -547,6 +564,7 @@ export const tasks: Task[] = [
     phase: "geburt",
     where: "Bundeszentralamt für Steuern",
     deadline: "kommt automatisch, danach Schreiben der Familienkasse",
+    content: "steuerliche-identifikationsnummer",
   },
   {
     id: 27,
@@ -554,6 +572,7 @@ export const tasks: Task[] = [
     phase: "geburt",
     where: "Familienkasse",
     deadline: "bis 6 Monate nach der Geburt",
+    content: "kindergeld-beantragen",
   },
   {
     id: 28,
@@ -570,6 +589,7 @@ export const tasks: Task[] = [
     rule: rules.GETRENNT_ODER_ALLEIN,
     where: "Finanzamt",
     recommendation: "ab der Geburt",
+    content: "lohnsteuerklasse-ii",
   },
   {
     id: 30,
@@ -578,6 +598,7 @@ export const tasks: Task[] = [
     rule: rules.GETRENNT_ODER_ALLEIN,
     where: "Jugendamt",
     recommendation: "bei Bedarf, ab der Geburt",
+    content: "unterhaltszahlungen-klaeren-unterhaltsvorschuss-beantragen",
   },
   {
     id: 31,
@@ -586,6 +607,7 @@ export const tasks: Task[] = [
     rule: rules.GETRENNT_ODER_ALLEIN,
     where: "Jugendamt",
     deadline: "rückwirkend max. 1 Monat",
+    content: "unterhaltszahlungen-klaeren-unterhaltsvorschuss-beantragen",
   },
   {
     id: 32,
@@ -594,6 +616,7 @@ export const tasks: Task[] = [
     rule: rules.EINKOMMEN_GERING,
     where: "Familienkasse (online)",
     recommendation: "ab der Geburt",
+    content: "kinderzuschlag-beantragen",
   },
   {
     id: 33,
@@ -602,6 +625,7 @@ export const tasks: Task[] = [
     rule: rules.EINKOMMEN_GERING,
     where: "Familienkasse",
     recommendation: "ab der Geburt, früh stellen",
+    content: "kinderzuschlag-beantragen",
   },
   {
     id: 34,
@@ -610,6 +634,7 @@ export const tasks: Task[] = [
     rule: rules.ELTERNGELD,
     where: "Elterngeldstelle / ElterngeldDigital",
     deadline: "bis 3 Monate nach der Geburt",
+    content: "elterngeld-beantragen",
   },
   {
     id: 35,
@@ -626,6 +651,7 @@ export const tasks: Task[] = [
     phase: "erstes-jahr",
     where: "Hebammenpraxis",
     recommendation: "ab 8 Wochen nach der Geburt",
+    content: "rueckbildungskurs-anmelden",
   },
   {
     id: 37,
@@ -634,6 +660,7 @@ export const tasks: Task[] = [
     rule: rules.GEMEINSAM_ERZIEHEND,
     where: "Deutsche Rentenversicherung",
     deadline: "Erklärung max. 2 Monate rückwirkend",
+    content: "kindererziehungszeiten-sinnvoll-aufteilen",
   },
   {
     id: 38,
@@ -642,6 +669,7 @@ export const tasks: Task[] = [
     rule: rules.MUTTERSCHUTZ,
     where: "Arbeitgeber",
     recommendation: "vor der Rückkehr an den Arbeitsplatz",
+    content: "stillen-dem-arbeitgeber-mitteilen",
   },
   {
     id: 39,
@@ -649,6 +677,7 @@ export const tasks: Task[] = [
     phase: "erstes-jahr",
     where: "Kita / Träger / Kita-Gutschein",
     recommendation: "Monate vor dem Start, lokal sehr unterschiedlich",
+    content: "fuer-kitaplatz-oder-bei-einer-tagespflegeeinrichtungbewerben",
   },
   {
     id: 40,
@@ -657,6 +686,7 @@ export const tasks: Task[] = [
     rule: rules.EINKOMMEN_GERING,
     where: "Wohngeldstelle / Bürgeramt",
     recommendation: "bei Bedarf, gilt ab Antragsmonat",
+    content: "wohngeld-beantragen",
   },
   {
     id: 41,
@@ -665,6 +695,7 @@ export const tasks: Task[] = [
     rule: rules.BUERGERGELD_PRUEFEN,
     where: "Jobcenter",
     recommendation: "bei Bedarf",
+    content: "buergergeld-beantragen",
   },
   {
     id: 42,
@@ -672,6 +703,7 @@ export const tasks: Task[] = [
     phase: "durchgehend",
     where: "Kinderarztpraxis",
     recommendation: "U3 in der 4.–5. Lebenswoche, U4–U9 bis 6 Jahre",
+    content: "u-untersuchungen-durchfuehren",
   },
   {
     id: 43,
@@ -679,6 +711,7 @@ export const tasks: Task[] = [
     phase: "durchgehend",
     where: "Beratungsstellen Frühe Hilfen",
     recommendation: "ab Schwangerschaft bis 3. Geburtstag",
+    content: "beratungsangebote-fruehe-hilfen-fuer-schwangere-und-eltern-mit-kindern-bis-3-jahre",
   },
   {
     id: 44,
@@ -686,6 +719,7 @@ export const tasks: Task[] = [
     phase: "durchgehend",
     where: "Krankenkasse / Jugendamt",
     deadline: "vor Beginn der Hilfe",
+    content: "haushaltshilfe-mutter-vater-kind-kur",
   },
   {
     id: 45,

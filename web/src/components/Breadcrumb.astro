@@ -1,0 +1,47 @@
+---
+// The pages above the current one. KERN has no breadcrumb (yet).
+import Link from "./kern/Link.astro";
+
+interface Props {
+  items: { href: string; label: string }[];
+}
+
+const { items } = Astro.props;
+---
+
+<nav class="breadcrumb" aria-label="Brotkrumen">
+  <ol class="breadcrumb__list">
+    {items.map(({ href, label }) => (
+      <li class="breadcrumb__item">
+        <Link href={href}>{label}</Link>
+      </li>
+    ))}
+  </ol>
+</nav>
+
+<style>
+  .breadcrumb {
+    margin-bottom: var(--kern-metric-space-default, 16px);
+  }
+  .breadcrumb__list {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .breadcrumb__item {
+    display: flex;
+    align-items: center;
+  }
+  /* A drawn chevron: decoration that screen readers don't announce */
+  .breadcrumb__item + .breadcrumb__item::before {
+    content: "";
+    width: 0.4rem;
+    height: 0.4rem;
+    margin-inline: 0.5rem 0.7rem;
+    border: solid var(--kern-color-layout-text-muted);
+    border-width: 2px 2px 0 0;
+    transform: rotate(45deg);
+  }
+</style>

@@ -71,6 +71,17 @@ export type Task = {
   deadline?: string;
   /** Computed like the deadline, but it never expires */
   recommendation?: string;
+  /**
+   * The detail information: a file in ./content, without ".html" (see ./content.ts). Steps that
+   * share a topic share a file. Without it the step has no detail page.
+   */
+  content?: string;
 };
+
+/** What the user marked a step as, on its card or detail page. Without a mark the step is open. */
+export type TaskMark = "done" | "not-needed";
+
+/** Task.id -> mark */
+export type TaskMarks = Record<string, TaskMark>;
 
 export type Offset = { weeks: number } | { months: number } | { years: number };

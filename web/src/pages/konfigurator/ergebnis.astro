@@ -85,13 +85,36 @@ import { tasks } from "../../lib/konfigurator/data";
     </div>
 
     <Heading level={2}>Nächste Schritte</Heading>
-    <p class="kern-body count" data-task-count>
+    <p class="kern-sr-only" role="status" data-mark-status></p>
+    <p class="kern-body count" data-task-count tabindex="-1">
       {tasks.length} Schritte
     </p>
     <div class="kern-grid kern-grid-cols-1 kern-grid-cols-2-lg kern-gap-lg" data-tasks>
       {tasks.map((task) => (
         <TaskCard task={task} />
       ))}
+    </div>
+
+    {/* The marked steps (closed) */}
+    <div class="marked">
+      <div data-done-tasks hidden>
+        <Accordion title="Bereits erledigt">
+          <div class="kern-grid kern-grid-cols-1 kern-grid-cols-2-lg kern-gap-lg">
+            {tasks.map((task) => (
+              <TaskCard task={task} />
+            ))}
+          </div>
+        </Accordion>
+      </div>
+      <div data-not-needed-tasks hidden>
+        <Accordion title="Brauche ich nicht">
+          <div class="kern-grid kern-grid-cols-1 kern-grid-cols-2-lg kern-gap-lg">
+            {tasks.map((task) => (
+              <TaskCard task={task} />
+            ))}
+          </div>
+        </Accordion>
+      </div>
     </div>
   </div>
 </KonfiguratorLayout>
@@ -160,6 +183,9 @@ import { tasks } from "../../lib/konfigurator/data";
   }
   .past {
     margin-bottom: var(--kern-metric-space-x-large, 32px);
+  }
+  .marked {
+    margin-top: var(--kern-metric-space-x-large, 32px);
   }
   /* Cards inside the accordion get some space from its text */
   .past :global(.kern-grid) {

@@ -4,13 +4,18 @@
  */
 import { type Answers, isAsked } from "./engine";
 import { facts } from "./data";
-import type { Fact } from "./types";
+import type { Fact, Task } from "./types";
 
 export const KONFIGURATOR_PATH = "/konfigurator";
 export const RESULT_PATH = `${KONFIGURATOR_PATH}/ergebnis`;
 
 export function factPath(fact: Fact): string {
   return `${KONFIGURATOR_PATH}/${fact.key}`;
+}
+
+/** The detail page of a step, only for steps with content */
+export function taskPath(task: Task): string {
+  return `${KONFIGURATOR_PATH}/schritt/${task.id}`;
 }
 
 /** The first question, e.g. for "Neu starten". */

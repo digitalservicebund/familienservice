@@ -1,0 +1,91 @@
+---
+// Detail page of a checklist step: when and where, then the information from the design prototype
+// (lib/konfigurator/content). Like on the result page, the browser computes the dates.
+import Breadcrumb from "../../../components/Breadcrumb.astro";
+import TaskFacts from "../../../components/TaskFacts.astro";
+import TaskMark from "../../../components/TaskMark.astro";
+import Heading from "../../../components/kern/Heading.astro";
+import Link from "../../../components/kern/Link.astro";
+import KonfiguratorLayout from "../../../layouts/KonfiguratorLayout.astro";
+import { taskContent } from "../../../lib/konfigurator/content";
+import { tasks } from "../../../lib/konfigurator/data";
+import { RESULT_PATH } from "../../../lib/konfigurator/urls";
+
+const task = tasks.find(({ id }) => String(id) === Astro.params.id);
+const content = task && taskContent(task);
+if (!content) Astro.response.status = 404;
+
+const back = { href: RESULT_PATH, label: "Eltern werden" };
+---
+
+{task && content ? (
+  <KonfiguratorLayout title={task.title} back={back}>
+    <Breadcrumb slot="navigation" items={[{ href: "/", label: "Startseite" }, back]} />
+    <Heading level={1}>{task.title}</Heading>
+    <div class="facts" data-task-id={task.id}>
+      <TaskFacts task={task} />
+    </div>
+    <div class="mark">
+      <TaskMark />
+    </div>
+    <div class="content" set:html={content} />
+  </KonfiguratorLayout>
+) : (
+  <KonfiguratorLayout title="Nicht gefunden" back={back}>
+    <Heading level={1}>Diesen Schritt gibt es nicht</Heading>
+    <p>
+      <Link href={RESULT_PATH}>Zu allen Schritten</Link>
+    </p>
+  </KonfiguratorLayout>
+)}
+
+<script>
+  import {
+    initDeleteAnswers,
+    initTaskPage,
+    reloadWhenRestoredFromCache,
+  } from "../../../lib/konfigurator/browser";
+
+  initTaskPage();
+  initDeleteAnswers();
+  reloadWhenRestoredFromCache();
+</script>
+
+<style>
+  .facts {
+    margin-block: var(--kern-metric-space-default, 16px);
+  }
+  .mark {
+    margin-bottom: var(--kern-metric-space-x-large, 32px);
+  }
+  .content :global(h2) {
+    margin-top: var(--kern-metric-space-x-large, 32px);
+  }
+  .content :global(p + p),
+  .content :global(p + ul),
+  .content :global(ul + p),
+  .content :global(h2 + ul) {
+    margin-top: var(--kern-metric-space-small, 8px);
+  }
+  /* KERN's links are flex boxes: in running text they have to wrap like the words around them */
+  .content :global(.kern-link) {
+    display: inline;
+    padding: 0;
+  }
+  /* The tips (lib/konfigurator/content.ts). KERN has no violet box, but the colors; the title's
+     color follows light and dark mode by itself. */
+  .content :global(.tip) {
+    margin-block: var(--kern-metric-space-default, 16px);
+    padding: var(--kern-metric-space-default, 16px) var(--kern-metric-space-large, 24px);
+    border-radius: var(--kern-metric-border-radius-default, 4px);
+    background-color: var(--kern-color-violet-025);
+  }
+  .content :global(.tip__title) {
+    color: var(--kern-color-action-visited);
+  }
+  @media (prefers-color-scheme: dark) {
+    .content :global(.tip) {
+      background-color: var(--kern-color-violet-950);
+    }
+  }
+</style>
