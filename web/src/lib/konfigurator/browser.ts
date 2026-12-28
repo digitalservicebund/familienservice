@@ -360,7 +360,8 @@ function showReferenceDate(root: ParentNode, answers: Answers): void {
 
 /**
  * Shared link (see ./share.ts): takes over the answers from the URL fragment into the storage and
- * removes them from the address bar. Returns whether the link held answers.
+ * removes them from the address bar. It is a new checklist, so the marked steps of the previous one
+ * are deleted. A link without usable answers changes nothing. Returns whether the link held answers.
  */
 export function importSharedAnswers({
   location,
@@ -370,6 +371,7 @@ export function importSharedAnswers({
   const answers = answersFromFragment(location.hash);
   history.replaceState(history.state, "", location.pathname + location.search);
   if (Object.keys(answers).length === 0) return false;
+  clearAnswers();
   saveAnswers(answers);
   return true;
 }

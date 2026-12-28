@@ -780,15 +780,28 @@ describe("sharing and exporting the checklist", () => {
     expect(window.location.href).toBe(RESULT);
   });
 
+  it("replaces the stored answers and deletes the marked steps", async () => {
+    await show(ResultPage, {}, `${RESULT}#familie=paar`);
+    saveAnswers({ familie: ["allein"], einkommen: ["knapp"] });
+    saveMark(7, "done");
+
+    expect(importSharedAnswers(window)).toBe(true);
+
+    expect(loadAnswers()).toEqual({ familie: ["paar"] });
+    expect(loadMarks()).toEqual({});
+  });
+
   it("ignores links without usable answers, and shows no notice", async () => {
     await show(ResultPage, {}, `${RESULT}#familie=gibtsnicht`);
     saveAnswers({ familie: ["allein"] });
+    saveMark(7, "done");
 
     const shared = importSharedAnswers(window);
     initResultPage(document, { shared });
 
     expect(shared).toBe(false);
     expect(loadAnswers()).toEqual({ familie: ["allein"] });
+    expect(loadMarks()).toEqual({ 7: "done" });
     expect(visible("[data-shared-notice]")).toEqual([]);
     expect(window.location.hash).toBe("");
   });
