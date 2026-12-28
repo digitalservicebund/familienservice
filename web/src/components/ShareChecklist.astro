@@ -2,8 +2,6 @@
 import Button from "./kern/Button.astro";
 import Dialog from "./kern/Dialog.astro";
 import { facts, shortLabels } from "../lib/konfigurator/data";
-
-const sharedFacts = facts.filter((fact) => fact.key !== "kind_geboren");
 ---
 
 <details class="kern-dropdown share" data-share-menu>
@@ -35,7 +33,7 @@ const sharedFacts = facts.filter((fact) => fact.key !== "kind_geboren");
     Angaben:
   </p>
   <ul class="kern-list kern-list--bullet">
-    {sharedFacts.map((fact) => (
+    {facts.map((fact) => (
       <li class="kern-body" data-share-answer={fact.key} hidden>
         <span data-share-answer-label>{shortLabels[fact.key]}</span>:{" "}
         <strong data-share-answer-text />

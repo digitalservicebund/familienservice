@@ -197,6 +197,33 @@ describe("question page", () => {
     expect(visible("[data-date-error]")).toEqual([expect.stringContaining(message)]);
   });
 
+  it.each([
+    ["nein", "ja"],
+    ["ja", "nein"],
+  ])("deletes the date if '%s' changes to '%s', and asks for it again", async (before, after) => {
+    await show(FactPage, { fact: "kind_geboren" });
+    saveAnswers({ kind_geboren: [before], bezugsdatum: ["2026-12-12"], familie: ["paar"] });
+    const navigate = vi.fn();
+    initFactPage(document, { navigate });
+
+    document.querySelector<HTMLInputElement>(`input[value="${after}"]`)!.checked = true;
+    submit();
+
+    expect(loadAnswers()).toEqual({ kind_geboren: [after], familie: ["paar"] });
+    expect(navigate).toHaveBeenCalledWith("/konfigurator/bezugsdatum");
+  });
+
+  it("keeps the date if the answer whether the child is born stays the same", async () => {
+    const answers = { kind_geboren: ["nein"], bezugsdatum: ["2026-12-12"] };
+    await show(FactPage, { fact: "kind_geboren" });
+    saveAnswers(answers);
+    initFactPage(document, { navigate: vi.fn() });
+
+    submit();
+
+    expect(loadAnswers()).toEqual(answers);
+  });
+
   it("asks for the date of birth or the expected date, as the child is born or not", async () => {
     const questionFor = async (kindGeboren?: string) => {
       await show(FactPage, { fact: "bezugsdatum" });
@@ -528,6 +555,7 @@ describe("sharing and exporting the checklist", () => {
     expect(document.querySelector<HTMLDialogElement>("[data-share-dialog]")?.open).toBe(true);
     expect(document.querySelector<HTMLDetailsElement>("[data-share-menu]")?.open).toBe(false);
     expect(visible("[data-share-dialog] [data-share-answer]")).toEqual([
+      "Kind schon geboren: Noch nicht",
       "Geburtstermin: 01.03.2027",
       "Familie: Ich bin alleinerziehend",
     ]);
@@ -594,6 +622,7 @@ describe("sharing and exporting the checklist", () => {
     initResultPage(document);
 
     expect(visible("[data-share-dialog] [data-share-answer]")).toEqual([
+      "Kind schon geboren: Ja",
       "Geburtsdatum: 01.12.2026",
       "Familie: Wir sind ein Paar, aber nicht verheiratet",
       "Beruf anderer Elternteil: Angestellt (Voll- oder Teilzeit), Gerade nicht erwerbstätig",

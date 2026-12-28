@@ -120,6 +120,17 @@ describe("deadlineStatus", () => {
     expect(deadlineStatus(task(23), born, "2026-12-20")).toBe("expired");
   });
 
+  it("doesn't expire while the child is overdue, up to 3 weeks", () => {
+    // ET 12.12.2026. Bundesstiftung: bis zur Geburt, Standesamt: bis 1 Woche nach der Geburt
+    for (const id of [8, 23]) {
+      expect(deadlineStatus(task(id), expected, "2026-12-20")).toBeUndefined();
+      expect(deadlineStatus(task(id), expected, "2027-01-02")).toBeUndefined();
+      expect(deadlineStatus(task(id), expected, "2027-01-03")).toBe("expired");
+    }
+    // As before until the computed date
+    expect(deadlineStatus(task(8), expected, "2026-12-12")).toBe("soon");
+  });
+
   it("runs out soon within 4 weeks", () => {
     // Kind krankenversichern: bis 12.02.2027
     expect(deadlineStatus(task(25), born, "2027-01-14")).toBeUndefined();

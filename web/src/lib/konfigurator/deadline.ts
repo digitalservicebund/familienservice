@@ -19,6 +19,9 @@ import type { Offset, Task } from "./types";
 /** "Frist läuft bald ab": this many days before a deadline */
 export const SOON_DAYS = 28;
 
+/** A child can be born after the due date: up to this long it doesn't contradict "Noch nicht" */
+const OVERDUE_WEEKS = 3;
+
 export type DeadlineStatus = "expired" | "soon";
 
 /** A stored date (YYYY-MM-DD) as it is written in German, e.g. 01.03.2027. */
@@ -68,6 +71,11 @@ export function addOffset(value: string, offset: Offset): string {
     date.setUTCDate(Math.min(day, lastDay));
   }
   return date.toISOString().slice(0, 10);
+}
+
+/** The due date is so long ago that the child must be born (see OVERDUE_WEEKS) */
+export function isDueDateLongPast(dueDate: string, on: string): boolean {
+  return dueDate < addOffset(on, { weeks: -OVERDUE_WEEKS });
 }
 
 function bezugsdatum(answers: Answers): string | undefined {
@@ -154,7 +162,11 @@ export function recommendationText(task: Task, answers: Answers): string | undef
   );
 }
 
-/** Only a deadline with an end date expires; "soon" within SOON_DAYS before it. */
+/**
+ * Only a deadline with an end date expires; "soon" within SOON_DAYS before it. While the child is
+ * overdue, a deadline relative to the birth doesn't expire: it depends on the real birthday, which
+ * is still to come.
+ */
 export function deadlineStatus(
   task: Task,
   answers: Answers,
@@ -164,7 +176,10 @@ export function deadlineStatus(
   const until = task.deadline && computableSpan(task.deadline, answers)?.until;
   if (!date || !until) return undefined;
   const end = addOffset(date, until);
-  if (end < on) return "expired";
+  if (end < on) {
+    const overdue = answers.kind_geboren?.[0] === "nein" && !isDueDateLongPast(date, on);
+    return overdue && /\bGeburt\b/.test(task.deadline ?? "") ? undefined : "expired";
+  }
   const daysLeft = (toUtc(end).getTime() - toUtc(on).getTime()) / 86_400_000;
   return daysLeft <= SOON_DAYS ? "soon" : undefined;
 }

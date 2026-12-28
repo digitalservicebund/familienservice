@@ -8,11 +8,11 @@
  */
 import { createChecklist, dispatchChecklistCreated } from "./checklist";
 import {
-  addOffset,
   dateFromParts,
   deadlineStatus,
   deadlineText,
   formatDate,
+  isDueDateLongPast,
   recommendationText,
   today,
 } from "./deadline";
@@ -115,13 +115,10 @@ const BORN_IN_FUTURE =
 const DUE_DATE_LONG_PAST =
   "Der errechnete Geburtstermin liegt mehr als 3 Wochen zurück. Wenn Ihr Kind schon geboren ist, gehen Sie zurück und ändern Sie Ihre Antwort.";
 
-/** A child can be born after the due date: up to this long it doesn't contradict "Noch nicht" */
-const OVERDUE_WEEKS = 3;
-
 /** The error message if the date contradicts the answer to "Ist das Kind schon geboren?" */
 function dateContradiction(date: string, born: string | undefined, on: string): string | undefined {
   if (born === "ja" && date > on) return BORN_IN_FUTURE;
-  if (born === "nein" && date < addOffset(on, { weeks: -OVERDUE_WEEKS })) return DUE_DATE_LONG_PAST;
+  if (born === "nein" && isDueDateLongPast(date, on)) return DUE_DATE_LONG_PAST;
   return undefined;
 }
 
@@ -163,7 +160,8 @@ function showProgress(root: ParentNode, fact: Fact, answers: Answers): void {
 /**
  * Question page: preselects the stored answer, stores the chosen one and goes on to the next
  * question that is asked with the answers (see Fact.askIf). The back link leads to the previous one.
- * A date that contradicts whether the child is born is not stored but shows an error.
+ * A date that contradicts whether the child is born is not stored but shows an error. If that
+ * answer changes, the stored date is deleted.
  */
 export function initFactPage(
   root: ParentNode = document,
@@ -231,7 +229,10 @@ export function initFactPage(
       values = inputs.filter((input) => input.checked).map((input) => input.value);
       if (fact.type === "multiple" && values.length === 0) return invalid(SELECT_ONE);
     }
-    saveAnswers({ ...loadAnswers(), [fact.key]: values });
+    const answers = { ...loadAnswers(), [fact.key]: values };
+    // The due date is not the birthday (and the other way round): ask for the date again
+    if (fact.key === "kind_geboren" && values[0] !== stored[0]) delete answers.bezugsdatum;
+    saveAnswers(answers);
     navigate(nextPath(fact, loadAnswers()));
   });
   form.hidden = false;
