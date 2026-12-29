@@ -503,7 +503,7 @@ export interface ApiArtikelArtikel extends Struct.CollectionTypeSchema {
     > &
       Schema.Attribute.Private;
     publishedAt: Schema.Attribute.DateTime;
-    quelle: Schema.Attribute.String;
+    quelle: Schema.Attribute.Text;
     slug: Schema.Attribute.UID<'titel'> & Schema.Attribute.Required;
     titel: Schema.Attribute.String & Schema.Attribute.Required;
     updatedAt: Schema.Attribute.DateTime;

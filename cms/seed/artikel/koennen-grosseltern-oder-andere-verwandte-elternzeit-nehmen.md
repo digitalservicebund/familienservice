@@ -43,4 +43,4 @@ Außerdem müssen Sie die normalen Voraussetzungen der Elternzeit erfüllen:
 
 Mehr zu den einzelnen Voraussetzungen erfahren Sie unter [Wer kann Elternzeit nehmen?](/artikel/was-ist-elternzeit)
 
-In solchen Härtefällen können Sie meistens auch [Elterngeld](https://familienportal.de/familienportal/familienleistungen/elterngeld/faq/was-ist-elterngeld-124628) bekommen.
+In solchen Härtefällen können Sie meistens auch [Elterngeld](/artikel/was-ist-elterngeld) bekommen.

@@ -2,7 +2,7 @@
 
 Quelle: https://familienportal.de/familienportal/familienleistungen/elternzeit/faq/was-ist-elternzeit--124702
 
-Elternzeit ist eine unbezahlte Auszeit vom Berufsleben für Mütter und Väter, die ihr Kind selbst betreuen und erziehen. Als Arbeitnehmerin oder Arbeitnehmer können Sie Elternzeit von Ihrem Arbeitgeber verlangen. Während der Elternzeit muss Ihr Arbeitgeber Sie pro Kind bis zu 3 Jahre von der Arbeit freistellen. In dieser Zeit müssen Sie nicht arbeiten und erhalten keinen Lohn. Zum Ausgleich können Sie zum Beispiel [Elterngeld](https://familienportal.de/familienportal/familienleistungen/elterngeld/faq/was-ist-elterngeld-124628) beantragen. Der in anderen Ländern existierende Vaterschaftsurlaub wird in Deutschland von den Regelungen zur Elternzeit und zum Elterngeld abgedeckt.
+Elternzeit ist eine unbezahlte Auszeit vom Berufsleben für Mütter und Väter, die ihr Kind selbst betreuen und erziehen. Als Arbeitnehmerin oder Arbeitnehmer können Sie Elternzeit von Ihrem Arbeitgeber verlangen. Während der Elternzeit muss Ihr Arbeitgeber Sie pro Kind bis zu 3 Jahre von der Arbeit freistellen. In dieser Zeit müssen Sie nicht arbeiten und erhalten keinen Lohn. Zum Ausgleich können Sie zum Beispiel [Elterngeld](/artikel/was-ist-elterngeld) beantragen. Der in anderen Ländern existierende Vaterschaftsurlaub wird in Deutschland von den Regelungen zur Elternzeit und zum Elterngeld abgedeckt.
 
 Ihre Elternzeit können Sie vor dem 3. Geburtstag Ihres Kindes nehmen. Einen Teil davon können Sie auch im Zeitraum zwischen dem 3. und dem 8. Geburtstag nehmen. Das bedeutet: Sie können Ihre Elternzeit dann nehmen, wenn Sie und Ihr Kind sie wirklich brauchen.
 
@@ -39,7 +39,7 @@ Elternzeit können Sie bekommen
 - für Kinder, für die Sie als Vater eine Vaterschaftsanerkennung oder eine Vaterschaftsfeststellung beantragt haben, auch wenn über Ihren Antrag noch nicht entschieden wurde,
 - für ein [Pflegekind](/artikel/koennen-adoptiveltern-und-pflegeeltern-elternzeit-nehmen) in Vollzeitpflege,
 - für Ihr [Adoptivkind](/artikel/koennen-adoptiveltern-und-pflegeeltern-elternzeit-nehmen), auch wenn das Adoptionsverfahren noch läuft,
-- für Ihr Kind, das in einer [Regenbogenfamilie](https://familienportal.de/familienportal/lebenslagen/regenbogenfamilien/welche-familienleistungen-koennen-gleichgeschlechtliche-eltern-bekommen--192470) aufwächst,
+- für Ihr Kind, das in einer [Regenbogenfamilie](/artikel/welche-familienleistungen-koennen-gleichgeschlechtliche-eltern-bekommen) aufwächst,
 - für Ihr [Enkelkind](/artikel/koennen-grosseltern-oder-andere-verwandte-elternzeit-nehmen), wenn ein Elternteil des Kindes minderjährig ist oder sich in einer Ausbildung befindet, die er vor seinem 18. Geburtstag begonnen hat; in beiden Fällen können Sie nur dann Elternzeit bekommen, falls beide Eltern des Kindes selbst keine Elternzeit nehmen. Bei Geburten vor dem 1. Juni 2015 geht dies nicht bei jedem Teil der Ausbildung, sondern nur während der letzten beiden Ausbildungsjahre,
 - in [besonderen Fällen](/artikel/koennen-grosseltern-oder-andere-verwandte-elternzeit-nehmen) auch für Ihre Schwester oder Ihren Bruder, Ihre Nichte oder Ihren Neffen, Ihr Enkelkind oder Ihr Urenkelkind. Dies ist zum Beispiel möglich bei schwerer Krankheit, Behinderung oder Tod der Eltern.
 

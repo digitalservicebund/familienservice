@@ -232,11 +232,13 @@ describe("seed files", () => {
     expect([...new Set(listed)].sort()).toEqual([...slugs].sort());
 
     for (const slug of slugs) {
-      const { inhalt } = parseArtikel(
+      const { titel, inhalt } = parseArtikel(
         slug,
         await readFile(join(artikelFolder, `${slug}.md`), "utf8"),
       );
       expect(inhalt, slug).toBeTruthy();
+      // Strapi's limit for short texts
+      expect(Math.max(titel.length, slug.length), slug).toBeLessThanOrEqual(255);
       for (const [, target] of inhalt.matchAll(/\]\(\/artikel\/([^)]+)\)/g)) {
         expect(slugs, slug).toContain(target);
       }

@@ -10,4 +10,4 @@ Während der Elternzeit können Sie sich auch im Ausland aufhalten. Es ist nicht
 
 Weitere Informationen zu den Voraussetzungen der Elternzeit erfahrend Sie unter [Wer kann Elternzeit nehmen?](/artikel/was-ist-elternzeit)
 
-Allerdings können Sie Elterngeld - anders als Elternzeit - nur bekommen, wenn Sie in Deutschland wohnen oder sich gewöhnlich dort aufhalten. Mehr zum Thema [Elterngeld](https://familienportal.de/familienportal/familienleistungen/elterngeld/faq/was-ist-elterngeld-124628).
+Allerdings können Sie Elterngeld - anders als Elternzeit - nur bekommen, wenn Sie in Deutschland wohnen oder sich gewöhnlich dort aufhalten. Mehr zum Thema [Elterngeld](/artikel/was-ist-elterngeld).
