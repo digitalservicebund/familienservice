@@ -14,7 +14,9 @@ import {
   initTaskPage,
   reloadWhenRestoredFromCache,
 } from "./browser";
+import { tasks } from "./data";
 import { MARKS_KEY, STORAGE_KEY, loadAnswers, loadMarks, saveAnswers, saveMark } from "./storage";
+import { mockStrapi } from "../strapi-mock";
 import HomePage from "../../pages/index.astro";
 import FactPage from "../../pages/konfigurator/[fact].astro";
 import ResultPage from "../../pages/konfigurator/ergebnis.astro";
@@ -30,6 +32,8 @@ async function show(
   params = {},
   url = "http://localhost/",
 ) {
+  // Every step has a detail page
+  mockStrapi(tasks.map(({ content }) => ({ schluessel: content })));
   const container = await AstroContainer.create();
   const html = await container.renderToString(page, { params });
   // Scripts are not run (the test calls the init functions itself); jsdom's "navigation not

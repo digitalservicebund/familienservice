@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
- * Reads Familienleistungen from the Strapi REST API (cms/). Only published entries are returned.
+ * Reads Familienleistungen and the Checklisten-Detailseiten from the Strapi REST API (cms/). Only published entries are returned.
  *
  * Every request sends the read-only API token STRAPI_API_TOKEN: the Strapi REST API is only usable
  * with an API token (see cms/README.md).
@@ -19,6 +19,15 @@ export type Familienleistung = FamilienleistungKurz & {
   kurzbeschreibung: string | null;
   beschreibung: string | null;
   FAQ: FaqEintrag[];
+};
+
+/** The texts of a checklist step's detail page, as Markdown */
+export type Detailseite = {
+  einleitung: string | null;
+  wann: string | null;
+  wo: string | null;
+  unterlagen: string | null;
+  familienleistung: FamilienleistungKurz | null;
 };
 
 function strapiUrl(): string {
@@ -46,7 +55,11 @@ async function get<T>(path: string, params: Record<string, string>): Promise<T[]
   const url = new URL(`/api/${path}`, strapiUrl());
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
 
-  const response = await fetch(url, { headers: { Authorization: `Bearer ${strapiApiToken()}` } });
+  const response = await fetch(url, {
+    headers: { Authorization: `Bearer ${strapiApiToken()}` },
+    // Pages that work without the CMS must not wait for it forever
+    signal: AbortSignal.timeout(5000),
+  });
   if (!response.ok) throw new Error(`Strapi: ${response.status} ${response.statusText} for ${url}`);
   const body = (await response.json()) as { data: T[] };
   return body.data;
@@ -69,4 +82,23 @@ export async function getFamilienleistung(slug: string): Promise<Familienleistun
     "populate[0]": "FAQ",
   });
   return familienleistung;
+}
+
+/** The Schlüssel of all published Checklisten-Detailseiten, see Task.content. */
+export async function getDetailseitenSchluessel(): Promise<string[]> {
+  const detailseiten = await get<{ schluessel: string }>("checklisten-detailseiten", {
+    "fields[0]": "schluessel",
+    "pagination[pageSize]": "100",
+  });
+  return detailseiten.map(({ schluessel }) => schluessel);
+}
+
+/** One Checklisten-Detailseite, or undefined if none with this Schlüssel is published. */
+export async function getDetailseite(schluessel: string): Promise<Detailseite | undefined> {
+  const [detailseite] = await get<Detailseite>("checklisten-detailseiten", {
+    "filters[schluessel][$eq]": schluessel,
+    "populate[familienleistung][fields][0]": "name",
+    "populate[familienleistung][fields][1]": "slug",
+  });
+  return detailseite;
 }

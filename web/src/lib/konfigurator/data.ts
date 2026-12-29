@@ -410,6 +410,7 @@ export const tasks: Task[] = [
     beforeBirth: true,
     where: "Schwangerschaftsberatungsstelle",
     deadline: "bis zur Geburt",
+    content: "bundesstiftung-mutter-und-kind-beantragen",
   },
   {
     id: 9,
@@ -440,6 +441,7 @@ export const tasks: Task[] = [
     beforeBirth: true,
     where: "Finanzamt",
     recommendation: "früh, wirkt nur vor dem Elterngeld-Bemessungszeitraum",
+    content: "steuerklasse-pruefen",
   },
   {
     id: 12,
@@ -481,6 +483,7 @@ export const tasks: Task[] = [
     title: "Kita-Bedarf und Startdatum festlegen",
     phase: "schwangerschaft",
     recommendation: "aus der Elternzeit-Planung",
+    content: "kita-bedarf-festlegen",
   },
   {
     id: 17,
@@ -498,6 +501,7 @@ export const tasks: Task[] = [
     beforeBirth: true,
     where: "Frauenarzt / Hebamme",
     deadline: "ab 7 Wochen vor ET",
+    content: "zeugnis-ueber-entbindungstag-holen",
   },
   {
     id: 19,
@@ -516,6 +520,7 @@ export const tasks: Task[] = [
     beforeBirth: true,
     where: "Arbeitgeber (MuSchG)",
     deadline: "ab 6 Wochen vor ET",
+    content: "mutterschutzfrist",
   },
   // {
   //   id: 21,
@@ -532,6 +537,7 @@ export const tasks: Task[] = [
     rule: rules.MUTTERSCHUTZ_VERLAENGERT,
     where: "Arbeitgeber",
     deadline: "bis 12 Wochen nach der Geburt",
+    content: "verlaengerten-mutterschutz-klaeren",
   },
   {
     id: 23,
@@ -548,6 +554,7 @@ export const tasks: Task[] = [
     rule: rules.MUTTERSCHAFTSGELD_KRANKENKASSE,
     where: "Krankenkasse",
     recommendation: "direkt nach Erhalt",
+    content: "geburtsurkunde-an-krankenkasse-schicken",
   },
   {
     id: 25,
@@ -581,6 +588,7 @@ export const tasks: Task[] = [
     rule: rules.ZWEI_MUETTER,
     where: "Familiengericht / Jugendamt",
     recommendation: "nach der Geburt beim Familiengericht",
+    content: "stiefkindadoption-einleiten",
   },
   {
     id: 29,
@@ -644,6 +652,7 @@ export const tasks: Task[] = [
     where: "Elterngeldstelle",
     deadline: "bis 3 Monate nach der Geburt",
     recommendation: "mit dem Elterngeldantrag",
+    content: "elterngeld-zuschlaege-angeben",
   },
   {
     id: 36,
@@ -728,6 +737,7 @@ export const tasks: Task[] = [
     rule: rules.BEHINDERUNG,
     where: "Pflegekasse / Eingliederungshilfe",
     recommendation: "sobald absehbar",
+    content: "pflegegrad-fruehfoerderung-eingliederungshilfe-beantragen",
   },
   {
     id: 46,
@@ -735,6 +745,7 @@ export const tasks: Task[] = [
     phase: "durchgehend",
     where: "Land",
     recommendation: "je Land",
+    content: "landesleistungen-pruefen",
   },
   {
     id: 47,
@@ -742,6 +753,7 @@ export const tasks: Task[] = [
     phase: "kleinkind",
     where: "Kommune",
     recommendation: "mit dem Kita-Vertrag",
+    content: "kita-gebuehren-klaeren",
   },
   {
     id: 48,
@@ -750,5 +762,6 @@ export const tasks: Task[] = [
     rule: rules.EINKOMMEN_GERING,
     where: "Kommune / Jobcenter",
     recommendation: "mit dem Kita-Start",
+    content: "bildung-und-teilhabe-beantragen",
   },
 ];

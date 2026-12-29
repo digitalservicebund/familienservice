@@ -8,16 +8,18 @@ import type { Task } from "../lib/konfigurator/types";
 
 interface Props {
   task: Task;
+  /** Whether the step has a detail page to link to */
+  hasDetails: boolean;
 }
 
-const { task } = Astro.props;
+const { task, hasDetails } = Astro.props;
 ---
 
 <article class="kern-card task-card" data-task-id={task.id}>
   <div class="kern-card__container">
     <header class="kern-card__header">
       <h3 class="kern-title" tabindex="-1">
-        {task.content ? <Link href={taskPath(task)}>{task.title}</Link> : task.title}
+        {hasDetails ? <Link href={taskPath(task)}>{task.title}</Link> : task.title}
       </h3>
     </header>
     <section class="kern-card__body">

@@ -72,10 +72,10 @@ export type Task = {
   /** Computed like the deadline, but it never expires */
   recommendation?: string;
   /**
-   * The detail information: a file in ./content, without ".html" (see ./content.ts). Steps that
-   * share a topic share a file. Without it the step has no detail page.
+   * The detail information: the Schlüssel of a Checklisten-Detailseite in the CMS. Steps that share
+   * a topic share one. The step only has a detail page once it is published there.
    */
-  content?: string;
+  content: string;
 };
 
 /** What the user marked a step as, on its card or detail page. Without a mark the step is open. */

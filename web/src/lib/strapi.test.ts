@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { getFamilienleistungen } from "./strapi";
+import { getDetailseite, getDetailseitenSchluessel, getFamilienleistungen } from "./strapi";
 import { mockStrapi } from "./strapi-mock";
 
 afterEach(() => {
@@ -36,6 +36,27 @@ describe("getFamilienleistungen", () => {
   it("fails on an error response", async () => {
     mockStrapi([], 500);
     await expect(getFamilienleistungen()).rejects.toThrow("Strapi: 500");
+  });
+});
+
+describe("Checklisten-Detailseiten", () => {
+  it("asks for the Schlüssel only", async () => {
+    const fetchMock = mockStrapi([{ schluessel: "kindergeld-beantragen" }]);
+
+    expect(await getDetailseitenSchluessel()).toEqual(["kindergeld-beantragen"]);
+    const url = fetchMock.mock.calls[0][0];
+    expect(url.pathname).toBe("/api/checklisten-detailseiten");
+    expect(url.searchParams.get("fields[0]")).toBe("schluessel");
+    expect(url.searchParams.get("pagination[pageSize]")).toBe("100");
+  });
+
+  it("asks for one by its Schlüssel, with the Familienleistung", async () => {
+    const fetchMock = mockStrapi([]);
+
+    expect(await getDetailseite("gibtsnicht")).toBeUndefined();
+    const { searchParams } = fetchMock.mock.calls[0][0];
+    expect(searchParams.get("filters[schluessel][$eq]")).toBe("gibtsnicht");
+    expect(searchParams.get("populate[familienleistung][fields][1]")).toBe("slug");
   });
 });
 

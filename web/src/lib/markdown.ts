@@ -48,13 +48,23 @@ markdownIt.renderer.rules.table_open = (tokens, index, options, _env, renderer) 
 markdownIt.renderer.rules.table_close = (tokens, index, options, _env, renderer) =>
   `${renderer.renderToken(tokens, index, options)}</div>\n`;
 
+// Quotes as boxes with the title "Tipp", if asked for (see renderMarkdown)
+markdownIt.renderer.rules.blockquote_open = (_tokens, _index, _options, env) =>
+  env?.tips
+    ? '<div class="tip">\n<p class="kern-body kern-body--bold tip__title">Tipp</p>\n'
+    : "<blockquote>\n";
+markdownIt.renderer.rules.blockquote_close = (_tokens, _index, _options, env) =>
+  env?.tips ? "</div>\n" : "</blockquote>\n";
+
 /**
  * @param topHeadingLevel level of a Markdown "#" heading, i.e. the first level below the
  *   surrounding page heading (default <h2>, below the <h1> of the page)
+ * @param options.tips renders quotes ("> …") as tip boxes; the page has to style .tip
  */
 export function renderMarkdown(
   markdown: string | null | undefined,
   topHeadingLevel: Exclude<HeadingLevel, 1> = 2,
+  { tips = false } = {},
 ): string {
-  return markdown ? markdownIt.render(markdown, { topHeadingLevel }) : "";
+  return markdown ? markdownIt.render(markdown, { topHeadingLevel, tips }) : "";
 }

@@ -1,5 +1,6 @@
 import type { Core } from "@strapi/strapi";
 
+import { seed } from "./seed";
 import { getSecret } from "./utils/secretsAndEnvironmentVariables";
 
 /**
@@ -56,5 +57,7 @@ export default {
   /**
    * Runs before the application is started.
    */
-  bootstrap() {},
+  async bootstrap({ strapi }: { strapi: Core.Strapi }) {
+    await seed(strapi);
+  },
 };

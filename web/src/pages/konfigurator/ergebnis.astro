@@ -11,6 +11,16 @@ import Heading from "../../components/kern/Heading.astro";
 import KonfiguratorLayout from "../../layouts/KonfiguratorLayout.astro";
 import { FIRST_FACT_PATH } from "../../lib/konfigurator/urls";
 import { tasks } from "../../lib/konfigurator/data";
+import { getDetailseitenSchluessel } from "../../lib/strapi";
+
+// The checklist stays usable when the CMS is down, just without links to the detail pages; the
+// error goes to the server log
+let published = new Set<string>();
+try {
+  published = new Set(await getDetailseitenSchluessel());
+} catch (error) {
+  console.error(error);
+}
 ---
 
 <KonfiguratorLayout title="Wenn Sie Eltern werden" back={{ href: "/", label: "Startseite" }} wide>
@@ -78,7 +88,7 @@ import { tasks } from "../../lib/konfigurator/data";
           {tasks
             .filter((task) => task.beforeBirth)
             .map((task) => (
-              <TaskCard task={task} />
+              <TaskCard task={task} hasDetails={published.has(task.content)} />
             ))}
         </div>
       </Accordion>
@@ -91,7 +101,7 @@ import { tasks } from "../../lib/konfigurator/data";
     </p>
     <div class="kern-grid kern-grid-cols-1 kern-grid-cols-2-lg kern-gap-lg" data-tasks>
       {tasks.map((task) => (
-        <TaskCard task={task} />
+        <TaskCard task={task} hasDetails={published.has(task.content)} />
       ))}
     </div>
 
@@ -101,7 +111,7 @@ import { tasks } from "../../lib/konfigurator/data";
         <Accordion title="Bereits erledigt">
           <div class="kern-grid kern-grid-cols-1 kern-grid-cols-2-lg kern-gap-lg">
             {tasks.map((task) => (
-              <TaskCard task={task} />
+              <TaskCard task={task} hasDetails={published.has(task.content)} />
             ))}
           </div>
         </Accordion>
@@ -110,7 +120,7 @@ import { tasks } from "../../lib/konfigurator/data";
         <Accordion title="Brauche ich nicht">
           <div class="kern-grid kern-grid-cols-1 kern-grid-cols-2-lg kern-gap-lg">
             {tasks.map((task) => (
-              <TaskCard task={task} />
+              <TaskCard task={task} hasDetails={published.has(task.content)} />
             ))}
           </div>
         </Accordion>
