@@ -106,11 +106,23 @@ The texts on the detail pages of the checklist steps (`/konfigurator/schritt/<id
 - **Headings** ("Wann?", "Wo?", "Unterlagen") are added by the page, and left out for empty fields.
 - **Draft & publish:** a step only links to its detail page once the entry is published.
 
+### Artikel and Familienleistungen
+
+The contents of familienportal.de, in its structure: a Familienleistung is an overview page (`/familienleistungen/<slug>`), each of its questions is an Artikel with its own page (`/artikel/<slug>`).
+
+- **Artikel:** title, text and `quelle`, the page on familienportal.de it was taken from (only shown in Strapi). An Artikel does not know where it is listed.
+- **Artikelgruppen** of a Familienleistung: a heading and its Artikel, in the order shown. The same Artikel can be in several groups and Familienleistungen.
+- **Checklisten-Detailseiten** can link any number of Artikel and Familienleistungen ("Mehr dazu").
+- **Links between Artikel** in the texts are `/artikel/<slug>`, so do not change the slug of an Artikel.
+- **Draft & publish:** unpublished Artikel are left out of the overviews. After publishing one again, also publish the Familienleistungen and Checklisten-Detailseiten that link it: Strapi removes the link from their published version. Editing and publishing a published Artikel needs nothing else.
+
 ### Seed: contents created on start
 
 On every start, Strapi creates the contents from `seed/` that it does not have yet (`src/seed.ts`). Existing entries stay untouched: the seed never overwrites what editors changed, and changing a file does not change an existing entry. An entry deleted in Strapi comes back with the next start. Errors are only logged (`Seed: …`), so Strapi starts anyway. The Docker image contains `seed/`, so this runs in every environment.
 
 - **`checklisten-detailseiten/<schluessel>.md`:** `# <name>`, then the sections `## Einleitung`, `## Wann`, `## Wo` and `## Unterlagen`. Created published, or as a draft if there is no text yet. A new step needs such a file (a test checks this).
+- **`artikel/<slug>.md`:** `# <titel>`, the line `Quelle: <url>`, then the text. Copied unchanged from `resources/familienportal/`, except that links to other Artikel in the seed point to our pages.
+- **`familienleistungen/<slug>.md`:** `# <name>`, then per group `## <titel>` and a list of links to files in `artikel/`. Only created if all its Artikel exist.
 
 To seed another content type, add a folder to `seed/` and a `createMissing` call to `seed()`.
 

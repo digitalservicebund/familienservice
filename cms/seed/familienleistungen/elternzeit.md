@@ -1,0 +1,41 @@
+# Elternzeit
+
+## Was Sie zur Elternzeit wissen müssen
+
+- [Was ist Elternzeit?](../artikel/was-ist-elternzeit.md)
+- [Wann und wie muss ich Elternzeit beantragen?](../artikel/wann-und-wie-muss-ich-elternzeit-beantragen.md)
+- [Wie kann ich die Dauer der Elternzeit berechnen?](../artikel/wie-kann-ich-die-dauer-der-elternzeit-berechnen.md)
+- [Kann ich während der Elternzeit Teilzeit arbeiten?](../artikel/kann-ich-waehrend-der-elternzeit-teilzeit-arbeiten.md)
+- [Kann ich nach der Elternzeit Teilzeit arbeiten?](../artikel/kann-ich-nach-der-elternzeit-teilzeit-arbeiten.md)
+- [Wie kann ich die Elternzeit aufteilen?](../artikel/wie-kann-ich-die-elternzeit-aufteilen.md)
+- [Kann mein Arbeitgeber mir während der Elternzeit kündigen?](../artikel/kann-mein-arbeitgeber-mir-waehrend-der-elternzeit-kuendigen.md)
+- [Kann ich nach der Elternzeit an meinen Arbeitsplatz zurückkehren?](../artikel/kann-ich-nach-der-elternzeit-an-meinen-arbeitsplatz-zurueckkehren.md)
+- [Was passiert mit meinem Urlaubsanspruch während der Elternzeit?](../artikel/was-passiert-mit-meinem-urlaubsanspruch-waehrend-der-elternzeit.md)
+- [Was passiert, wenn ich während der Elternzeit krank werde?](../artikel/was-passiert-wenn-ich-waehrend-der-elternzeit-krank-werde.md)
+- [Kann ich die Elternzeit verlängern?](../artikel/kann-ich-die-elternzeit-verlaengern.md)
+- [Kann ich die Elternzeit vorzeitig beenden?](../artikel/kann-ich-die-elternzeit-vorzeitig-beenden.md)
+- [Was passiert, wenn ich während der Elternzeit erneut schwanger werde?](../artikel/was-passiert-wenn-ich-waehrend-der-elternzeit-erneut-schwanger-werde.md)
+- [Wie ist die Elternzeit bei Zwillingen oder Mehrlingen geregelt?](../artikel/wie-ist-die-elternzeit-bei-zwillingen-oder-mehrlingen-geregelt.md)
+- [Können Adoptiveltern und Pflegeeltern Elternzeit nehmen?](../artikel/koennen-adoptiveltern-und-pflegeeltern-elternzeit-nehmen.md)
+- [Können Großeltern oder andere Verwandte Elternzeit nehmen?](../artikel/koennen-grosseltern-oder-andere-verwandte-elternzeit-nehmen.md)
+
+## Arbeit und Versicherung in der Elternzeit
+
+- [Welche Auswirkungen hat eine Teilzeitarbeit auf den Arbeitsvertrag?](../artikel/welche-auswirkungen-hat-eine-teilzeitarbeit-auf-den-arbeitsvertrag.md)
+- [Was kann ich machen, wenn mein Arbeitgeber meinen Antrag auf Teilzeit während der Elternzeit ablehnt?](../artikel/was-kann-ich-machen-wenn-mein-arbeitgeber-meinen-antrag-auf-teilzeit-waehrend-der-elternzeit-ablehnt.md)
+- [Kann ich bei einer befristeten Stelle Elternzeit nehmen?](../artikel/kann-ich-bei-einer-befristeten-stelle-elternzeit-nehmen.md)
+- [Kann ich während der Probezeit Elternzeit nehmen?](../artikel/kann-ich-waehrend-der-probezeit-elternzeit-nehmen.md)
+- [Was passiert mit meiner Elternzeit, wenn ich den Arbeitgeber wechsele?](../artikel/was-passiert-mit-meiner-elternzeit-wenn-ich-den-arbeitgeber-wechsele.md)
+- [Kann ich während der Elternzeit studieren oder mich weiterbilden?](../artikel/kann-ich-waehrend-der-elternzeit-studieren-oder-mich-weiterbilden.md)
+- [Kann ich in der beruflichen Ausbildung Elternzeit nehmen?](../artikel/kann-ich-in-der-beruflichen-ausbildung-elternzeit-nehmen.md)
+- [Können Ärztinnen und Ärzte in der Weiterbildung Elternzeit nehmen?](../artikel/koennen-aerztinnen-und-aerzte-in-der-weiterbildung-elternzeit-nehmen.md)
+- [Kann ich als wissenschaftliche Mitarbeiterin oder wissenschaftlicher Mitarbeiter Elternzeit nehmen?](../artikel/kann-ich-als-wissenschaftliche-mitarbeiterin-oder-wissenschaftlicher-mitarbeiter-elternzeit-nehmen.md)
+- [Kann ich mich während der Elternzeit im Ausland aufhalten?](../artikel/kann-ich-mich-waehrend-der-elternzeit-im-ausland-aufhalten.md)
+- [Kann ich Elternzeit nehmen, wenn ich einen ausländischen Arbeitsvertrag habe?](../artikel/kann-ich-elternzeit-nehmen-wenn-ich-einen-auslaendischen-arbeitsvertrag-habe.md)
+- [Kann ich als Beamtin oder Beamter Elternzeit nehmen?](../artikel/kann-ich-als-beamtin-oder-beamter-elternzeit-nehmen.md)
+- [Kann ich als Soldatin oder Soldat Elternzeit nehmen?](../artikel/kann-ich-als-soldatin-oder-soldat-elternzeit-nehmen.md)
+- [Wie bin ich während der Elternzeit versichert?](../artikel/wie-bin-ich-waehrend-der-elternzeit-versichert.md)
+- [Wie bin ich versichert, wenn ich während der Elternzeit Teilzeit arbeite?](../artikel/wie-bin-ich-versichert-wenn-ich-waehrend-der-elternzeit-teilzeit-arbeite.md)
+- [Muss ich während der Elternzeit Beiträge zur Rentenversicherung zahlen?](../artikel/muss-ich-waehrend-der-elternzeit-beitraege-zur-rentenversicherung-zahlen.md)
+- [Muss ich während der Elternzeit Beiträge zur Arbeitslosenversicherung zahlen?](../artikel/muss-ich-waehrend-der-elternzeit-beitraege-zur-arbeitslosenversicherung-zahlen.md)
+- [Bin ich während der Elternzeit gesetzlich unfallversichert?](../artikel/bin-ich-waehrend-der-elternzeit-gesetzlich-unfallversichert.md)

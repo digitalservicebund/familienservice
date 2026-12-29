@@ -24,7 +24,9 @@ function addKernClasses(tokens: Token[], topHeadingLevel: HeadingLevel) {
   for (const [index, token] of tokens.entries()) {
     if (token.type === "heading_open") {
       // Below the page heading: "#" becomes topHeadingLevel; KERN has sizes up to <h4>
-      const level = Math.min(Number(token.tag.slice(1)) + topHeadingLevel - 1, 4) as HeadingLevel;
+      // and the page has its own <h1>
+      const shifted = Number(token.tag.slice(1)) + topHeadingLevel - 1;
+      const level = Math.max(2, Math.min(shifted, 4)) as HeadingLevel;
       token.tag = tokens[index + 2].tag = `h${level}`; // heading_open, inline, heading_close
       token.attrJoin("class", headingClasses[level]);
     } else if (token.type in kernClasses) {
@@ -58,12 +60,12 @@ markdownIt.renderer.rules.blockquote_close = (_tokens, _index, _options, env) =>
 
 /**
  * @param topHeadingLevel level of a Markdown "#" heading, i.e. the first level below the
- *   surrounding page heading (default <h2>, below the <h1> of the page)
+ *   surrounding page heading (default <h2>, below the <h1> of the page). With 1, the text keeps its levels: "##" is an <h2>, and so is "#"
  * @param options.tips renders quotes ("> …") as tip boxes; the page has to style .tip
  */
 export function renderMarkdown(
   markdown: string | null | undefined,
-  topHeadingLevel: Exclude<HeadingLevel, 1> = 2,
+  topHeadingLevel: HeadingLevel = 2,
   { tips = false } = {},
 ): string {
   return markdown ? markdownIt.render(markdown, { topHeadingLevel, tips }) : "";

@@ -56,7 +56,8 @@ describe("Checklisten-Detailseiten", () => {
     expect(await getDetailseite("gibtsnicht")).toBeUndefined();
     const { searchParams } = fetchMock.mock.calls[0][0];
     expect(searchParams.get("filters[schluessel][$eq]")).toBe("gibtsnicht");
-    expect(searchParams.get("populate[familienleistung][fields][1]")).toBe("slug");
+    expect(searchParams.get("populate[artikel][fields][1]")).toBe("slug");
+    expect(searchParams.get("populate[familienleistungen][fields][1]")).toBe("slug");
   });
 });
 

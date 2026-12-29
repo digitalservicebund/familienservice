@@ -1,0 +1,41 @@
+---
+// Spacing, links and tip boxes for texts from the CMS (HTML from lib/markdown.ts)
+---
+
+<div class="rich-text">
+  <slot />
+</div>
+
+<style>
+  .rich-text :global(h2),
+  .rich-text :global(h3) {
+    margin-top: var(--kern-metric-space-x-large, 32px);
+  }
+  .rich-text :global(p + p),
+  .rich-text :global(p + ul),
+  .rich-text :global(ul + p),
+  .rich-text :global(h2 + ul) {
+    margin-top: var(--kern-metric-space-small, 8px);
+  }
+  /* KERN's links are flex boxes: in running text they have to wrap like the words around them */
+  .rich-text :global(.kern-link) {
+    display: inline;
+    padding: 0;
+  }
+  /* The tips (lib/markdown.ts). KERN has no violet box, but the colors; the title's
+     color follows light and dark mode by itself. */
+  .rich-text :global(.tip) {
+    margin-block: var(--kern-metric-space-default, 16px);
+    padding: var(--kern-metric-space-default, 16px) var(--kern-metric-space-large, 24px);
+    border-radius: var(--kern-metric-border-radius-default, 4px);
+    background-color: var(--kern-color-violet-025);
+  }
+  .rich-text :global(.tip__title) {
+    color: var(--kern-color-action-visited);
+  }
+  @media (prefers-color-scheme: dark) {
+    .rich-text :global(.tip) {
+      background-color: var(--kern-color-violet-950);
+    }
+  }
+</style>

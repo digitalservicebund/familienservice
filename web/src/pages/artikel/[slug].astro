@@ -1,0 +1,39 @@
+---
+// One Artikel from the CMS. It does not know where it is listed, so the way back is looked up.
+import RichText from "../../components/RichText.astro";
+import Heading from "../../components/kern/Heading.astro";
+import Link from "../../components/kern/Link.astro";
+import Layout from "../../layouts/Layout.astro";
+import { renderMarkdown } from "../../lib/markdown";
+import { getArtikel, getFamilienleistungenWithArtikel } from "../../lib/strapi";
+
+const slug = Astro.params.slug ?? "";
+const [artikel, familienleistungen] = await Promise.all([
+  getArtikel(slug),
+  getFamilienleistungenWithArtikel(slug),
+]);
+if (!artikel) Astro.response.status = 404;
+---
+
+{artikel ? (
+  <Layout title={`${artikel.titel} – Familienservice`}>
+    {familienleistungen.map((familienleistung) => (
+      <p>
+        <Link href={`/familienleistungen/${familienleistung.slug}`} size="small" icon="arrow-back">
+          {familienleistung.name}
+        </Link>
+      </p>
+    ))}
+    <Heading level={1}>{artikel.titel}</Heading>
+    <RichText>
+      <Fragment set:html={renderMarkdown(artikel.inhalt, 1, { tips: true })} />
+    </RichText>
+  </Layout>
+) : (
+  <Layout title="Nicht gefunden – Familienservice">
+    <Heading level={1}>Diesen Artikel gibt es nicht</Heading>
+    <p>
+      <Link href="/familienleistungen">Zu allen Familienleistungen</Link>
+    </p>
+  </Layout>
+)}

@@ -25,6 +25,23 @@ if (!familienleistung) Astro.response.status = 404;
     )}
     <Fragment set:html={renderMarkdown(familienleistung.beschreibung)} />
 
+    {familienleistung.artikelgruppen
+      .filter(({ artikel }) => artikel.length > 0)
+      .map(({ titel, artikel }) => (
+        <section class="kern-mt-xl">
+          <Heading level={2}>{titel}</Heading>
+          <ul class="kern-list">
+            {artikel.map((eintrag) => (
+              <li>
+                <Link href={`/artikel/${eintrag.slug}`} icon="arrow-forward">
+                  {eintrag.titel}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+
     {familienleistung.FAQ.length > 0 && (
       <section class="kern-mt-xl">
         <Heading level={2}>Häufige Fragen</Heading>
