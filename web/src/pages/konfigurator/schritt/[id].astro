@@ -2,6 +2,7 @@
 // Detail page of a checklist step: when and where, then the texts from the CMS
 // (Checklisten-Detailseite). Like on the result page, the browser computes the dates.
 import Breadcrumb from "../../../components/Breadcrumb.astro";
+import RichText from "../../../components/RichText.astro";
 import TaskFacts from "../../../components/TaskFacts.astro";
 import TaskMark from "../../../components/TaskMark.astro";
 import BodyText from "../../../components/kern/BodyText.astro";
@@ -34,6 +35,16 @@ const sections = detailseite
       { heading: "Unterlagen", text: detailseite.unterlagen },
     ].filter(({ text }) => text)
   : [];
+const links = [
+  ...(detailseite?.artikel ?? []).map(({ slug, titel }) => ({
+    href: `/artikel/${slug}`,
+    label: titel,
+  })),
+  ...(detailseite?.familienleistungen ?? []).map(({ slug, name }) => ({
+    href: `/familienleistungen/${slug}`,
+    label: name,
+  })),
+];
 
 const back = { href: RESULT_PATH, label: "Eltern werden" };
 ---
@@ -49,7 +60,7 @@ const back = { href: RESULT_PATH, label: "Eltern werden" };
       <TaskMark />
     </div>
     {detailseite ? (
-      <div class="content">
+      <RichText>
         <Fragment set:html={render(detailseite.einleitung)} />
         {sections.map(({ heading, text }) => (
           <Fragment>
@@ -57,15 +68,19 @@ const back = { href: RESULT_PATH, label: "Eltern werden" };
             <Fragment set:html={render(text)} />
           </Fragment>
         ))}
-        {detailseite.familienleistung && (
-          <p class="kern-body">
-            Mehr dazu:{" "}
-            <Link href={`/familienleistungen/${detailseite.familienleistung.slug}`}>
-              {detailseite.familienleistung.name}
-            </Link>
-          </p>
+        {links.length > 0 && (
+          <Fragment>
+            <h2 class="kern-heading-medium">Mehr dazu</h2>
+            <ul class="kern-list kern-list--bullet">
+              {links.map(({ href, label }) => (
+                <li>
+                  <Link href={href}>{label}</Link>
+                </li>
+              ))}
+            </ul>
+          </Fragment>
         )}
-      </div>
+      </RichText>
     ) : (
       <BodyText>Weitere Informationen können gerade nicht geladen werden.</BodyText>
     )}
@@ -97,35 +112,5 @@ const back = { href: RESULT_PATH, label: "Eltern werden" };
   }
   .mark {
     margin-bottom: var(--kern-metric-space-x-large, 32px);
-  }
-  .content :global(h2) {
-    margin-top: var(--kern-metric-space-x-large, 32px);
-  }
-  .content :global(p + p),
-  .content :global(p + ul),
-  .content :global(ul + p),
-  .content :global(h2 + ul) {
-    margin-top: var(--kern-metric-space-small, 8px);
-  }
-  /* KERN's links are flex boxes: in running text they have to wrap like the words around them */
-  .content :global(.kern-link) {
-    display: inline;
-    padding: 0;
-  }
-  /* The tips (lib/markdown.ts). KERN has no violet box, but the colors; the title's
-     color follows light and dark mode by itself. */
-  .content :global(.tip) {
-    margin-block: var(--kern-metric-space-default, 16px);
-    padding: var(--kern-metric-space-default, 16px) var(--kern-metric-space-large, 24px);
-    border-radius: var(--kern-metric-border-radius-default, 4px);
-    background-color: var(--kern-color-violet-025);
-  }
-  .content :global(.tip__title) {
-    color: var(--kern-color-action-visited);
-  }
-  @media (prefers-color-scheme: dark) {
-    .content :global(.tip) {
-      background-color: var(--kern-color-violet-950);
-    }
   }
 </style>

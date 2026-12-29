@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
- * Reads Familienleistungen and the Checklisten-Detailseiten from the Strapi REST API (cms/). Only published entries are returned.
+ * Reads Familienleistungen, Artikel and the Checklisten-Detailseiten from the Strapi REST API (cms/).
+ * Only published entries are returned.
  *
  * Every request sends the read-only API token STRAPI_API_TOKEN: the Strapi REST API is only usable
  * with an API token (see cms/README.md).
@@ -15,10 +16,18 @@ export type FamilienleistungKurz = {
   slug: string;
 };
 
+export type ArtikelKurz = { titel: string; slug: string };
+
+/** `inhalt` is Markdown */
+export type Artikel = ArtikelKurz & { inhalt: string | null };
+
+export type Artikelgruppe = { titel: string; artikel: ArtikelKurz[] };
+
 export type Familienleistung = FamilienleistungKurz & {
   kurzbeschreibung: string | null;
   beschreibung: string | null;
   FAQ: FaqEintrag[];
+  artikelgruppen: Artikelgruppe[];
 };
 
 /** The texts of a checklist step's detail page, as Markdown */
@@ -27,7 +36,8 @@ export type Detailseite = {
   wann: string | null;
   wo: string | null;
   unterlagen: string | null;
-  familienleistung: FamilienleistungKurz | null;
+  artikel: ArtikelKurz[];
+  familienleistungen: FamilienleistungKurz[];
 };
 
 function strapiUrl(): string {
@@ -75,13 +85,36 @@ export function getFamilienleistungen(): Promise<FamilienleistungKurz[]> {
   });
 }
 
-/** One Familienleistung with its FAQ, or undefined if there is none with this slug. */
+/** One Familienleistung with its FAQ and Artikel, or undefined if there is none with this slug. */
 export async function getFamilienleistung(slug: string): Promise<Familienleistung | undefined> {
   const [familienleistung] = await get<Familienleistung>("familienleistungen", {
     "filters[slug][$eq]": slug,
-    "populate[0]": "FAQ",
+    "populate[FAQ]": "true",
+    "populate[artikelgruppen][populate][artikel][fields][0]": "titel",
+    "populate[artikelgruppen][populate][artikel][fields][1]": "slug",
   });
   return familienleistung;
+}
+
+/** One Artikel, or undefined if there is none with this slug. */
+export async function getArtikel(slug: string): Promise<Artikel | undefined> {
+  const [artikel] = await get<Artikel>("artikels", {
+    "filters[slug][$eq]": slug,
+    "fields[0]": "titel",
+    "fields[1]": "slug",
+    "fields[2]": "inhalt",
+  });
+  return artikel;
+}
+
+/** The Familienleistungen that list this Artikel in one of their groups, sorted by name. */
+export function getFamilienleistungenWithArtikel(slug: string): Promise<FamilienleistungKurz[]> {
+  return get<FamilienleistungKurz>("familienleistungen", {
+    "filters[artikelgruppen][artikel][slug][$eq]": slug,
+    "fields[0]": "name",
+    "fields[1]": "slug",
+    sort: "name",
+  });
 }
 
 /** The Schlüssel of all published Checklisten-Detailseiten, see Task.content. */
@@ -97,8 +130,10 @@ export async function getDetailseitenSchluessel(): Promise<string[]> {
 export async function getDetailseite(schluessel: string): Promise<Detailseite | undefined> {
   const [detailseite] = await get<Detailseite>("checklisten-detailseiten", {
     "filters[schluessel][$eq]": schluessel,
-    "populate[familienleistung][fields][0]": "name",
-    "populate[familienleistung][fields][1]": "slug",
+    "populate[artikel][fields][0]": "titel",
+    "populate[artikel][fields][1]": "slug",
+    "populate[familienleistungen][fields][0]": "name",
+    "populate[familienleistungen][fields][1]": "slug",
   });
   return detailseite;
 }

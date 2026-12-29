@@ -34,6 +34,24 @@ export function parseDetailseite(schluessel: string, markdown: string) {
   };
 }
 
+/** "# <titel>", then the line "Quelle: <url>", then the text (Markdown) */
+export function parseArtikel(slug: string, markdown: string) {
+  const match = /^# (.+)\n+Quelle: (\S+)\n([\s\S]*)$/.exec(markdown);
+  if (!match) throw new Error('Expected "# <titel>" and "Quelle: <url>"');
+  const [, titel, quelle, inhalt] = match;
+  return { titel: titel.trim(), slug, quelle, inhalt: inhalt.trim() };
+}
+
+/** "# <name>", then per group "## <titel>" and a list of links to files in seed/artikel/ */
+export function parseFamilienleistung(slug: string, markdown: string) {
+  const [{ heading: name, text }] = splitByHeading(markdown, "#");
+  const artikelgruppen = splitByHeading(text, "##").map(({ heading, text: list }) => ({
+    titel: heading,
+    artikel: [...list.matchAll(/^- \[.*\]\(\.\.\/artikel\/(.+)\.md\)$/gm)].map(([, key]) => key),
+  }));
+  return { name, slug, artikelgruppen };
+}
+
 type Contents = {
   /** For the log, e.g. "Checklisten-Detailseiten" */
   name: string;
@@ -79,6 +97,42 @@ export async function seed(strapi: Core.Strapi, seedFolder = join(strapi.dirs.ap
       const data = parseDetailseite(schluessel, await readFile(path, "utf8"));
       // Without a text yet, it is a draft for the editors to fill in
       return detailseiten.create({ data, status: data.einleitung ? "published" : "draft" });
+    },
+  });
+
+  const artikel = strapi.documents("api::artikel.artikel");
+  await createMissing(strapi, {
+    name: "Artikel",
+    folder: join(seedFolder, "artikel"),
+    find: (slug) => artikel.findFirst({ filters: { slug } }),
+    create: async (slug, path) =>
+      artikel.create({
+        data: parseArtikel(slug, await readFile(path, "utf8")),
+        status: "published",
+      }),
+  });
+
+  // After the Artikel, because their groups link to them
+  const familienleistungen = strapi.documents("api::familienleistung.familienleistung");
+  const artikelId = async (slug: string) => {
+    const found = await artikel.findFirst({ filters: { slug } });
+    if (!found) throw new Error(`Artikel ${slug} is missing`);
+    return found.documentId;
+  };
+  await createMissing(strapi, {
+    name: "Familienleistungen",
+    folder: join(seedFolder, "familienleistungen"),
+    find: (slug) => familienleistungen.findFirst({ filters: { slug } }),
+    create: async (slug, path) => {
+      const { artikelgruppen, ...data } = parseFamilienleistung(slug, await readFile(path, "utf8"));
+      const groups = [];
+      for (const { titel, artikel: slugs } of artikelgruppen) {
+        groups.push({ titel, artikel: await Promise.all(slugs.map(artikelId)) });
+      }
+      return familienleistungen.create({
+        data: { ...data, artikelgruppen: groups },
+        status: "published",
+      });
     },
   });
 }

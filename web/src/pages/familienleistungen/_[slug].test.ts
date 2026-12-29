@@ -14,6 +14,13 @@ const elterngeld = {
   kurzbeschreibung: "Geld für Eltern",
   beschreibung:
     "Das Elterngeld ist **steuerfrei**.\n\n| Monat | Betrag |\n| --- | --- |\n| 1 | 300 Euro |",
+  artikelgruppen: [
+    {
+      titel: "Wer Elterngeld bekommen kann",
+      artikel: [{ titel: "Was ist Elterngeld?", slug: "was-ist-elterngeld" }],
+    },
+    { titel: "Leere Gruppe", artikel: [] },
+  ],
   FAQ: [{ frage: "Kann ich Elterngeld bekommen?", antwort: "Ja, *wenn* …" }],
 };
 
@@ -30,7 +37,7 @@ describe("Familienleistung page", () => {
     const url = fetchMock.mock.calls[0][0];
     expect(url.pathname).toBe("/api/familienleistungen");
     expect(url.searchParams.get("filters[slug][$eq]")).toBe("elterngeld");
-    expect(url.searchParams.get("populate[0]")).toBe("FAQ");
+    expect(url.searchParams.get("populate[FAQ]")).toBe("true");
   });
 
   it("renders name, Kurzbeschreibung and the Markdown Beschreibung incl. tables", async () => {
@@ -43,6 +50,16 @@ describe("Familienleistung page", () => {
     expect(html).toContain("Geld für Eltern");
     expect(html).toContain("<strong>steuerfrei</strong>");
     expect(html).toContain('<td class="kern-table__cell">300 Euro</td>');
+  });
+
+  it("lists the Artikel per group and leaves out empty groups", async () => {
+    mockStrapi([elterngeld]);
+    const html = await (await render("elterngeld")).text();
+
+    expect(html).toMatch(
+      /Wer Elterngeld bekommen kann<\/h2>[\s\S]*href="\/artikel\/was-ist-elterngeld"/,
+    );
+    expect(html).not.toContain("Leere Gruppe");
   });
 
   it("renders the FAQ as KERN accordions", async () => {

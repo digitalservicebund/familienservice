@@ -9,7 +9,8 @@ const mutterschutzlohn = {
   wann: "So schnell wie möglich\n\n> Fragen Sie früh nach.",
   wo: null,
   unterlagen: "- Ärztliches Attest",
-  familienleistung: null,
+  artikel: [],
+  familienleistungen: [],
 };
 
 beforeEach(() => {
@@ -55,13 +56,18 @@ describe("Konfigurator detail page of a step", () => {
     expect(html).not.toContain("Wo?</h2>");
   });
 
-  it("links the Familienleistung, if there is one", async () => {
+  it("links Artikel and Familienleistungen, if there are any", async () => {
     expect(await (await render("4")).text()).not.toContain("Mehr dazu");
 
-    const familienleistung = { name: "Mutterschutz", slug: "mutterschutz" };
-    mockStrapi([{ ...mutterschutzlohn, familienleistung }]);
+    mockStrapi([
+      {
+        ...mutterschutzlohn,
+        artikel: [{ titel: "Was ist Mutterschutz?", slug: "was-ist-mutterschutz" }],
+        familienleistungen: [{ name: "Mutterschutz", slug: "mutterschutz" }],
+      },
+    ]);
     expect(await (await render("4")).text()).toMatch(
-      /Mehr dazu:[\s\S]*href="\/familienleistungen\/mutterschutz"/,
+      /Mehr dazu<\/h2>[\s\S]*href="\/artikel\/was-ist-mutterschutz"[\s\S]*href="\/familienleistungen\/mutterschutz"/,
     );
   });
 

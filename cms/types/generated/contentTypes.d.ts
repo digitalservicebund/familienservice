@@ -480,6 +480,38 @@ export interface AdminUser extends Struct.CollectionTypeSchema {
   };
 }
 
+export interface ApiArtikelArtikel extends Struct.CollectionTypeSchema {
+  collectionName: 'artikel';
+  info: {
+    description: 'Eine Frage mit ihrer Antwort. Wo ein Artikel erscheint, steht in den Artikelgruppen der Familienleistungen.';
+    displayName: 'Artikel';
+    pluralName: 'artikels';
+    singularName: 'artikel';
+  };
+  options: {
+    draftAndPublish: true;
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    inhalt: Schema.Attribute.RichText;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::artikel.artikel'
+    > &
+      Schema.Attribute.Private;
+    publishedAt: Schema.Attribute.DateTime;
+    quelle: Schema.Attribute.String;
+    slug: Schema.Attribute.UID<'titel'> & Schema.Attribute.Required;
+    titel: Schema.Attribute.String & Schema.Attribute.Required;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
 export interface ApiChecklistenDetailseiteChecklistenDetailseite
   extends Struct.CollectionTypeSchema {
   collectionName: 'checklisten_detailseiten';
@@ -493,12 +525,13 @@ export interface ApiChecklistenDetailseiteChecklistenDetailseite
     draftAndPublish: true;
   };
   attributes: {
+    artikel: Schema.Attribute.Relation<'oneToMany', 'api::artikel.artikel'>;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
     einleitung: Schema.Attribute.RichText;
-    familienleistung: Schema.Attribute.Relation<
-      'oneToOne',
+    familienleistungen: Schema.Attribute.Relation<
+      'oneToMany',
       'api::familienleistung.familienleistung'
     >;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
@@ -533,6 +566,10 @@ export interface ApiFamilienleistungFamilienleistung
     draftAndPublish: true;
   };
   attributes: {
+    artikelgruppen: Schema.Attribute.Component<
+      'familienleistung.artikelgruppe',
+      true
+    >;
     beschreibung: Schema.Attribute.RichText;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
@@ -1035,6 +1072,7 @@ declare module '@strapi/strapi' {
       'admin::transfer-token': AdminTransferToken;
       'admin::transfer-token-permission': AdminTransferTokenPermission;
       'admin::user': AdminUser;
+      'api::artikel.artikel': ApiArtikelArtikel;
       'api::checklisten-detailseite.checklisten-detailseite': ApiChecklistenDetailseiteChecklistenDetailseite;
       'api::familienleistung.familienleistung': ApiFamilienleistungFamilienleistung;
       'api::lebenslage.lebenslage': ApiLebenslageLebenslage;

@@ -34,9 +34,14 @@
     "unterlagen": {
       "type": "richtext"
     },
-    "familienleistung": {
+    "artikel": {
       "type": "relation",
-      "relation": "oneToOne",
+      "relation": "oneToMany",
+      "target": "api::artikel.artikel"
+    },
+    "familienleistungen": {
+      "type": "relation",
+      "relation": "oneToMany",
       "target": "api::familienleistung.familienleistung"
     }
   }

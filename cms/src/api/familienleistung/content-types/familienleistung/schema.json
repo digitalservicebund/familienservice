@@ -43,6 +43,11 @@
       "type": "component",
       "component": "faq.faq-eintrag",
       "repeatable": true
+    },
+    "artikelgruppen": {
+      "type": "component",
+      "component": "familienleistung.artikelgruppe",
+      "repeatable": true
     }
   }
 }

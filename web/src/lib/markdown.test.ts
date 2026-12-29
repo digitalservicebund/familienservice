@@ -35,6 +35,9 @@ describe("renderMarkdown", () => {
         '<h4 class="kern-heading-small">Vier</h4>\n',
     );
     expect(renderMarkdown("# Eins", 3)).toBe('<h3 class="kern-heading-medium">Eins</h3>\n');
+    // The page has its own <h1>
+    expect(renderMarkdown("# Eins", 1)).toBe('<h2 class="kern-heading-large">Eins</h2>\n');
+    expect(renderMarkdown("## Zwei", 1)).toBe('<h2 class="kern-heading-large">Zwei</h2>\n');
   });
 
   it("renders quotes as tip boxes, if asked for", () => {

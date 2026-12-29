@@ -1,0 +1,31 @@
+{
+  "kind": "collectionType",
+  "collectionName": "artikel",
+  "info": {
+    "singularName": "artikel",
+    "pluralName": "artikels",
+    "displayName": "Artikel",
+    "description": "Eine Frage mit ihrer Antwort. Wo ein Artikel erscheint, steht in den Artikelgruppen der Familienleistungen."
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "titel": {
+      "type": "string",
+      "required": true
+    },
+    "slug": {
+      "type": "uid",
+      "targetField": "titel",
+      "required": true
+    },
+    "inhalt": {
+      "type": "richtext"
+    },
+    "quelle": {
+      "type": "string"
+    }
+  }
+}
