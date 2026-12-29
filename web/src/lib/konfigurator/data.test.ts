@@ -1,3 +1,5 @@
+import { readdirSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import { facts, rules, tasks } from "./data";
@@ -23,6 +25,14 @@ describe("Konfigurator data", () => {
       );
     }
     expect(isUnique(tasks.map((task) => task.id))).toBe(true);
+  });
+
+  // The CMS creates its Checklisten-Detailseiten from these files, see cms/README.md
+  it("has a seed file in the CMS for the detail page of every step, and no other", () => {
+    const folder = new URL("../../../../cms/seed/checklisten-detailseiten/", import.meta.url);
+    const files = readdirSync(folder).filter((file) => file.endsWith(".md"));
+
+    expect(new Set(files)).toEqual(new Set(tasks.map(({ content }) => `${content}.md`)));
   });
 
   it("names every rule by its key", () => {

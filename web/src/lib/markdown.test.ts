@@ -37,6 +37,16 @@ describe("renderMarkdown", () => {
     expect(renderMarkdown("# Eins", 3)).toBe('<h3 class="kern-heading-medium">Eins</h3>\n');
   });
 
+  it("renders quotes as tip boxes, if asked for", () => {
+    expect(renderMarkdown("> Ein *guter* Tipp", 2, { tips: true })).toBe(
+      '<div class="tip">\n<p class="kern-body kern-body--bold tip__title">Tipp</p>\n' +
+        '<p class="kern-body">Ein <em>guter</em> Tipp</p>\n</div>\n',
+    );
+    expect(renderMarkdown("> Zitat")).toBe(
+      '<blockquote>\n<p class="kern-body">Zitat</p>\n</blockquote>\n',
+    );
+  });
+
   it("returns an empty string for empty fields", () => {
     expect(renderMarkdown(null)).toBe("");
     expect(renderMarkdown("")).toBe("");

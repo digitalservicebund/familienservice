@@ -480,6 +480,47 @@ export interface AdminUser extends Struct.CollectionTypeSchema {
   };
 }
 
+export interface ApiChecklistenDetailseiteChecklistenDetailseite
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'checklisten_detailseiten';
+  info: {
+    description: 'Texte zu den Schritten der Checkliste. Titel, Fristen und Regeln der Schritte stehen im Code.';
+    displayName: 'Checklisten-Detailseite';
+    pluralName: 'checklisten-detailseiten';
+    singularName: 'checklisten-detailseite';
+  };
+  options: {
+    draftAndPublish: true;
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    einleitung: Schema.Attribute.RichText;
+    familienleistung: Schema.Attribute.Relation<
+      'oneToOne',
+      'api::familienleistung.familienleistung'
+    >;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::checklisten-detailseite.checklisten-detailseite'
+    > &
+      Schema.Attribute.Private;
+    name: Schema.Attribute.String & Schema.Attribute.Required;
+    publishedAt: Schema.Attribute.DateTime;
+    schluessel: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique;
+    unterlagen: Schema.Attribute.RichText;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    wann: Schema.Attribute.RichText;
+    wo: Schema.Attribute.RichText;
+  };
+}
+
 export interface ApiFamilienleistungFamilienleistung
   extends Struct.CollectionTypeSchema {
   collectionName: 'familienleistungen';
@@ -994,6 +1035,7 @@ declare module '@strapi/strapi' {
       'admin::transfer-token': AdminTransferToken;
       'admin::transfer-token-permission': AdminTransferTokenPermission;
       'admin::user': AdminUser;
+      'api::checklisten-detailseite.checklisten-detailseite': ApiChecklistenDetailseiteChecklistenDetailseite;
       'api::familienleistung.familienleistung': ApiFamilienleistungFamilienleistung;
       'api::lebenslage.lebenslage': ApiLebenslageLebenslage;
       'api::leistungsdetail.leistungsdetail': ApiLeistungsdetailLeistungsdetail;

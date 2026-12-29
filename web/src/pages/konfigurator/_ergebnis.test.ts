@@ -1,7 +1,17 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { mockStrapi } from "../../lib/strapi-mock";
 import ResultPage from "./ergebnis.astro";
+
+beforeEach(() => {
+  mockStrapi([{ schluessel: "kindergeld-beantragen" }]);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 async function render(path: string) {
   const container = await AstroContainer.create();
@@ -45,11 +55,22 @@ describe("Konfigurator result page", () => {
     expect(html).toMatch(/class="kern-btn kern-btn--primary kern-btn--small"[^>]*data-mark="done"/);
   });
 
-  it("links the steps with detail information to their page, the others not", async () => {
+  it("links the steps with a published detail page, the others not", async () => {
     const html = await (await render("/konfigurator/ergebnis")).text();
 
     expect(html).toMatch(/href="\/konfigurator\/schritt\/27"[^>]*>\s*Kindergeld beantragen/);
     expect(html).not.toContain('href="/konfigurator/schritt/8"');
+  });
+
+  it("stays usable without links when the CMS is not reachable", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mockStrapi([], 500);
+    const response = await render("/konfigurator/ergebnis");
+    const html = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(html).toContain("Kindergeld beantragen");
+    expect(html).not.toContain('href="/konfigurator/schritt/');
   });
 
   it("leads to the questions and offers sharing, the link only once the browser has answers", async () => {

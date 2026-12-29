@@ -13,7 +13,7 @@ export function factPath(fact: Fact): string {
   return `${KONFIGURATOR_PATH}/${fact.key}`;
 }
 
-/** The detail page of a step, only for steps with content */
+/** The detail page of a step, only for steps whose texts are published in the CMS */
 export function taskPath(task: Task): string {
   return `${KONFIGURATOR_PATH}/schritt/${task.id}`;
 }

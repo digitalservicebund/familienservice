@@ -1,24 +1,44 @@
 ---
-// Detail page of a checklist step: when and where, then the information from the design prototype
-// (lib/konfigurator/content). Like on the result page, the browser computes the dates.
+// Detail page of a checklist step: when and where, then the texts from the CMS
+// (Checklisten-Detailseite). Like on the result page, the browser computes the dates.
 import Breadcrumb from "../../../components/Breadcrumb.astro";
 import TaskFacts from "../../../components/TaskFacts.astro";
 import TaskMark from "../../../components/TaskMark.astro";
+import BodyText from "../../../components/kern/BodyText.astro";
 import Heading from "../../../components/kern/Heading.astro";
 import Link from "../../../components/kern/Link.astro";
 import KonfiguratorLayout from "../../../layouts/KonfiguratorLayout.astro";
-import { taskContent } from "../../../lib/konfigurator/content";
 import { tasks } from "../../../lib/konfigurator/data";
 import { RESULT_PATH } from "../../../lib/konfigurator/urls";
+import { renderMarkdown } from "../../../lib/markdown";
+import { type Detailseite, getDetailseite } from "../../../lib/strapi";
 
 const task = tasks.find(({ id }) => String(id) === Astro.params.id);
-const content = task && taskContent(task);
-if (!content) Astro.response.status = 404;
+let detailseite: Detailseite | undefined;
+// The page stays usable when the CMS is down; the error goes to the server log
+let failed = false;
+try {
+  detailseite = task && (await getDetailseite(task.content));
+} catch (error) {
+  console.error(error);
+  failed = true;
+}
+const found = task && (detailseite || failed);
+if (!found) Astro.response.status = 404;
+
+const render = (markdown: string | null) => renderMarkdown(markdown, 3, { tips: true });
+const sections = detailseite
+  ? [
+      { heading: "Wann?", text: detailseite.wann },
+      { heading: "Wo?", text: detailseite.wo },
+      { heading: "Unterlagen", text: detailseite.unterlagen },
+    ].filter(({ text }) => text)
+  : [];
 
 const back = { href: RESULT_PATH, label: "Eltern werden" };
 ---
 
-{task && content ? (
+{found ? (
   <KonfiguratorLayout title={task.title} back={back}>
     <Breadcrumb slot="navigation" items={[{ href: "/", label: "Startseite" }, back]} />
     <Heading level={1}>{task.title}</Heading>
@@ -28,7 +48,27 @@ const back = { href: RESULT_PATH, label: "Eltern werden" };
     <div class="mark">
       <TaskMark />
     </div>
-    <div class="content" set:html={content} />
+    {detailseite ? (
+      <div class="content">
+        <Fragment set:html={render(detailseite.einleitung)} />
+        {sections.map(({ heading, text }) => (
+          <Fragment>
+            <h2 class="kern-heading-medium">{heading}</h2>
+            <Fragment set:html={render(text)} />
+          </Fragment>
+        ))}
+        {detailseite.familienleistung && (
+          <p class="kern-body">
+            Mehr dazu:{" "}
+            <Link href={`/familienleistungen/${detailseite.familienleistung.slug}`}>
+              {detailseite.familienleistung.name}
+            </Link>
+          </p>
+        )}
+      </div>
+    ) : (
+      <BodyText>Weitere Informationen können gerade nicht geladen werden.</BodyText>
+    )}
   </KonfiguratorLayout>
 ) : (
   <KonfiguratorLayout title="Nicht gefunden" back={back}>
@@ -72,7 +112,7 @@ const back = { href: RESULT_PATH, label: "Eltern werden" };
     display: inline;
     padding: 0;
   }
-  /* The tips (lib/konfigurator/content.ts). KERN has no violet box, but the colors; the title's
+  /* The tips (lib/markdown.ts). KERN has no violet box, but the colors; the title's
      color follows light and dark mode by itself. */
   .content :global(.tip) {
     margin-block: var(--kern-metric-space-default, 16px);

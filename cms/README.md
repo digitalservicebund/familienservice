@@ -60,16 +60,17 @@ Changes compared to the generated project:
 
 ### Folder structure
 
-| Path                   | Purpose                                                                                                |
-| :--------------------- | :----------------------------------------------------------------------------------------------------- |
-| `config/`              | Server, admin, database, API, middleware and plugin configuration. Values come from env vars or files. |
-| `src/api/<type>/`      | One folder per content type: `content-types/…/schema.json` (the model), routes, controllers, services. |
-| `src/index.ts`         | Lifecycle hooks: `register` (before init, sets the secrets) and `bootstrap` (before start).            |
-| `src/admin/`           | Admin panel customization. The `*.example.*` files show the options (e.g. German admin UI).            |
-| `database/migrations/` | Optional custom DB migrations. Strapi creates and alters tables from the schemas itself.               |
-| `public/uploads/`      | Uploaded media (local provider). Not committed.                                                        |
-| `types/generated/`     | TypeScript types Strapi generates from the schemas on `develop`. Committed, see below.                 |
-| `Dockerfile`           | Production image, see below.                                                                           |
+| Path                   | Purpose                                                                                                    |
+| :--------------------- | :--------------------------------------------------------------------------------------------------------- |
+| `config/`              | Server, admin, database, API, middleware and plugin configuration. Values come from env vars or files.     |
+| `src/api/<type>/`      | One folder per content type: `content-types/…/schema.json` (the model), routes, controllers, services.     |
+| `src/index.ts`         | Lifecycle hooks: `register` (before init, sets the secrets) and `bootstrap` (before start, runs the seed). |
+| `src/admin/`           | Admin panel customization. The `*.example.*` files show the options (e.g. German admin UI).                |
+| `database/migrations/` | Optional custom DB migrations. Strapi creates and alters tables from the schemas itself.                   |
+| `public/uploads/`      | Uploaded media (local provider). Not committed.                                                            |
+| `seed/`                | Contents that Strapi creates on start if they are missing, see below.                                      |
+| `types/generated/`     | TypeScript types Strapi generates from the schemas on `develop`. Committed, see below.                     |
+| `Dockerfile`           | Production image, see below.                                                                               |
 
 ### Configuration and secrets: `.env.example`, `.env` and 1Password
 
@@ -94,6 +95,24 @@ PostgreSQL applies name, user and password only when the volume is initialized. 
 ```sh
 docker compose -f cms/docker-compose.yaml down -v
 ```
+
+### Checklisten-Detailseiten
+
+The texts on the detail pages of the checklist steps (`/konfigurator/schritt/<id>`) are edited in Strapi. Everything else about a step stays in the code (`web/src/lib/konfigurator/data.ts`): title, deadlines, recommendations and the rules when it is shown.
+
+- **`schluessel`** connects both: it must match `content` of the step in `data.ts`. Do not change it in Strapi. Steps that share a topic share one entry.
+- **`name`** is only shown in Strapi, the page shows the title from the code.
+- **Tips:** a quote in the text (`> …`, the quote button in the editor) becomes a box with the title "Tipp". Do not write "Tipp:" in it.
+- **Headings** ("Wann?", "Wo?", "Unterlagen") are added by the page, and left out for empty fields.
+- **Draft & publish:** a step only links to its detail page once the entry is published.
+
+### Seed: contents created on start
+
+On every start, Strapi creates the contents from `seed/` that it does not have yet (`src/seed.ts`). Existing entries stay untouched: the seed never overwrites what editors changed, and changing a file does not change an existing entry. An entry deleted in Strapi comes back with the next start. Errors are only logged (`Seed: …`), so Strapi starts anyway. The Docker image contains `seed/`, so this runs in every environment.
+
+- **`checklisten-detailseiten/<schluessel>.md`:** `# <name>`, then the sections `## Einleitung`, `## Wann`, `## Wo` and `## Unterlagen`. Created published, or as a draft if there is no text yet. A new step needs such a file (a test checks this).
+
+To seed another content type, add a folder to `seed/` and a `createMissing` call to `seed()`.
 
 ### Generated types: `types/generated/`
 

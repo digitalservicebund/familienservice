@@ -1,0 +1,43 @@
+{
+  "kind": "collectionType",
+  "collectionName": "checklisten_detailseiten",
+  "info": {
+    "singularName": "checklisten-detailseite",
+    "pluralName": "checklisten-detailseiten",
+    "displayName": "Checklisten-Detailseite",
+    "description": "Texte zu den Schritten der Checkliste. Titel, Fristen und Regeln der Schritte stehen im Code."
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "name": {
+      "type": "string",
+      "required": true
+    },
+    "schluessel": {
+      "type": "string",
+      "required": true,
+      "unique": true,
+      "regex": "^[a-z0-9-]+$"
+    },
+    "einleitung": {
+      "type": "richtext"
+    },
+    "wann": {
+      "type": "richtext"
+    },
+    "wo": {
+      "type": "richtext"
+    },
+    "unterlagen": {
+      "type": "richtext"
+    },
+    "familienleistung": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "api::familienleistung.familienleistung"
+    }
+  }
+}

@@ -1,7 +1,25 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { mockStrapi } from "../../../lib/strapi-mock";
 import TaskPage from "./[id].astro";
+
+const mutterschutzlohn = {
+  einleitung: "Sie können [Mutterschutzlohn](https://example.org) bekommen.",
+  wann: "So schnell wie möglich\n\n> Fragen Sie früh nach.",
+  wo: null,
+  unterlagen: "- Ärztliches Attest",
+  familienleistung: null,
+};
+
+beforeEach(() => {
+  mockStrapi([mutterschutzlohn]);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 async function render(id: string) {
   const container = await AstroContainer.create();
@@ -12,17 +30,39 @@ async function render(id: string) {
 }
 
 describe("Konfigurator detail page of a step", () => {
-  it("shows when, where and the detail information", async () => {
+  it("shows when and where from the code, and the texts from the CMS", async () => {
+    const fetchMock = mockStrapi([mutterschutzlohn]);
     const response = await render("4");
     const html = await response.text();
 
+    expect(fetchMock.mock.calls[0][0].searchParams.get("filters[schluessel][$eq]")).toBe(
+      "mutterschutzlohn",
+    );
     expect(response.status).toBe(200);
     expect(html).toMatch(
       /<h1[^>]*>Bei Beschäftigungsverbot: Attest beim Arbeitgeber vorlegen<\/h1>/,
     );
     expect(html).toContain("Empfehlung: so schnell wie möglich");
-    expect(html).toContain('<h2 class="kern-heading-medium">Unterlagen</h2>');
-    expect(html).toContain("Mutterschutzlohn</a");
+    expect(html).toContain('<a href="https://example.org" class="kern-link">Mutterschutzlohn</a>');
+    expect(html).toMatch(/<h2 class="kern-heading-medium"[^>]*>Unterlagen<\/h2>/);
+    expect(html).toMatch(/<div class="tip">[\s\S]*Fragen Sie früh nach\./);
+  });
+
+  it("leaves out the headings of empty fields", async () => {
+    const html = await (await render("4")).text();
+
+    expect(html).toContain("Wann?</h2>");
+    expect(html).not.toContain("Wo?</h2>");
+  });
+
+  it("links the Familienleistung, if there is one", async () => {
+    expect(await (await render("4")).text()).not.toContain("Mehr dazu");
+
+    const familienleistung = { name: "Mutterschutz", slug: "mutterschutz" };
+    mockStrapi([{ ...mutterschutzlohn, familienleistung }]);
+    expect(await (await render("4")).text()).toMatch(
+      /Mehr dazu:[\s\S]*href="\/familienleistungen\/mutterschutz"/,
+    );
   });
 
   it("leads back to the checklist with a breadcrumb instead of the back link", async () => {
@@ -33,7 +73,22 @@ describe("Konfigurator detail page of a step", () => {
     expect(html).not.toContain("data-konfigurator-back");
   });
 
-  it.each(["8", "21", "gibtsnicht"])("answers %s, without content, with 404", async (id) => {
-    expect((await render(id)).status).toBe(404);
+  it("answers 404 for unknown steps, and for those not published in the CMS", async () => {
+    expect((await render("21")).status).toBe(404);
+    expect((await render("gibtsnicht")).status).toBe(404);
+
+    mockStrapi([]);
+    expect((await render("8")).status).toBe(404);
+  });
+
+  it("still shows when and where if the CMS is not reachable", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mockStrapi([], 500);
+    const response = await render("4");
+    const html = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(html).toContain("Empfehlung: so schnell wie möglich");
+    expect(html).toContain("Weitere Informationen können gerade nicht geladen werden.");
   });
 });
