@@ -39,6 +39,8 @@ COPY --from=build /app/cms/dist ./cms/dist
 COPY --from=build /app/cms/public ./cms/public
 # Strapi expects database/migrations on start (creating it fails, the folder belongs to root)
 COPY --from=build /app/cms/database ./cms/database
+# Familienleistungen that Strapi creates on start if they are missing (src/seed.ts)
+COPY --from=build /app/cms/seed ./cms/seed
 # Strapi stores uploaded media here (local upload provider). Not persistent: lost with the container.
 RUN chown node:node ./cms/public/uploads
 

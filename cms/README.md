@@ -26,6 +26,8 @@ pnpm start:cms      # start Strapi at http://localhost:1337/admin (via op run)
 
 On the first start, Strapi asks you to create the first admin user.
 
+On every start, Strapi creates the Familienleistungen it does not have yet (see [Seed](#seed-familienleistungen)).
+
 `pnpm stop:cms:db` stops the database. The data stays in a Docker volume.
 
 To start everything at once, use `pnpm start`. It starts the database, then runs Strapi (`start:cms`) and the frontend dev server (`start:web`) in parallel.
@@ -60,16 +62,17 @@ Changes compared to the generated project:
 
 ### Folder structure
 
-| Path                   | Purpose                                                                                                |
-| :--------------------- | :----------------------------------------------------------------------------------------------------- |
-| `config/`              | Server, admin, database, API, middleware and plugin configuration. Values come from env vars or files. |
-| `src/api/<type>/`      | One folder per content type: `content-types/…/schema.json` (the model), routes, controllers, services. |
-| `src/index.ts`         | Lifecycle hooks: `register` (before init, sets the secrets) and `bootstrap` (before start).            |
-| `src/admin/`           | Admin panel customization. The `*.example.*` files show the options (e.g. German admin UI).            |
-| `database/migrations/` | Optional custom DB migrations. Strapi creates and alters tables from the schemas itself.               |
-| `public/uploads/`      | Uploaded media (local provider). Not committed.                                                        |
-| `types/generated/`     | TypeScript types Strapi generates from the schemas on `develop`. Committed, see below.                 |
-| `Dockerfile`           | Production image, see below.                                                                           |
+| Path                   | Purpose                                                                                                    |
+| :--------------------- | :--------------------------------------------------------------------------------------------------------- |
+| `config/`              | Server, admin, database, API, middleware and plugin configuration. Values come from env vars or files.     |
+| `src/api/<type>/`      | One folder per content type: `content-types/…/schema.json` (the model), routes, controllers, services.     |
+| `src/index.ts`         | Lifecycle hooks: `register` (before init, sets the secrets) and `bootstrap` (before start, runs the seed). |
+| `src/admin/`           | Admin panel customization. The `*.example.*` files show the options (e.g. German admin UI).                |
+| `database/migrations/` | Optional custom DB migrations. Strapi creates and alters tables from the schemas itself.                   |
+| `public/uploads/`      | Uploaded media (local provider). Not committed.                                                            |
+| `seed/`                | Familienleistungen as Markdown files for the seed, see below.                                              |
+| `types/generated/`     | TypeScript types Strapi generates from the schemas on `develop`. Committed, see below.                     |
+| `Dockerfile`           | Production image, see below.                                                                               |
 
 ### Configuration and secrets: `.env.example`, `.env` and 1Password
 
@@ -94,6 +97,15 @@ PostgreSQL applies name, user and password only when the volume is initialized. 
 ```sh
 docker compose -f cms/docker-compose.yaml down -v
 ```
+
+### Seed: Familienleistungen
+
+On every start, Strapi creates the entries from `seed/` that it does not have yet, and publishes them (`bootstrap` in `src/index.ts`, code in `src/seed.ts`). An entry whose slug exists already stays untouched, so the seed never overwrites what editors changed. A Familienleistung deleted in Strapi comes back with the next start. Errors are only logged (`Seed: …`), so Strapi starts anyway.
+
+- One folder per Familienleistung, `seed/familienleistungen/<slug>/`. The folder name is the slug and must match the slug in `web/src/lib/konfigurator/data.ts`.
+- `main.md`: `# <name>`, then the sections `## Kurzbeschreibung` and `## Beschreibung` in Markdown.
+- `faq.md`: every `# <Frage>` heading starts an FAQ entry, the Markdown below it is the answer.
+- The Docker image contains `seed/`, so the seed runs in every environment.
 
 ### Generated types: `types/generated/`
 
