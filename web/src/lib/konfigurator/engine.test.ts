@@ -370,7 +370,7 @@ describe("getRelevantTasks", () => {
     const ids = taskIds(singleSelfEmployed);
 
     expect(ids).toEqual(expect.arrayContaining([14, 15, 25, 29, 30, 31, 8, 32, 41]));
-    // No Mutterschutz, no Elternzeit, no Mutterschaftsgeld, no Bürgergeld yet
+    // No Mutterschutz, no Elternzeit, no Mutterschaftsgeld, no Grundsicherungsgeld yet
     for (const id of [3, 4, 20, 38, 13, 11, 18, 19, 24, 37, 9]) expect(ids).not.toContain(id);
   });
 
@@ -401,7 +401,7 @@ describe("getRelevantTasks", () => {
     for (const id of [3, 4, 18, 19, 20, 22, 24, 38]) expect(otherParent).not.toContain(id);
   });
 
-  it("shows the steps for a low income if the income or Bürgergeld is not known", () => {
+  it("shows the steps for a low income if the income or Grundsicherungsgeld is not known", () => {
     const unknown = taskIds({ einkommen: ["keine_angabe"], buergergeld: ["weiss_nicht"] });
     expect(unknown).toEqual(expect.arrayContaining([8, 9, 10, 32, 33, 40, 41, 48]));
 
@@ -409,7 +409,7 @@ describe("getRelevantTasks", () => {
     for (const id of [8, 9, 10, 32, 33, 40, 41, 48]) expect(enough).not.toContain(id);
   });
 
-  it("shows no Wohngeld to families who already receive Bürgergeld", () => {
+  it("shows no Wohngeld to families who already receive Grundsicherungsgeld", () => {
     const withLowIncome = (buergergeld: string) =>
       taskIds({ einkommen: ["knapp"], buergergeld: [buergergeld] });
 

@@ -130,7 +130,7 @@ const einkommen = defineFact({
 
 const buergergeld = defineFact({
   key: "buergergeld",
-  question: "Beziehen Sie bereits Bürgergeld?",
+  question: "Beziehen Sie bereits Grundsicherungsgeld (früher Bürgergeld)?",
   type: "single",
   answerOptions: [
     { value: "ja", label: "Ja" },
@@ -178,7 +178,7 @@ export const shortLabels: Record<string, string> = {
   e1_versicherung: "Krankenversicherung Mutter",
   e2_versicherung: "Krankenversicherung anderer Elternteil",
   einkommen: "Einkommen",
-  buergergeld: "Bürgergeld",
+  buergergeld: "Grundsicherungsgeld",
   besonderheiten: "Besonderheiten",
 };
 
@@ -321,13 +321,13 @@ export const rules = defineRules({
     certainIf: is(buergergeld, ["ja"]),
   },
   BUERGERGELD_BEZUG: {
-    description: "Bezieht bereits Bürgergeld",
-    relevantFor: "Familien, die Bürgergeld beziehen",
+    description: "Bezieht bereits Grundsicherungsgeld",
+    relevantFor: "Familien, die Grundsicherungsgeld beziehen",
     condition: is(buergergeld, ["ja"]),
   },
   BUERGERGELD_PRUEFEN: {
-    description: "Einkommen knapp, noch kein Bürgergeld",
-    relevantFor: "Familien mit wenig Einkommen, die noch kein Bürgergeld beziehen",
+    description: "Einkommen knapp, noch kein Grundsicherungsgeld",
+    relevantFor: "Familien mit wenig Einkommen, die noch kein Grundsicherungsgeld beziehen",
     condition: all(is(einkommen, ["knapp"]), not(is(buergergeld, ["ja"]))),
   },
   ELTERNGELD: {

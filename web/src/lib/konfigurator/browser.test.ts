@@ -599,7 +599,7 @@ describe("result page", () => {
     const wohngeld = info("Wohngeld beantragen")!;
     expect(wohngeld.hidden).toBe(false);
     expect(wohngeld.textContent?.replace(/\s+/g, " ").trim()).toBe(
-      "Trifft vielleicht zu: nur relevant für Familien mit wenig Einkommen, die noch kein Bürgergeld beziehen.",
+      "Trifft vielleicht zu: nur relevant für Familien mit wenig Einkommen, die noch kein Grundsicherungsgeld beziehen.",
     );
     // Applies for sure
     expect(info("Unterhaltsvorschuss beantragen")?.hidden).toBe(true);
