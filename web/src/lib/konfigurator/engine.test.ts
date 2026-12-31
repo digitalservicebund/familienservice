@@ -305,6 +305,18 @@ describe("Besonderheiten", () => {
   });
 });
 
+describe("disability and chronic illness of the child", () => {
+  const steps = (...besonderheiten: string[]) =>
+    taskIds({ kind_geboren: ["ja"], e1_erwerb: ["angestellt"], besonderheiten });
+
+  it("both lead to Pflegegrad, but only a disability to a longer Mutterschutz", () => {
+    expect(steps("behinderung")).toEqual(expect.arrayContaining([22, 45]));
+    expect(steps("chronische_erkrankung")).toContain(45);
+    expect(steps("chronische_erkrankung")).not.toContain(22);
+    expect(steps("chronische_erkrankung", "mehrlinge")).toEqual(expect.arrayContaining([22, 45]));
+  });
+});
+
 describe("rules for typical families", () => {
   it("married employees: everything met", () => {
     expect(status(marriedEmployees)).toEqual({

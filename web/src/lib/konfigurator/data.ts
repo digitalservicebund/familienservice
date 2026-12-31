@@ -147,10 +147,8 @@ const besonderheiten = defineFact({
   answerOptions: [
     { value: "mehrlinge", label: "Zwillinge oder Mehrlinge" },
     { value: "fruehgeburt", label: "Frühgeburt" },
-    {
-      value: "behinderung",
-      label: "Behinderung oder chronische Erkrankung des Kindes",
-    },
+    { value: "behinderung", label: "Behinderung des Kindes" },
+    { value: "chronische_erkrankung", label: "Chronische Erkrankung des Kindes" },
     { value: "keine", label: "Nichts davon" },
   ],
   // Only known after the birth
@@ -341,7 +339,7 @@ export const rules = defineRules({
   BEHINDERUNG: {
     description: "Behinderung oder chronische Erkrankung des Kindes",
     relevantFor: "Familien, deren Kind eine Behinderung oder chronische Erkrankung hat",
-    condition: is(besonderheiten, ["behinderung"]),
+    condition: is(besonderheiten, ["behinderung", "chronische_erkrankung"]),
   },
 });
 
