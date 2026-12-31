@@ -692,7 +692,7 @@ export const tasks: Task[] = [
     id: 40,
     title: "Wohngeld beantragen",
     phase: "durchgehend",
-    rule: rules.EINKOMMEN_GERING,
+    rule: rules.BUERGERGELD_PRUEFEN,
     where: "Wohngeldstelle / Bürgeramt",
     recommendation: "bei Bedarf, gilt ab Antragsmonat",
     content: "wohngeld-beantragen",

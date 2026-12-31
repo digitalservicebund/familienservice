@@ -321,6 +321,15 @@ describe("getRelevantTasks", () => {
     for (const id of [8, 9, 10, 32, 33, 40, 41, 48]) expect(enough).not.toContain(id);
   });
 
+  it("shows no Wohngeld to families who already receive Bürgergeld", () => {
+    const withLowIncome = (buergergeld: string) =>
+      taskIds({ einkommen: ["knapp"], buergergeld: [buergergeld] });
+
+    expect(withLowIncome("ja")).not.toContain(40);
+    expect(withLowIncome("nein")).toContain(40);
+    expect(withLowIncome("weiss_nicht")).toContain(40);
+  });
+
   it("hides nothing because of an answer that is not known", () => {
     const unknown = facts.flatMap((fact): [string, string[]][] =>
       fact.answerOptions

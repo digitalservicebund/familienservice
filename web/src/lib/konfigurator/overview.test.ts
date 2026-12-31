@@ -67,7 +67,7 @@ describe("overview", () => {
       "e1_erwerb",
       "e2_erwerb",
     ]);
-    expect(tasksOf(fact("buergergeld")).map(({ id }) => id)).toEqual([9, 41]);
+    expect(tasksOf(fact("buergergeld")).map(({ id }) => id)).toEqual([9, 40, 41]);
     expect(tasksOf(fact("e2_versicherung"))).toEqual([]);
   });
 
