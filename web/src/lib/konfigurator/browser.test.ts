@@ -143,6 +143,26 @@ describe("question page", () => {
     expect(labels.includes("Frühgeburt")).toBe(offered);
   });
 
+  it.each([
+    ["besonderheiten", "keine", ["mehrlinge", "behinderung"]],
+    ["e1_erwerb", "weiss_nicht", ["angestellt", "minijob"]],
+    ["e2_erwerb", "weiss_nicht", ["angestellt", "minijob"]],
+  ])("can't combine some answers with others: %s", async (fact, exclusive, others) => {
+    await show(FactPage, { fact });
+    initFactPage(document, { navigate: vi.fn() });
+    const click = (value: string) =>
+      document.querySelector<HTMLInputElement>(`input[value="${value}"]`)!.click();
+    const checked = () =>
+      [...document.querySelectorAll<HTMLInputElement>("input:checked")].map(({ value }) => value);
+
+    for (const other of others) click(other);
+    expect(checked()).toEqual(others);
+    click(exclusive);
+    expect(checked()).toEqual([exclusive]);
+    click(others[0]);
+    expect(checked()).toEqual([others[0]]);
+  });
+
   it("asks for at least one answer to a multiple choice question", async () => {
     await show(FactPage, { fact: "besonderheiten" });
     const navigate = vi.fn();

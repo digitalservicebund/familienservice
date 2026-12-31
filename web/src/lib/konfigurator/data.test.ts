@@ -76,6 +76,21 @@ describe("Konfigurator data", () => {
     }
   });
 
+  it("can't combine Weiß ich nicht and Nichts davon with other answers", () => {
+    for (const { key, type, answerOptions } of facts) {
+      const exclusive = answerOptions
+        .filter((option) => option.exclusive)
+        .map(({ label }) => label);
+      const expected = answerOptions
+        .map(({ label }) => label)
+        .filter((label) =>
+          ["Weiß ich nicht", "Möchte ich nicht sagen", "Nichts davon"].includes(label),
+        );
+      // With a single answer there is nothing to combine
+      expect(exclusive, key).toEqual(type === "multiple" ? expected : []);
+    }
+  });
+
   it("uses every rule for a checklist step, but those for the deadline of step 25", () => {
     const usedRules = tasks.map((task) => task.rule);
     const forDeadline = [

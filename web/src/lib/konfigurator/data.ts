@@ -74,7 +74,7 @@ const erwerbOptions = [
   { value: "selbststaendig", label: "Selbstständig" },
   { value: "alg1", label: "Arbeitslos mit Arbeitslosengeld I" },
   { value: "nicht_erwerbstaetig", label: "Gerade nicht erwerbstätig" },
-  { value: "weiss_nicht", label: "Weiß ich nicht" },
+  { value: "weiss_nicht", label: "Weiß ich nicht", exclusive: true },
 ] as const;
 
 const e1Erwerb = defineFact({
@@ -150,7 +150,7 @@ const besonderheiten = defineFact({
     { value: "fruehgeburt", label: "Frühgeburt", askIf: is(kindGeboren, ["ja"]) },
     { value: "behinderung", label: "Behinderung des Kindes" },
     { value: "chronische_erkrankung", label: "Chronische Erkrankung des Kindes" },
-    { value: "keine", label: "Nichts davon" },
+    { value: "keine", label: "Nichts davon", exclusive: true },
   ],
 });
 

@@ -21,6 +21,8 @@ export type Fact<Value extends string = string> = {
 export type AnswerOption<Value extends string = string> = {
   value: Value;
   label: string;
+  /** Can't be combined with other answers, e.g. "Nichts davon". Only for type multiple. */
+  exclusive?: true;
   /** The answer is not offered once this is unmet, like a question (see Fact.askIf) */
   askIf?: Expression;
 };

@@ -158,6 +158,20 @@ function showProgress(root: ParentNode, fact: Fact, answers: Answers): void {
   element.hidden = false;
 }
 
+/** Choosing e.g. "Nichts davon" removes the other choices, and choosing another one removes it. */
+function initExclusiveOptions(fact: Fact, inputs: HTMLInputElement[]): void {
+  const isExclusive = ({ value }: HTMLInputElement) =>
+    fact.answerOptions.some((option) => option.value === value && option.exclusive);
+  for (const input of inputs) {
+    input.addEventListener("change", () => {
+      if (!input.checked) return;
+      for (const other of inputs) {
+        if (other !== input && (isExclusive(input) || isExclusive(other))) other.checked = false;
+      }
+    });
+  }
+}
+
 /**
  * Question page: preselects the stored answer, stores the chosen one and goes on to the next
  * question that is asked with the answers (see Fact.askIf). The back link leads to the previous one.
@@ -192,6 +206,8 @@ export function initFactPage(
   } else {
     for (const input of inputs) input.checked = stored.includes(input.value);
   }
+
+  if (fact.type === "multiple") initExclusiveOptions(fact, inputs);
 
   const back = root.querySelector<HTMLAnchorElement>("[data-konfigurator-back]");
   if (back) back.href = previousPath(fact, loadAnswers());

@@ -20,10 +20,12 @@ function knownValues(fact: Fact, given: unknown[], answers: Answers): string[] {
       .filter((value): value is string => typeof value === "string" && isDate(value))
       .slice(0, 1);
   }
-  const values = fact.answerOptions
-    .filter((answerOption) => isAsked(answerOption, answers))
-    .map((answerOption) => answerOption.value)
-    .filter((value) => given.includes(value));
+  const chosen = fact.answerOptions.filter(
+    (answerOption) => isAsked(answerOption, answers) && given.includes(answerOption.value),
+  );
+  // E.g. "Minijob" and "Weiß ich nicht" from an old version: the definite answer counts
+  const combinable = chosen.filter(({ exclusive }) => !exclusive);
+  const values = (combinable.length > 0 ? combinable : chosen).map(({ value }) => value);
   return fact.type === "single" ? values.slice(0, 1) : values;
 }
 

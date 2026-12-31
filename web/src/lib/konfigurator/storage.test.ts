@@ -76,6 +76,16 @@ describe("Konfigurator storage", () => {
     });
   });
 
+  it("keeps no answer that can't be combined next to others", () => {
+    expect(sanitizeAnswers({ e1_erwerb: ["minijob", "weiss_nicht"] })).toEqual({
+      e1_erwerb: ["minijob"],
+    });
+    expect(sanitizeAnswers({ besonderheiten: ["keine", "mehrlinge", "behinderung"] })).toEqual({
+      besonderheiten: ["mehrlinge", "behinderung"],
+    });
+    expect(sanitizeAnswers({ besonderheiten: ["keine"] })).toEqual({ besonderheiten: ["keine"] });
+  });
+
   it("drops an answer that is not offered, e.g. Frühgeburt before the birth", () => {
     expect(
       sanitizeAnswers({ kind_geboren: ["nein"], besonderheiten: ["mehrlinge", "fruehgeburt"] }),
