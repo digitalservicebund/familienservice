@@ -203,13 +203,7 @@ const mutterschutzErwerb = is(e1Erwerb, [
   "studium",
   "beamtet",
 ]);
-const mutterschaftsgeldErwerb = is(e1Erwerb, [
-  "angestellt",
-  "minijob",
-  "ausbildung",
-  "selbststaendig",
-  "alg1",
-]);
+const mutterschaftsgeldErwerb = is(e1Erwerb, ["angestellt", "minijob", "ausbildung", "alg1"]);
 const e1Privat = is(e1Versicherung, ["privat"]);
 const e2Privat = is(e2Versicherung, ["privat"]);
 const e1Gesetzlich = is(e1Versicherung, ["gesetzlich"]);
@@ -232,15 +226,19 @@ export const rules = defineRules({
   MUTTERSCHAFTSGELD: {
     description: "Mutter hat Anspruch auf Mutterschaftsgeld",
     relevantFor:
-      "Mütter in Anstellung, Minijob, Ausbildung, Selbstständigkeit oder mit Arbeitslosengeld I",
-    condition: mutterschaftsgeldErwerb,
+      "Mütter in Anstellung, Minijob oder Ausbildung, mit Arbeitslosengeld I oder als Selbstständige mit Anspruch auf Krankengeld",
+    // Self-employed only: not with a private insurance, with a statutory one only if it includes
+    // Krankengeld, which is not asked
+    condition: any(mutterschaftsgeldErwerb, all(is(e1Erwerb, ["selbststaendig"]), not(e1Privat))),
+    certainIf: mutterschaftsgeldErwerb,
   },
   MUTTERSCHAFTSGELD_KRANKENKASSE: {
     description:
       "Mutterschaftsgeld über die gesetzliche Krankenkasse (die Mutter selbst ist nicht privat versichert)",
-    relevantFor: "Mütter mit Anspruch auf Mutterschaftsgeld, die nicht privat versichert sind",
+    relevantFor: "Mütter, die Mutterschaftsgeld von der gesetzlichen Krankenkasse bekommen",
     // The mother herself must not be privately insured
-    condition: all(mutterschaftsgeldErwerb, not(e1Privat)),
+    condition: all(any(mutterschaftsgeldErwerb, is(e1Erwerb, ["selbststaendig"])), not(e1Privat)),
+    certainIf: mutterschaftsgeldErwerb,
   },
   STEUERKLASSE: {
     description: "Verheiratet und mindestens ein Elternteil lohnsteuerpflichtig",

@@ -42,9 +42,14 @@ export type Rule = {
   /** E.g. MUTTERSCHUTZ */
   key: string;
   description: string;
-  /** "Relevant für …": shown on the steps if it is not known whether the rule is met */
+  /** "Relevant für …": shown on the steps if they may not apply */
   relevantFor?: string;
   condition: Expression;
+  /**
+   * Only with these answers the steps apply for sure. With any others that meet the condition they
+   * may apply ("Trifft vielleicht zu"). Without it, the condition alone is enough.
+   */
+  certainIf?: Expression;
 };
 
 //

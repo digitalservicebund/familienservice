@@ -16,7 +16,7 @@ import {
   recommendationText,
   today,
 } from "./deadline";
-import { type Answers, unknownFacts } from "./engine";
+import { type Answers, mayNotApply, unknownFacts } from "./engine";
 import { answersFromFragment, shareUrl } from "./share";
 import { clearAnswers, loadAnswers, loadMarks, saveAnswers, saveMark } from "./storage";
 import type { Fact, Task, TaskMark } from "./types";
@@ -269,7 +269,7 @@ function updateCard(card: HTMLElement, answers: Answers, on: string, mark?: Task
   }
 
   const uncertainElement = card.querySelector<HTMLElement>("[data-uncertain]");
-  if (uncertainElement) uncertainElement.hidden = unknownFacts(task, answers).length === 0;
+  if (uncertainElement) uncertainElement.hidden = !mayNotApply(task, answers);
 
   const footer = card.querySelector<HTMLElement>("[data-card-footer]");
   if (footer) footer.hidden = !status;
@@ -329,7 +329,7 @@ export function initTaskPage(
 
 /**
  * Explains why some of the shown steps may not apply: names the questions with the unknown answers.
- * Hidden if every shown step applies for sure.
+ * Hidden if there are none. Steps that may not apply for another reason only say so on their card.
  */
 function showUnknownNotice(root: ParentNode, shown: Task[], answers: Answers): void {
   const notice = root.querySelector<HTMLElement>("[data-unknown-notice]");

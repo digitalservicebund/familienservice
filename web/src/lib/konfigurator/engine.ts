@@ -63,6 +63,21 @@ export function unknownFacts(task: Task, answers: Answers): Fact[] {
   return task.rule ? [...new Set(openByUnknown(task.rule.condition, answers))] : [];
 }
 
+/**
+ * "Trifft vielleicht zu": because of an unknown answer (see unknownFacts), or because the answers
+ * are not enough to be sure (see Rule.certainIf).
+ */
+export function mayNotApply(task: Task, answers: Answers): boolean {
+  if (unknownFacts(task, answers).length > 0) return true;
+  const { condition, certainIf } = task.rule ?? {};
+  return Boolean(
+    condition &&
+    certainIf &&
+    evaluate(condition, answers) !== "unmet" &&
+    evaluate(certainIf, answers) === "unmet",
+  );
+}
+
 /** The child is born and the task was only relevant before: it lies in the past. */
 export function isPast(task: Task, answers: Answers): boolean {
   return Boolean(task.beforeBirth) && (answers.kind_geboren ?? []).includes("ja");

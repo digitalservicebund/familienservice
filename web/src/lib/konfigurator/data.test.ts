@@ -12,7 +12,10 @@ function conditionsOf(expression: Expression): Condition[] {
   return ("all" in expression ? expression.all : expression.any).flatMap(conditionsOf);
 }
 
-const ruleConditions = Object.values(rules).flatMap((rule) => conditionsOf(rule.condition));
+const ruleConditions = Object.values(rules).flatMap(({ condition, certainIf }) => [
+  ...conditionsOf(condition),
+  ...(certainIf ? conditionsOf(certainIf) : []),
+]);
 
 describe("Konfigurator data", () => {
   it("has unique keys", () => {

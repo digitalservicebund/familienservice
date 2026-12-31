@@ -477,7 +477,7 @@ describe("result page", () => {
 
     const current = titles("[data-tasks]");
     expect(visible("[data-task-count]")).toEqual([`${current.length} Schritte`]);
-    expect(current).toHaveLength(28);
+    expect(current).toHaveLength(27);
 
     const standesamt = card("[data-tasks]", "Geburt beim Standesamt anzeigen und Namen mitteilen");
     expect(standesamt?.textContent).toContain("bis 19.12.2026");
@@ -545,6 +545,20 @@ describe("result page", () => {
     expect(info("Unterhaltsvorschuss beantragen")?.hidden).toBe(true);
     // Applies to everyone
     expect(info("Kindergeld beantragen")).toBeNull();
+  });
+
+  it("says so too if the answers are not enough to be sure, without the notice above", async () => {
+    await show(ResultPage);
+    saveAnswers({ ...single, e1_versicherung: ["gesetzlich"] });
+
+    initResultPage(document, { on: "2026-12-22" });
+
+    const info = card("[data-tasks]", "Mutterschaftsgeld beantragen")!.querySelector<HTMLElement>(
+      "[data-uncertain]",
+    )!;
+    expect(info.hidden).toBe(false);
+    expect(info.textContent).toContain("als Selbstständige mit Anspruch auf Krankengeld");
+    expect(visible("[data-unknown-notice] [data-unknown-questions]")).toEqual([]);
   });
 
   it("explains above the steps which answers are not known, only if there are any", async () => {

@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { type Answers, evaluate, getRelevantTasks, isAsked, isPast, unknownFacts } from "./engine";
+import {
+  type Answers,
+  evaluate,
+  getRelevantTasks,
+  isAsked,
+  isPast,
+  mayNotApply,
+  unknownFacts,
+} from "./engine";
 import { facts, rules, tasks } from "./data";
 
 const RULES = ["ELTERNGELD", "ELTERNZEIT", "MUTTERSCHUTZ", "MUTTERSCHAFTSGELD"] as const;
@@ -225,6 +233,49 @@ describe("unknownFacts", () => {
   });
 });
 
+describe("mayNotApply", () => {
+  const MUTTERSCHAFTSGELD_TASKS = [18, 19, 24];
+  /** Per step: hidden, shown as "Trifft vielleicht zu" (maybe) or for sure */
+  const shown = (answers: Answers) =>
+    MUTTERSCHAFTSGELD_TASKS.map((id) => {
+      if (!taskIds(answers).includes(id)) return "hidden";
+      return mayNotApply(
+        tasks.find((task) => task.id === id)!,
+        answers,
+      )
+        ? "maybe"
+        : "sure";
+    });
+  const mother = (e1_erwerb: string[], versicherung: string) => ({
+    e1_erwerb,
+    e1_versicherung: [versicherung],
+  });
+
+  it("Mutterschaftsgeld for mothers who are only self-employed depends on the insurance", () => {
+    expect(shown(mother(["selbststaendig"], "privat"))).toEqual(["hidden", "hidden", "hidden"]);
+    expect(shown(mother(["selbststaendig"], "gesetzlich"))).toEqual(["maybe", "maybe", "maybe"]);
+    expect(shown(mother(["selbststaendig"], "weiss_nicht"))).toEqual(["maybe", "maybe", "maybe"]);
+  });
+
+  it("Mutterschaftsgeld for sure if the mother is also employed", () => {
+    expect(shown(mother(["selbststaendig", "minijob"], "gesetzlich"))).toEqual([
+      "sure",
+      "sure",
+      "sure",
+    ]);
+    // From the Bundesamt für Soziale Sicherung: nothing to send to the Krankenkasse
+    expect(shown(mother(["selbststaendig", "minijob"], "privat"))).toEqual([
+      "sure",
+      "sure",
+      "hidden",
+    ]);
+  });
+
+  it("is only said once the question is answered", () => {
+    expect(shown({})).toEqual(["sure", "sure", "sure"]);
+  });
+});
+
 describe("Besonderheiten", () => {
   it("only count once the child is born", () => {
     const twins = { e1_erwerb: ["angestellt"], besonderheiten: ["mehrlinge"] };
@@ -253,12 +304,12 @@ describe("rules for typical families", () => {
     });
   });
 
-  it("single self-employed mother: Elterngeld and Mutterschaftsgeld", () => {
+  it("single self-employed mother, privately insured: only Elterngeld", () => {
     expect(status(singleSelfEmployed)).toEqual({
       ELTERNGELD: "met",
       ELTERNZEIT: "unmet",
       MUTTERSCHUTZ: "unmet",
-      MUTTERSCHAFTSGELD: "met",
+      MUTTERSCHAFTSGELD: "unmet",
     });
   });
 
@@ -288,9 +339,9 @@ describe("getRelevantTasks", () => {
   it("single self-employed mother, privately insured with a low income", () => {
     const ids = taskIds(singleSelfEmployed);
 
-    expect(ids).toEqual(expect.arrayContaining([14, 15, 18, 19, 25, 29, 30, 31, 8, 32, 41]));
-    // No Mutterschutz, no Elternzeit, no Mutterschaftsgeld from the Krankenkasse, no Bürgergeld yet
-    for (const id of [3, 4, 20, 38, 13, 11, 24, 37, 9]) expect(ids).not.toContain(id);
+    expect(ids).toEqual(expect.arrayContaining([14, 15, 25, 29, 30, 31, 8, 32, 41]));
+    // No Mutterschutz, no Elternzeit, no Mutterschaftsgeld, no Bürgergeld yet
+    for (const id of [3, 4, 20, 38, 13, 11, 18, 19, 24, 37, 9]) expect(ids).not.toContain(id);
   });
 
   it("shows the steps that depend on the work if it is not known", () => {
