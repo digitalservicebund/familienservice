@@ -3,7 +3,7 @@
  * they are computed from the Bezugsdatum (bezugsdatum: the expected date of birth, or the birthday
  * once the child is born):
  *
- *   ab 27 Wochen vor ET            -> ab 06.06.2026
+ *   ab 28 Wochen vor ET            -> ab 30.05.2026
  *   bis 1 Woche nach der Geburt    -> bis 19.12.2026
  *   7 bis 6 Wochen vor ET          -> 24.10.2026 bis 31.10.2026
  *   bis zur Geburt                 -> bis 12.12.2026

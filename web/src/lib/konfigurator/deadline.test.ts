@@ -45,7 +45,7 @@ describe("parseSpan", () => {
   it("reads dates relative to the ET or the birth", () => {
     expect(parseSpan("bis 1 Woche nach der Geburt")).toEqual({ until: { weeks: 1 } });
     expect(parseSpan("bis 2 Monate nach der Geburt")).toEqual({ until: { months: 2 } });
-    expect(parseSpan("ab 27 Wochen vor ET")).toEqual({ from: { weeks: -27 } });
+    expect(parseSpan("ab 28 Wochen vor ET")).toEqual({ from: { weeks: -28 } });
     expect(parseSpan("bis zur Geburt")).toEqual({ until: { weeks: 0 } });
     expect(parseSpan("ab der Geburt")).toEqual({ from: { weeks: 0 } });
     expect(parseSpan("7 bis 6 Wochen vor ET")).toEqual({
@@ -72,12 +72,12 @@ describe("deadlineText", () => {
   it("computes the dates from the Bezugsdatum", () => {
     expect(deadlineText(task(23), born)).toBe("bis 19.12.2026");
     expect(deadlineText(task(27), born)).toBe("bis 12.06.2027");
-    expect(deadlineText(task(9), expected)).toBe("ab 06.06.2026");
+    expect(deadlineText(task(9), expected)).toBe("ab 30.05.2026");
     expect(deadlineText(task(8), born)).toBe("bis 12.12.2026");
   });
 
   it('shows "vor ET" as written once the child is born, as the ET is unknown then', () => {
-    expect(deadlineText(task(9), born)).toBe("ab 27 Wochen vor ET");
+    expect(deadlineText(task(9), born)).toBe("ab 28 Wochen vor ET");
     expect(recommendationText(task(19), born)).toBe("Empfehlung: 7 bis 6 Wochen vor ET");
   });
 

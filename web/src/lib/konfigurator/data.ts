@@ -432,7 +432,7 @@ export const tasks: Task[] = [
     rule: rules.BUERGERGELD_BEZUG,
     beforeBirth: true,
     where: "Jobcenter",
-    deadline: "ab 27 Wochen vor ET",
+    deadline: "ab 28 Wochen vor ET",
     content: "leistungen-im-jobcenter",
   },
   {
