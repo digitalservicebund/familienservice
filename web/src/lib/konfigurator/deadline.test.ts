@@ -93,6 +93,44 @@ describe("deadlineText", () => {
   });
 });
 
+describe("deadline that depends on the answers: Verlängerter Mutterschutz", () => {
+  const answers = (...besonderheiten: string[]) => ({ ...born, besonderheiten });
+
+  it("is only for a child with a disability", () => {
+    expect(deadlineText(task(22), answers("behinderung"))).toBe(
+      "Diagnose bis 06.02.2027, Antrag nötig",
+    );
+    // Before the birth from the ET
+    expect(deadlineText(task(22), { ...expected, besonderheiten: ["behinderung"] })).toBe(
+      "Diagnose bis 06.02.2027, Antrag nötig",
+    );
+    // Without a date as written
+    expect(deadlineText(task(22), { besonderheiten: ["behinderung"] })).toBe(
+      "Diagnose bis 8 Wochen nach der Geburt, Antrag nötig",
+    );
+  });
+
+  it("is not needed for Mehrlinge or a Frühgeburt, also with a disability", () => {
+    for (const other of ["mehrlinge", "fruehgeburt"]) {
+      expect(deadlineText(task(22), answers(other))).toBeUndefined();
+      expect(deadlineText(task(22), answers(other, "behinderung"))).toBeUndefined();
+      expect(deadlineStatus(task(22), answers(other), "2027-02-01")).toBeUndefined();
+    }
+  });
+
+  it("says for whom it is while the question is not answered", () => {
+    const text = "bei Behinderung des Kindes: Diagnose bis 8 Wochen nach der Geburt, Antrag nötig";
+    expect(deadlineText(task(22), born)).toBe(text);
+    expect(deadlineText(task(22), {})).toBe(text);
+    expect(deadlineStatus(task(22), born, "2027-02-01")).toBeUndefined();
+  });
+
+  it("runs out soon, but is never shown as expired", () => {
+    expect(deadlineStatus(task(22), answers("behinderung"), "2027-02-06")).toBe("soon");
+    expect(deadlineStatus(task(22), answers("behinderung"), "2027-02-07")).toBeUndefined();
+  });
+});
+
 describe("recommendationText", () => {
   it("computes the recommended dates, or shows the recommendation as written", () => {
     expect(recommendationText(task(19), expected)).toBe("Empfehlung: 24.10.2026 bis 31.10.2026");

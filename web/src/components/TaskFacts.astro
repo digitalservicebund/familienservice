@@ -1,6 +1,7 @@
 ---
 // When and where of a checklist step, on its card and its detail page. Rendered as written; the
 // browser computes the dates (updateCard in lib/konfigurator/browser.ts).
+import { deadlineText } from "../lib/konfigurator/deadline";
 import type { Task } from "../lib/konfigurator/types";
 
 interface Props {
@@ -8,7 +9,7 @@ interface Props {
 }
 
 const { task } = Astro.props;
-const deadline = task.deadline ?? "";
+const deadline = deadlineText(task, {}) ?? "";
 const recommendation = task.recommendation ? `Empfehlung: ${task.recommendation}` : "";
 ---
 

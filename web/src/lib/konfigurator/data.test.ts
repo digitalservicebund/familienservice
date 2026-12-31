@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { facts, rules, tasks } from "./data";
 import { parseSpan } from "./deadline";
-import type { Condition, Expression } from "./types";
+import type { Condition, Expression, Task } from "./types";
 
 function conditionsOf(expression: Expression): Condition[] {
   if ("fact" in expression) return [expression];
@@ -106,7 +106,11 @@ describe("Konfigurator data", () => {
   it("computes the deadlines and recommendations written relative to the ET or the birth", () => {
     const computed = (text?: string) => text !== undefined && parseSpan(text) !== undefined;
 
-    expect(tasks.filter((task) => computed(task.deadline)).map((task) => task.id)).toEqual([
+    /** The part in braces of a deadline that depends on the answers */
+    const text = ({ deadline }: Task) =>
+      typeof deadline === "object" ? /\{(.+)\}/.exec(deadline.text)?.[1] : deadline;
+
+    expect(tasks.filter((task) => computed(text(task))).map((task) => task.id)).toEqual([
       8, 9, 10, 18, 20, 22, 23, 25, 27, 34, 35,
     ]);
     expect(tasks.filter((task) => computed(task.recommendation)).map((task) => task.id)).toEqual([

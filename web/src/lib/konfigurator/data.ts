@@ -546,7 +546,17 @@ export const tasks: Task[] = [
     phase: "geburt",
     rule: rules.MUTTERSCHUTZ_VERLAENGERT,
     where: "Arbeitgeber, Schule oder Hochschule",
-    deadline: "bis 12 Wochen nach der Geburt",
+    // § 3 MuSchG: longer without an application after a Frühgeburt or for Mehrlinge. The diagnosis
+    // has to be in time, the application may still be possible afterwards
+    deadline: {
+      text: "Diagnose {bis 8 Wochen nach der Geburt}, Antrag nötig",
+      onlyIf: all(
+        is(besonderheiten, ["behinderung"]),
+        not(is(besonderheiten, ["mehrlinge", "fruehgeburt"])),
+      ),
+      forWhom: "bei Behinderung des Kindes",
+      neverExpires: true,
+    },
     content: "verlaengerten-mutterschutz-klaeren",
   },
   {

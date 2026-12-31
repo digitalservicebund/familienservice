@@ -59,6 +59,18 @@ export type Rule = {
 //
 export type Phase = "schwangerschaft" | "geburt" | "erstes-jahr" | "durchgehend" | "kleinkind";
 
+/** A deadline that only some of the families with this step have */
+export type ConditionalDeadline = {
+  /** The part in braces is computed, e.g. "Diagnose {bis 8 Wochen nach der Geburt}, Antrag nötig" */
+  text: string;
+  /** Without a deadline once this is unmet */
+  onlyIf: Expression;
+  /** Written before the text while the answers don't decide yet who has the deadline */
+  forWhom: string;
+  /** Something may still be possible afterwards: not marked as "Frist abgelaufen" */
+  neverExpires?: true;
+};
+
 export type Task = {
   id: number;
   title: string;
@@ -75,7 +87,7 @@ export type Task = {
    * A date relative to the ET or the birth, e.g. "bis 1 Woche nach der Geburt", is computed (see
    * ./deadline.ts), any other text is shown as it is.
    */
-  deadline?: string;
+  deadline?: string | ConditionalDeadline;
   /** Computed like the deadline, but it never expires */
   recommendation?: string;
   /**

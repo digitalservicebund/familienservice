@@ -12,8 +12,11 @@
  * birthday and the ET is unknown: texts relative to the ET are then shown as written. So are any
  * other text (e.g. "spätestens 7 Wochen vor Beginn der Elternzeit") and every text while there is
  * no date. Dates are YYYY-MM-DD, as stored.
+ *
+ * A deadline can depend on the answers and have more text around the computed part, see
+ * ConditionalDeadline in ./types.ts.
  */
-import type { Answers } from "./engine";
+import { type Answers, evaluate } from "./engine";
 import type { Offset, Task } from "./types";
 
 /** "Frist läuft bald ab": this many days before a deadline */
@@ -149,9 +152,29 @@ function dates(text: string, answers: Answers): string | undefined {
   return start ? `ab ${start}` : `bis ${end}`;
 }
 
-/** The card's date field: the deadline as dates, or as written */
-export function deadlineText(task: Task, answers: Answers): string | undefined {
-  return task.deadline && (dates(task.deadline, answers) ?? task.deadline);
+/** The part of a conditional deadline that is computed */
+const COMPUTED_PART = /\{(.+?)\}/;
+
+/**
+ * The card's date field: the deadline as dates, or as written. Without answers it is what the server
+ * renders.
+ */
+export function deadlineText({ deadline }: Task, answers: Answers): string | undefined {
+  if (deadline === undefined || typeof deadline === "string") {
+    return deadline && (dates(deadline, answers) ?? deadline);
+  }
+  const { text, onlyIf, forWhom } = deadline;
+  const status = evaluate(onlyIf, answers);
+  if (status === "unmet") return undefined;
+  if (status === "open") return `${forWhom}: ${text.replace(COMPUTED_PART, "$1")}`;
+  return text.replace(COMPUTED_PART, (_, part: string) => dates(part, answers) ?? part);
+}
+
+/** The text that says when the deadline ends, if there is one with these answers */
+function computedPart({ deadline }: Task, answers: Answers): string | undefined {
+  if (deadline === undefined || typeof deadline === "string") return deadline;
+  if (evaluate(deadline.onlyIf, answers) !== "met") return undefined;
+  return COMPUTED_PART.exec(deadline.text)?.[1];
 }
 
 /** The recommendation, e.g. "Empfehlung: bis 31.10.2026" or "Empfehlung: so früh wie möglich" */
@@ -173,12 +196,14 @@ export function deadlineStatus(
   on: string = today(),
 ): DeadlineStatus | undefined {
   const date = bezugsdatum(answers);
-  const until = task.deadline && computableSpan(task.deadline, answers)?.until;
+  const text = computedPart(task, answers);
+  const until = text && computableSpan(text, answers)?.until;
   if (!date || !until) return undefined;
   const end = addOffset(date, until);
   if (end < on) {
     const overdue = answers.kind_geboren?.[0] === "nein" && !isDueDateLongPast(date, on);
-    return overdue && /\bGeburt\b/.test(task.deadline ?? "") ? undefined : "expired";
+    const neverExpires = typeof task.deadline === "object" && task.deadline.neverExpires;
+    return neverExpires || (overdue && /\bGeburt\b/.test(text)) ? undefined : "expired";
   }
   const daysLeft = (toUtc(end).getTime() - toUtc(on).getTime()) / 86_400_000;
   return daysLeft <= SOON_DAYS ? "soon" : undefined;
