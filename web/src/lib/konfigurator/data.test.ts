@@ -93,6 +93,14 @@ describe("Konfigurator data", () => {
     ]);
   });
 
+  it("sends students and pupils to their school or university, not only to an employer", () => {
+    for (const id of [3, 20, 22, 38]) {
+      expect(tasks.find((task) => task.id === id)?.where, String(id)).toBe(
+        "Arbeitgeber, Schule oder Hochschule",
+      );
+    }
+  });
+
   it("computes the deadlines and recommendations written relative to the ET or the birth", () => {
     const computed = (text?: string) => text !== undefined && parseSpan(text) !== undefined;
 

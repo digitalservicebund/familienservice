@@ -1,4 +1,4 @@
-# Schwangerschaft und ET dem Arbeitgeber mitteilen
+# Schwangerschaft und ET dem Arbeitgeber, der Schule oder der Hochschule mitteilen
 
 ## Einleitung
 
@@ -14,7 +14,7 @@ Keine Fristen, Persönliche Entscheidung
 
 ## Wo
 
-Arbeitgeber
+Arbeitgeber, Schule oder Hochschule
 
 > Sie können im Gespräch mit Ihrem Arbeitgeber zum Mutterschutz auch schon über den beruflichen Wiedereinstieg sprechen und ihm mitteilen, wenn Sie beispielsweise Teilzeit arbeiten möchten.
 
