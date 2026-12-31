@@ -287,8 +287,8 @@ export const rules = defineRules({
   // Versicherung des Babys: both GKV -> Familienversicherung; both PKV -> PKV only; one each:
   // Familienversicherung possible, unless married and the PKV parent earns more than the
   // Jahresarbeitsentgeltgrenze (JAEG, 2026: 6.450 € a month) and more than the GKV parent. That is
-  // not asked, but explained in the detail view. No step depends on these three: they are for the
-  // detail view of step 25 (Kind krankenversichern).
+  // not asked, but explained on the detail page. These three hide no step: they decide which
+  // deadlines step 25 (Kind krankenversichern) shows.
   FAMILIENVERSICHERUNG_EINKOMMENSABHAENGIG: {
     description:
       "Verheiratet, ein Elternteil gesetzlich und einer privat versichert: Familienversicherung nur, wenn der privat versicherte Elternteil nicht über der JAEG und mehr als der andere verdient",
@@ -581,8 +581,30 @@ export const tasks: Task[] = [
     title: "Kind krankenversichern",
     phase: "geburt",
     where: "Krankenkasse",
-    deadline: "bis 2 Monate nach der Geburt",
+    // § 198 VVG, § 9 SGB V
+    deadline: [
+      {
+        name: "Familienversicherung",
+        text: "bald anmelden",
+        onlyIf: rules.GKV_MOEGLICH.condition,
+        note: {
+          text: "je nach Einkommen",
+          onlyIf: rules.FAMILIENVERSICHERUNG_EINKOMMENSABHAENGIG.condition,
+        },
+      },
+      {
+        name: "privat",
+        text: "bis 2 Monate nach der Geburt",
+        onlyIf: rules.PRIVAT_VERSICHERT.condition,
+      },
+      {
+        name: "freiwillig gesetzlich",
+        text: "bis 3 Monate nach der Geburt",
+        onlyIf: rules.FAMILIENVERSICHERUNG_EINKOMMENSABHAENGIG.condition,
+      },
+    ],
     recommendation: "vor der Geburt klären, wie Ihr Kind versichert wird",
+    recommendationWithoutDeadline: "bald anmelden (Familienversicherung)",
     content: "anmeldung-bei-der-krankenkasse",
   },
   {

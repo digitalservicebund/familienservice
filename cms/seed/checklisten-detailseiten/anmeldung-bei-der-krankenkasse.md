@@ -10,7 +10,11 @@ Je nachdem, wie Sie versichert sind, gibt es 3 unterschiedliche Möglichkeiten f
 
 ## Wann
 
-Innerhalb von 2 Monaten nach der Geburt
+Die Frist hängt davon ab, wie Sie Ihr Kind versichern:
+
+- Familienversicherung: keine feste Frist, am besten bald nach der Geburt anmelden
+- Private Versicherung: innerhalb von 2 Monaten nach der Geburt
+- Freiwillige gesetzliche Versicherung: innerhalb von 3 Monaten nach der Geburt
 
 Die Krankenversicherung für das Neugeborene wirkt rückwirkend bis zur Geburt.
 

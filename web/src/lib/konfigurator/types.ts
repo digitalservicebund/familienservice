@@ -71,6 +71,20 @@ export type ConditionalDeadline = {
   neverExpires?: true;
 };
 
+/**
+ * One of several ways to do a step, each with its own deadline. Those that are possible with the
+ * answers are shown, or may be.
+ */
+export type DeadlineOption = {
+  /** Shown if there is more than one way, e.g. "privat" */
+  name: string;
+  /** Computed like Task.deadline. Any other text means that there is no fixed deadline. */
+  text: string;
+  onlyIf: Expression;
+  /** Added to the name, unless its condition is unmet */
+  note?: { text: string; onlyIf: Expression };
+};
+
 export type Task = {
   id: number;
   title: string;
@@ -87,9 +101,11 @@ export type Task = {
    * A date relative to the ET or the birth, e.g. "bis 1 Woche nach der Geburt", is computed (see
    * ./deadline.ts), any other text is shown as it is.
    */
-  deadline?: string | ConditionalDeadline;
+  deadline?: string | ConditionalDeadline | DeadlineOption[];
   /** Computed like the deadline, but it never expires */
   recommendation?: string;
+  /** Instead of the recommendation if there is no deadline with these answers */
+  recommendationWithoutDeadline?: string;
   /**
    * The detail information: the Schlüssel of a Checklisten-Detailseite in the CMS. Steps that share
    * a topic share one. The step only has a detail page once it is published there.

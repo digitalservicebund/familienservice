@@ -76,15 +76,15 @@ describe("Konfigurator data", () => {
     }
   });
 
-  it("uses every rule for a checklist step, but those for the detail view", () => {
+  it("uses every rule for a checklist step, but those for the deadline of step 25", () => {
     const usedRules = tasks.map((task) => task.rule);
-    const forDetailView = [
+    const forDeadline = [
       rules.FAMILIENVERSICHERUNG_EINKOMMENSABHAENGIG,
       rules.PRIVAT_VERSICHERT,
       rules.GKV_MOEGLICH,
     ];
     for (const rule of Object.values(rules)) {
-      if (forDetailView.includes(rule)) expect(usedRules, rule.key).not.toContain(rule);
+      if (forDeadline.includes(rule)) expect(usedRules, rule.key).not.toContain(rule);
       else expect(usedRules, rule.key).toContain(rule);
     }
   });
@@ -106,11 +106,13 @@ describe("Konfigurator data", () => {
   it("computes the deadlines and recommendations written relative to the ET or the birth", () => {
     const computed = (text?: string) => text !== undefined && parseSpan(text) !== undefined;
 
-    /** The part in braces of a deadline that depends on the answers */
-    const text = ({ deadline }: Task) =>
-      typeof deadline === "object" ? /\{(.+)\}/.exec(deadline.text)?.[1] : deadline;
+    /** Also the part in braces, or each of several deadlines, if they depend on the answers */
+    const texts = ({ deadline }: Task) => {
+      if (Array.isArray(deadline)) return deadline.map(({ text }) => text);
+      return [typeof deadline === "object" ? /\{(.+)\}/.exec(deadline.text)?.[1] : deadline];
+    };
 
-    expect(tasks.filter((task) => computed(text(task))).map((task) => task.id)).toEqual([
+    expect(tasks.filter((task) => texts(task).some(computed)).map((task) => task.id)).toEqual([
       8, 9, 10, 18, 20, 22, 23, 25, 27, 34, 35,
     ]);
     expect(tasks.filter((task) => computed(task.recommendation)).map((task) => task.id)).toEqual([

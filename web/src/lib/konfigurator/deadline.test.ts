@@ -131,6 +131,57 @@ describe("deadline that depends on the answers: Verlängerter Mutterschutz", () 
   });
 });
 
+describe("several deadlines: Kind krankenversichern", () => {
+  const RECOMMENDATION = "Empfehlung: vor der Geburt klären, wie Ihr Kind versichert wird";
+  const answers = (familie: string, e1: string, e2?: string) => ({
+    ...born,
+    familie: [familie],
+    e1_versicherung: [e1],
+    ...(e2 && { e2_versicherung: [e2] }),
+  });
+  const ALL =
+    "Familienversicherung (je nach Einkommen): bald anmelden; privat: bis 12.02.2027; freiwillig gesetzlich: bis 12.03.2027";
+
+  it.each([
+    ["all GKV", answers("verheiratet", "gesetzlich", "gesetzlich"), undefined],
+    ["single parent, GKV", answers("allein", "gesetzlich"), undefined],
+    ["all PKV", answers("verheiratet", "privat", "privat"), "bis 12.02.2027"],
+    ["single parent, PKV", answers("allein", "privat"), "bis 12.02.2027"],
+    [
+      "one each, not married",
+      answers("paar", "gesetzlich", "privat"),
+      "Familienversicherung: bald anmelden; privat: bis 12.02.2027",
+    ],
+    ["one each, married", answers("verheiratet", "privat", "gesetzlich"), ALL],
+    ["not known, married", answers("verheiratet", "weiss_nicht", "weiss_nicht"), ALL],
+    [
+      "not known, single parent",
+      answers("allein", "weiss_nicht"),
+      "Familienversicherung: bald anmelden; privat: bis 12.02.2027",
+    ],
+    ["not answered", born, ALL],
+  ])("shows what is possible: %s", (_, given, text) => {
+    expect(deadlineText(task(25), given)).toBe(text);
+    expect(recommendationText(task(25), given)).toBe(
+      text ? RECOMMENDATION : "Empfehlung: bald anmelden (Familienversicherung)",
+    );
+  });
+
+  it("has only expired if no way is left", () => {
+    const pkv = answers("verheiratet", "privat", "privat");
+    const mixed = answers("verheiratet", "privat", "gesetzlich");
+    const gkv = answers("verheiratet", "gesetzlich", "gesetzlich");
+
+    expect(deadlineStatus(task(25), pkv, "2027-02-12")).toBe("soon");
+    expect(deadlineStatus(task(25), pkv, "2027-02-13")).toBe("expired");
+    // The next deadline counts, then the Familienversicherung is still possible
+    expect(deadlineStatus(task(25), mixed, "2027-02-12")).toBe("soon");
+    expect(deadlineStatus(task(25), mixed, "2027-03-12")).toBe("soon");
+    expect(deadlineStatus(task(25), mixed, "2027-03-13")).toBeUndefined();
+    expect(deadlineStatus(task(25), gkv, "2027-02-12")).toBeUndefined();
+  });
+});
+
 describe("recommendationText", () => {
   it("computes the recommended dates, or shows the recommendation as written", () => {
     expect(recommendationText(task(19), expected)).toBe("Empfehlung: 24.10.2026 bis 31.10.2026");
@@ -145,10 +196,6 @@ describe("recommendationText", () => {
     // Babyerstausstattung: possible from 13 weeks before the ET, best until 8 weeks before
     expect(deadlineText(task(10), expected)).toBe("ab 12.09.2026");
     expect(recommendationText(task(10), expected)).toBe("Empfehlung: bis 17.10.2026");
-    expect(deadlineText(task(25), born)).toBe("bis 12.02.2027");
-    expect(recommendationText(task(25), born)).toBe(
-      "Empfehlung: vor der Geburt klären, wie Ihr Kind versichert wird",
-    );
   });
 });
 

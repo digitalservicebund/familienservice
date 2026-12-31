@@ -13,11 +13,11 @@
  * other text (e.g. "spätestens 7 Wochen vor Beginn der Elternzeit") and every text while there is
  * no date. Dates are YYYY-MM-DD, as stored.
  *
- * A deadline can depend on the answers and have more text around the computed part, see
- * ConditionalDeadline in ./types.ts.
+ * A deadline can depend on the answers, and there can be several, see ConditionalDeadline and
+ * DeadlineOption in ./types.ts.
  */
 import { type Answers, evaluate } from "./engine";
-import type { Offset, Task } from "./types";
+import type { DeadlineOption, Offset, Task } from "./types";
 
 /** "Frist läuft bald ab": this many days before a deadline */
 export const SOON_DAYS = 28;
@@ -155,6 +155,27 @@ function dates(text: string, answers: Answers): string | undefined {
 /** The part of a conditional deadline that is computed */
 const COMPUTED_PART = /\{(.+?)\}/;
 
+function possibleOptions(options: DeadlineOption[], answers: Answers): DeadlineOption[] {
+  return options.filter(({ onlyIf }) => evaluate(onlyIf, answers) !== "unmet");
+}
+
+/**
+ * E.g. "Familienversicherung: bald anmelden; privat: bis 12.02.2027", or just "bis 12.02.2027" if
+ * there is only one way. Nothing if none of them has a fixed deadline.
+ */
+function optionsText(options: DeadlineOption[], answers: Answers): string | undefined {
+  const possible = possibleOptions(options, answers);
+  if (!possible.some(({ text }) => parseSpan(text))) return undefined;
+  const withDates = (text: string) => dates(text, answers) ?? text;
+  if (possible.length === 1) return withDates(possible[0].text);
+  return possible
+    .map(({ name, text, note }) => {
+      const noted = note && evaluate(note.onlyIf, answers) !== "unmet" ? ` (${note.text})` : "";
+      return `${name}${noted}: ${withDates(text)}`;
+    })
+    .join("; ");
+}
+
 /**
  * The card's date field: the deadline as dates, or as written. Without answers it is what the server
  * renders.
@@ -163,6 +184,7 @@ export function deadlineText({ deadline }: Task, answers: Answers): string | und
   if (deadline === undefined || typeof deadline === "string") {
     return deadline && (dates(deadline, answers) ?? deadline);
   }
+  if (Array.isArray(deadline)) return optionsText(deadline, answers);
   const { text, onlyIf, forWhom } = deadline;
   const status = evaluate(onlyIf, answers);
   if (status === "unmet") return undefined;
@@ -170,25 +192,35 @@ export function deadlineText({ deadline }: Task, answers: Answers): string | und
   return text.replace(COMPUTED_PART, (_, part: string) => dates(part, answers) ?? part);
 }
 
-/** The text that says when the deadline ends, if there is one with these answers */
-function computedPart({ deadline }: Task, answers: Answers): string | undefined {
-  if (deadline === undefined || typeof deadline === "string") return deadline;
-  if (evaluate(deadline.onlyIf, answers) !== "met") return undefined;
-  return COMPUTED_PART.exec(deadline.text)?.[1];
+/**
+ * The texts that say when the deadline ends, if there is one with these answers, and whether it is
+ * too late after the last one.
+ */
+function deadlineEnds({ deadline }: Task, answers: Answers): { texts: string[]; final: boolean } {
+  if (deadline === undefined) return { texts: [], final: false };
+  if (typeof deadline === "string") return { texts: [deadline], final: true };
+  if (Array.isArray(deadline)) {
+    const possible = possibleOptions(deadline, answers).map(({ text }) => text);
+    const texts = possible.filter((text) => parseSpan(text));
+    // A way without a fixed deadline stays possible
+    return { texts, final: texts.length === possible.length };
+  }
+  const part = COMPUTED_PART.exec(deadline.text)?.[1];
+  const applies = part && evaluate(deadline.onlyIf, answers) === "met";
+  return { texts: applies ? [part] : [], final: !deadline.neverExpires };
 }
 
 /** The recommendation, e.g. "Empfehlung: bis 31.10.2026" or "Empfehlung: so früh wie möglich" */
 export function recommendationText(task: Task, answers: Answers): string | undefined {
-  return (
-    task.recommendation &&
-    `Empfehlung: ${dates(task.recommendation, answers) ?? task.recommendation}`
-  );
+  const { recommendationWithoutDeadline: other } = task;
+  const text = other && !deadlineText(task, answers) ? other : task.recommendation;
+  return text && `Empfehlung: ${dates(text, answers) ?? text}`;
 }
 
 /**
- * Only a deadline with an end date expires; "soon" within SOON_DAYS before it. While the child is
- * overdue, a deadline relative to the birth doesn't expire: it depends on the real birthday, which
- * is still to come.
+ * Only a deadline with an end date expires; "soon" within SOON_DAYS before it. Of several, the next
+ * one counts, and only after the last one it has expired. While the child is overdue, a deadline
+ * relative to the birth doesn't expire: it depends on the real birthday, which is still to come.
  */
 export function deadlineStatus(
   task: Task,
@@ -196,15 +228,19 @@ export function deadlineStatus(
   on: string = today(),
 ): DeadlineStatus | undefined {
   const date = bezugsdatum(answers);
-  const text = computedPart(task, answers);
-  const until = text && computableSpan(text, answers)?.until;
-  if (!date || !until) return undefined;
-  const end = addOffset(date, until);
-  if (end < on) {
+  if (!date) return undefined;
+  const { texts, final } = deadlineEnds(task, answers);
+  const ends = texts
+    .flatMap((text) => computableSpan(text, answers)?.until ?? [])
+    .map((until) => addOffset(date, until))
+    .sort();
+  if (ends.length === 0) return undefined;
+  const next = ends.find((end) => end >= on);
+  if (!next) {
     const overdue = answers.kind_geboren?.[0] === "nein" && !isDueDateLongPast(date, on);
-    const neverExpires = typeof task.deadline === "object" && task.deadline.neverExpires;
-    return neverExpires || (overdue && /\bGeburt\b/.test(text)) ? undefined : "expired";
+    const waitsForBirth = overdue && texts.some((text) => /\bGeburt\b/.test(text));
+    return final && !waitsForBirth ? "expired" : undefined;
   }
-  const daysLeft = (toUtc(end).getTime() - toUtc(on).getTime()) / 86_400_000;
+  const daysLeft = (toUtc(next).getTime() - toUtc(on).getTime()) / 86_400_000;
   return daysLeft <= SOON_DAYS ? "soon" : undefined;
 }
