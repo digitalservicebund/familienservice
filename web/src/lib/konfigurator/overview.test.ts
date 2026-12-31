@@ -2,7 +2,15 @@ import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
 
 import { facts, rules } from "./data";
-import { connector, factsOf, followUps, initOverview, tasksOf, visibleLabels } from "./overview";
+import {
+  conditionalOptions,
+  connector,
+  factsOf,
+  followUps,
+  initOverview,
+  tasksOf,
+  visibleLabels,
+} from "./overview";
 import type { Expression, Fact } from "./types";
 
 const fact = (key: string) => facts.find((other) => other.key === key)!;
@@ -33,7 +41,7 @@ describe("overview", () => {
   it("finds the follow-up questions and the answers that lead to them", () => {
     const keys = (key: string) =>
       followUps(fact(key)).map(({ answers, facts: next }) => [answers, next.map((f) => f.key)]);
-    expect(keys("kind_geboren")).toEqual([[["Ja"], ["besonderheiten"]]]);
+    expect(keys("kind_geboren")).toEqual([]);
     expect(keys("einkommen")).toEqual([
       [["Es ist knapp oder reicht nicht", "Möchte ich nicht sagen"], ["buergergeld"]],
     ]);
@@ -52,6 +60,13 @@ describe("overview", () => {
     expect(keys("e1_erwerb")).toEqual([]);
   });
 
+  it("finds the answers that are only offered after another answer", () => {
+    expect(conditionalOptions(fact("besonderheiten"))).toEqual([
+      { label: "Frühgeburt", after: "Kind schon geboren: Ja" },
+    ]);
+    expect(conditionalOptions(fact("familie"))).toEqual([]);
+  });
+
   it("has a place in the tree for every question", () => {
     const withFollowUps = (other: Fact): Fact[] => [
       other,
@@ -67,7 +82,7 @@ describe("overview", () => {
       "e1_erwerb",
       "e2_erwerb",
     ]);
-    expect(tasksOf(fact("buergergeld")).map(({ id }) => id)).toEqual([9, 41]);
+    expect(tasksOf(fact("buergergeld")).map(({ id }) => id)).toEqual([9, 40, 41, 48]);
     expect(tasksOf(fact("e2_versicherung"))).toEqual([]);
   });
 

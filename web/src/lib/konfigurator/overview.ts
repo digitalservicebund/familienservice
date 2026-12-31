@@ -59,6 +59,15 @@ export function followUps(fact: Fact): { answers: string[]; facts: Fact[] }[] {
   return [...branches.values()];
 }
 
+/** The answers of a question that are only offered after certain answers to another one */
+export function conditionalOptions(fact: Fact): { label: string; after: string }[] {
+  return fact.answerOptions.flatMap(({ label, askIf }) => {
+    const askedAfter = askIf && trigger(askIf);
+    if (!askedAfter) return [];
+    return [{ label, after: `${factLabel(askedAfter.fact)}: ${askedAfter.answers.join(", ")}` }];
+  });
+}
+
 /** The questions an expression depends on, each once */
 export function factsOf(expression: Expression): Fact[] {
   if ("fact" in expression) return [expression.fact];

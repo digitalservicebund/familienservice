@@ -74,8 +74,29 @@ describe("Konfigurator storage", () => {
     expect(sanitizeAnswers({ einkommen: ["reicht"], buergergeld: ["ja"] })).toEqual({
       einkommen: ["reicht"],
     });
-    expect(sanitizeAnswers({ kind_geboren: ["nein"], besonderheiten: ["mehrlinge"] })).toEqual({
+  });
+
+  it("keeps no answer that can't be combined next to others", () => {
+    expect(sanitizeAnswers({ e1_erwerb: ["minijob", "weiss_nicht"] })).toEqual({
+      e1_erwerb: ["minijob"],
+    });
+    expect(sanitizeAnswers({ besonderheiten: ["keine", "mehrlinge", "behinderung"] })).toEqual({
+      besonderheiten: ["mehrlinge", "behinderung"],
+    });
+    expect(sanitizeAnswers({ besonderheiten: ["keine"] })).toEqual({ besonderheiten: ["keine"] });
+  });
+
+  it("drops an answer that is not offered, e.g. Frühgeburt before the birth", () => {
+    expect(
+      sanitizeAnswers({ kind_geboren: ["nein"], besonderheiten: ["mehrlinge", "fruehgeburt"] }),
+    ).toEqual({ kind_geboren: ["nein"], besonderheiten: ["mehrlinge"] });
+    // Nothing left: the question is asked again
+    expect(sanitizeAnswers({ kind_geboren: ["nein"], besonderheiten: ["fruehgeburt"] })).toEqual({
       kind_geboren: ["nein"],
+    });
+    expect(sanitizeAnswers({ kind_geboren: ["ja"], besonderheiten: ["fruehgeburt"] })).toEqual({
+      kind_geboren: ["ja"],
+      besonderheiten: ["fruehgeburt"],
     });
   });
 
@@ -152,9 +173,9 @@ describe("nextPath and previousPath", () => {
   it("start at the intro and end at the result", () => {
     expect(previousPath(facts[0], {})).toBe("/konfigurator");
     expect(nextPath(facts.at(-1)!, {})).toBe("/konfigurator/ergebnis");
-    // Before the birth, the last question is skipped
+    // The last question is asked before the birth too
     expect(nextPath(fact("einkommen"), { kind_geboren: ["nein"], einkommen: ["reicht"] })).toBe(
-      "/konfigurator/ergebnis",
+      "/konfigurator/besonderheiten",
     );
   });
 });

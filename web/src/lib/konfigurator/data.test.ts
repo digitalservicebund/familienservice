@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { facts, rules, tasks } from "./data";
 import { parseSpan } from "./deadline";
-import type { Condition, Expression } from "./types";
+import type { Condition, Expression, Task } from "./types";
 
 function conditionsOf(expression: Expression): Condition[] {
   if ("fact" in expression) return [expression];
@@ -12,7 +12,10 @@ function conditionsOf(expression: Expression): Condition[] {
   return ("all" in expression ? expression.all : expression.any).flatMap(conditionsOf);
 }
 
-const ruleConditions = Object.values(rules).flatMap((rule) => conditionsOf(rule.condition));
+const ruleConditions = Object.values(rules).flatMap(({ condition, certainIf }) => [
+  ...conditionsOf(condition),
+  ...(certainIf ? conditionsOf(certainIf) : []),
+]);
 
 describe("Konfigurator data", () => {
   it("has unique keys", () => {
@@ -43,10 +46,10 @@ describe("Konfigurator data", () => {
     for (const condition of ruleConditions) expect(facts).toContain(condition.fact);
   });
 
-  it("only skips a question depending on the questions before it", () => {
+  it("only skips a question or an answer depending on the questions before it", () => {
     facts.forEach((fact, index) => {
-      if (!fact.askIf) return;
-      for (const condition of conditionsOf(fact.askIf)) {
+      const askIfs = [fact, ...fact.answerOptions].flatMap(({ askIf }) => askIf ?? []);
+      for (const condition of askIfs.flatMap(conditionsOf)) {
         expect(facts.slice(0, index), fact.key).toContain(condition.fact);
       }
     });
@@ -55,7 +58,9 @@ describe("Konfigurator data", () => {
   it("has known matching values for every condition", () => {
     const conditions = [
       ...ruleConditions,
-      ...facts.flatMap((fact) => (fact.askIf ? conditionsOf(fact.askIf) : [])),
+      ...facts
+        .flatMap((fact) => [fact, ...fact.answerOptions])
+        .flatMap(({ askIf }) => (askIf ? conditionsOf(askIf) : [])),
     ];
     for (const condition of conditions) {
       expect(condition.matchingValues, condition.fact.key).not.toHaveLength(0);
@@ -71,15 +76,30 @@ describe("Konfigurator data", () => {
     }
   });
 
-  it("uses every rule for a checklist step, but those for the detail view", () => {
+  it("can't combine Weiß ich nicht and Nichts davon with other answers", () => {
+    for (const { key, type, answerOptions } of facts) {
+      const exclusive = answerOptions
+        .filter((option) => option.exclusive)
+        .map(({ label }) => label);
+      const expected = answerOptions
+        .map(({ label }) => label)
+        .filter((label) =>
+          ["Weiß ich nicht", "Möchte ich nicht sagen", "Nichts davon"].includes(label),
+        );
+      // With a single answer there is nothing to combine
+      expect(exclusive, key).toEqual(type === "multiple" ? expected : []);
+    }
+  });
+
+  it("uses every rule for a checklist step, but those for the deadline of step 25", () => {
     const usedRules = tasks.map((task) => task.rule);
-    const forDetailView = [
+    const forDeadline = [
       rules.FAMILIENVERSICHERUNG_EINKOMMENSABHAENGIG,
       rules.PRIVAT_VERSICHERT,
       rules.GKV_MOEGLICH,
     ];
     for (const rule of Object.values(rules)) {
-      if (forDetailView.includes(rule)) expect(usedRules, rule.key).not.toContain(rule);
+      if (forDeadline.includes(rule)) expect(usedRules, rule.key).not.toContain(rule);
       else expect(usedRules, rule.key).toContain(rule);
     }
   });
@@ -90,10 +110,25 @@ describe("Konfigurator data", () => {
     ]);
   });
 
+  it("sends students and pupils to their school or university, not only to an employer", () => {
+    for (const id of [3, 20, 22, 38]) {
+      expect(tasks.find((task) => task.id === id)?.where, String(id)).toBe(
+        "Arbeitgeber, Schule oder Hochschule",
+      );
+    }
+  });
+
   it("computes the deadlines and recommendations written relative to the ET or the birth", () => {
     const computed = (text?: string) => text !== undefined && parseSpan(text) !== undefined;
 
-    expect(tasks.filter((task) => computed(task.deadline)).map((task) => task.id)).toEqual([
+    /** Also the part in braces, or each of several deadlines, if they depend on the answers */
+    const texts = ({ deadline }: Task) => {
+      if (typeof deadline !== "object") return [deadline];
+      if ("options" in deadline) return deadline.options.map(({ text }) => text);
+      return [/\{(.+)\}/.exec(deadline.text)?.[1]];
+    };
+
+    expect(tasks.filter((task) => texts(task).some(computed)).map((task) => task.id)).toEqual([
       8, 9, 10, 18, 20, 22, 23, 25, 27, 34, 35,
     ]);
     expect(tasks.filter((task) => computed(task.recommendation)).map((task) => task.id)).toEqual([

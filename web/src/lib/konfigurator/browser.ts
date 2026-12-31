@@ -9,6 +9,7 @@
 import { type Checklist, createChecklist, dispatchChecklistCreated } from "./checklist";
 import {
   dateFromParts,
+  deadlineList,
   deadlineStatus,
   deadlineText,
   formatDate,
@@ -16,7 +17,7 @@ import {
   recommendationText,
   today,
 } from "./deadline";
-import { type Answers, unknownFacts } from "./engine";
+import { type Answers, isAsked, mayNotApply, unknownFacts } from "./engine";
 import { answersFromFragment, shareUrl } from "./share";
 import { clearAnswers, loadAnswers, loadMarks, saveAnswers, saveMark } from "./storage";
 import type { Fact, Task, TaskMark } from "./types";
@@ -157,6 +158,20 @@ function showProgress(root: ParentNode, fact: Fact, answers: Answers): void {
   element.hidden = false;
 }
 
+/** Choosing e.g. "Nichts davon" removes the other choices, and choosing another one removes it. */
+function initExclusiveOptions(fact: Fact, inputs: HTMLInputElement[]): void {
+  const isExclusive = ({ value }: HTMLInputElement) =>
+    fact.answerOptions.some((option) => option.value === value && option.exclusive);
+  for (const input of inputs) {
+    input.addEventListener("change", () => {
+      if (!input.checked) return;
+      for (const other of inputs) {
+        if (other !== input && (isExclusive(input) || isExclusive(other))) other.checked = false;
+      }
+    });
+  }
+}
+
 /**
  * Question page: preselects the stored answer, stores the chosen one and goes on to the next
  * question that is asked with the answers (see Fact.askIf). The back link leads to the previous one.
@@ -170,6 +185,12 @@ export function initFactPage(
   const form = root.querySelector<HTMLFormElement>("form[data-konfigurator-fact]");
   const fact = facts.find((other) => other.key === form?.dataset.konfiguratorFact);
   if (!form || !fact) return;
+
+  // E.g. no "Frühgeburt" before the birth
+  for (const option of fact.answerOptions) {
+    if (isAsked(option, loadAnswers())) continue;
+    form.querySelector(`input[value="${option.value}"]`)?.closest(".kern-form-check")?.remove();
+  }
 
   const inputs =
     fact.type === "date"
@@ -185,6 +206,8 @@ export function initFactPage(
   } else {
     for (const input of inputs) input.checked = stored.includes(input.value);
   }
+
+  if (fact.type === "multiple") initExclusiveOptions(fact, inputs);
 
   const back = root.querySelector<HTMLAnchorElement>("[data-konfigurator-back]");
   if (back) back.href = previousPath(fact, loadAnswers());
@@ -254,6 +277,16 @@ function updateCard(card: HTMLElement, answers: Answers, on: string, mark?: Task
     deadline.hidden = !text;
     deadlineTextElement.textContent = text ?? "";
   }
+  const list = card.querySelector<HTMLElement>("[data-deadline-list]");
+  if (list) {
+    const items = deadlineList(task, answers).map((item) => {
+      const element = list.ownerDocument.createElement("li");
+      element.textContent = item;
+      return element;
+    });
+    list.replaceChildren(...items);
+    list.hidden = items.length === 0;
+  }
 
   const status = mark ? undefined : deadlineStatus(task, answers, on);
   for (const badge of card.querySelectorAll<HTMLElement>("[data-status]")) {
@@ -269,7 +302,7 @@ function updateCard(card: HTMLElement, answers: Answers, on: string, mark?: Task
   }
 
   const uncertainElement = card.querySelector<HTMLElement>("[data-uncertain]");
-  if (uncertainElement) uncertainElement.hidden = unknownFacts(task, answers).length === 0;
+  if (uncertainElement) uncertainElement.hidden = !mayNotApply(task, answers);
 
   const footer = card.querySelector<HTMLElement>("[data-card-footer]");
   if (footer) footer.hidden = !status;
@@ -329,7 +362,7 @@ export function initTaskPage(
 
 /**
  * Explains why some of the shown steps may not apply: names the questions with the unknown answers.
- * Hidden if every shown step applies for sure.
+ * Hidden if there are none. Steps that may not apply for another reason only say so on their card.
  */
 function showUnknownNotice(root: ParentNode, shown: Task[], answers: Answers): void {
   const notice = root.querySelector<HTMLElement>("[data-unknown-notice]");

@@ -1,4 +1,4 @@
-# Stillen dem Arbeitgeber mitteilen
+# Stillen dem Arbeitgeber, der Schule oder der Hochschule mitteilen
 
 ## Einleitung
 
@@ -12,7 +12,7 @@ Persönliche Entscheidung
 
 ## Wo
 
-Arbeitgeber
+Arbeitgeber, Schule oder Hochschule
 
 Ihr Arbeitgeber muss gegebenenfalls Schutzmaßnahmen festlegen und umsetzen
 

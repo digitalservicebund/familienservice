@@ -15,7 +15,7 @@ Astro.response.headers.set("X-Robots-Tag", "noindex");
 const beforeBirthLabel = "Nur vor Geburt relevant";
 const alwaysVisible = tasks.filter((task) => !task.rule);
 const dependent = tasks.flatMap(({ id, title, rule, beforeBirth }) =>
-  rule ? [{ id, title, beforeBirth, condition: rule.condition }] : [],
+  rule ? [{ id, title, beforeBirth, condition: rule.condition, certainIf: rule.certainIf }] : [],
 );
 const firstQuestions = facts.filter((fact) => !fact.askIf);
 const filterFacts = facts.filter((fact) => tasksOf(fact).length > 0);
@@ -57,7 +57,7 @@ const filterFacts = facts.filter((fact) => tasksOf(fact).length > 0);
         Abhängig von Antworten ({dependent.length})
       </h2>
     </div>
-    {dependent.map(({ id, title, beforeBirth, condition }) => (
+    {dependent.map(({ id, title, beforeBirth, condition, certainIf }) => (
       <Summary
         number={id}
         title={title}
@@ -70,6 +70,14 @@ const filterFacts = facts.filter((fact) => tasksOf(fact).length > 0);
         <div>
           <p class="kern-sr-only">Sichtbar bei:</p>
           <RuleView expression={condition} />
+          {certainIf && (
+            <Fragment>
+              <BodyText>
+                Sicher nur bei den folgenden Antworten, sonst mit „Trifft vielleicht zu“:
+              </BodyText>
+              <RuleView expression={certainIf} />
+            </Fragment>
+          )}
         </div>
       </Summary>
     ))}

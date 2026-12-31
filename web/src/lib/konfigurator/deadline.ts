@@ -3,7 +3,7 @@
  * they are computed from the Bezugsdatum (bezugsdatum: the expected date of birth, or the birthday
  * once the child is born):
  *
- *   ab 27 Wochen vor ET            -> ab 06.06.2026
+ *   ab 28 Wochen vor ET            -> ab 30.05.2026
  *   bis 1 Woche nach der Geburt    -> bis 19.12.2026
  *   7 bis 6 Wochen vor ET          -> 24.10.2026 bis 31.10.2026
  *   bis zur Geburt                 -> bis 12.12.2026
@@ -12,9 +12,12 @@
  * birthday and the ET is unknown: texts relative to the ET are then shown as written. So are any
  * other text (e.g. "spätestens 7 Wochen vor Beginn der Elternzeit") and every text while there is
  * no date. Dates are YYYY-MM-DD, as stored.
+ *
+ * A deadline can depend on the answers, and there can be several, see ConditionalDeadline and
+ * DeadlineOptions in ./types.ts.
  */
-import type { Answers } from "./engine";
-import type { Offset, Task } from "./types";
+import { type Answers, evaluate } from "./engine";
+import type { DeadlineOption, DeadlineOptions, Offset, Task } from "./types";
 
 /** "Frist läuft bald ab": this many days before a deadline */
 export const SOON_DAYS = 28;
@@ -149,23 +152,74 @@ function dates(text: string, answers: Answers): string | undefined {
   return start ? `ab ${start}` : `bis ${end}`;
 }
 
-/** The card's date field: the deadline as dates, or as written */
-export function deadlineText(task: Task, answers: Answers): string | undefined {
-  return task.deadline && (dates(task.deadline, answers) ?? task.deadline);
+/** The part of a conditional deadline that is computed */
+const COMPUTED_PART = /\{(.+?)\}/;
+
+function possibleOptions(options: DeadlineOption[], answers: Answers): DeadlineOption[] {
+  return options.filter(({ onlyIf }) => evaluate(onlyIf, answers) !== "unmet");
+}
+
+/** With several ways to do a step: each with its deadline, e.g. "Private Versicherung: bis …" */
+export function deadlineList({ deadline }: Task, answers: Answers): string[] {
+  if (typeof deadline !== "object" || !("options" in deadline)) return [];
+  const possible = possibleOptions(deadline.options, answers);
+  if (possible.length < 2) return [];
+  return possible.map(({ name, text }) => `${name}: ${dates(text, answers) ?? text}`);
+}
+
+/** The text above the list, or the deadline of the only way. Nothing if that one has none. */
+function optionsText({ intro, options }: DeadlineOptions, answers: Answers): string | undefined {
+  const possible = possibleOptions(options, answers);
+  if (possible.length > 1) return intro;
+  const [only] = possible;
+  return only && parseSpan(only.text) && (dates(only.text, answers) ?? only.text);
+}
+
+/**
+ * The card's date field: the deadline as dates, or as written. Without answers it is what the server
+ * renders. See also deadlineList.
+ */
+export function deadlineText({ deadline }: Task, answers: Answers): string | undefined {
+  if (deadline === undefined || typeof deadline === "string") {
+    return deadline && (dates(deadline, answers) ?? deadline);
+  }
+  if ("options" in deadline) return optionsText(deadline, answers);
+  const { text, onlyIf, forWhom } = deadline;
+  const status = evaluate(onlyIf, answers);
+  if (status === "unmet") return undefined;
+  if (status === "open") return `${forWhom}: ${text.replace(COMPUTED_PART, "$1")}`;
+  return text.replace(COMPUTED_PART, (_, part: string) => dates(part, answers) ?? part);
+}
+
+/**
+ * The texts that say when the deadline ends, if there is one with these answers, and whether it is
+ * too late after the last one.
+ */
+function deadlineEnds({ deadline }: Task, answers: Answers): { texts: string[]; final: boolean } {
+  if (deadline === undefined) return { texts: [], final: false };
+  if (typeof deadline === "string") return { texts: [deadline], final: true };
+  if ("options" in deadline) {
+    const possible = possibleOptions(deadline.options, answers).map(({ text }) => text);
+    const texts = possible.filter((text) => parseSpan(text));
+    // A way without a fixed deadline stays possible
+    return { texts, final: texts.length === possible.length };
+  }
+  const part = COMPUTED_PART.exec(deadline.text)?.[1];
+  const applies = part && evaluate(deadline.onlyIf, answers) === "met";
+  return { texts: applies ? [part] : [], final: !deadline.neverExpires };
 }
 
 /** The recommendation, e.g. "Empfehlung: bis 31.10.2026" or "Empfehlung: so früh wie möglich" */
 export function recommendationText(task: Task, answers: Answers): string | undefined {
-  return (
-    task.recommendation &&
-    `Empfehlung: ${dates(task.recommendation, answers) ?? task.recommendation}`
-  );
+  const { recommendationWithoutDeadline: other } = task;
+  const text = other && !deadlineText(task, answers) ? other : task.recommendation;
+  return text && `Empfehlung: ${dates(text, answers) ?? text}`;
 }
 
 /**
- * Only a deadline with an end date expires; "soon" within SOON_DAYS before it. While the child is
- * overdue, a deadline relative to the birth doesn't expire: it depends on the real birthday, which
- * is still to come.
+ * Only a deadline with an end date expires; "soon" within SOON_DAYS before it. Of several, the next
+ * one counts, and only after the last one it has expired. While the child is overdue, a deadline
+ * relative to the birth doesn't expire: it depends on the real birthday, which is still to come.
  */
 export function deadlineStatus(
   task: Task,
@@ -173,13 +227,19 @@ export function deadlineStatus(
   on: string = today(),
 ): DeadlineStatus | undefined {
   const date = bezugsdatum(answers);
-  const until = task.deadline && computableSpan(task.deadline, answers)?.until;
-  if (!date || !until) return undefined;
-  const end = addOffset(date, until);
-  if (end < on) {
+  if (!date) return undefined;
+  const { texts, final } = deadlineEnds(task, answers);
+  const ends = texts
+    .flatMap((text) => computableSpan(text, answers)?.until ?? [])
+    .map((until) => addOffset(date, until))
+    .sort();
+  if (ends.length === 0) return undefined;
+  const next = ends.find((end) => end >= on);
+  if (!next) {
     const overdue = answers.kind_geboren?.[0] === "nein" && !isDueDateLongPast(date, on);
-    return overdue && /\bGeburt\b/.test(task.deadline ?? "") ? undefined : "expired";
+    const waitsForBirth = overdue && texts.some((text) => /\bGeburt\b/.test(text));
+    return final && !waitsForBirth ? "expired" : undefined;
   }
-  const daysLeft = (toUtc(end).getTime() - toUtc(on).getTime()) / 86_400_000;
+  const daysLeft = (toUtc(next).getTime() - toUtc(on).getTime()) / 86_400_000;
   return daysLeft <= SOON_DAYS ? "soon" : undefined;
 }

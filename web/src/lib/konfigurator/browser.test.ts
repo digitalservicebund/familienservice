@@ -128,6 +128,41 @@ describe("question page", () => {
     expect(navigate).toHaveBeenCalledWith("/konfigurator/e1_versicherung");
   });
 
+  it.each([
+    ["nein", false],
+    ["ja", true],
+  ])("offers Frühgeburt only once the child is born: %s", async (born, offered) => {
+    await show(FactPage, { fact: "besonderheiten" });
+    saveAnswers({ kind_geboren: [born] });
+
+    initFactPage(document, { navigate: vi.fn() });
+
+    const labels = [...document.querySelectorAll("form label")].map((l) => l.textContent?.trim());
+    expect(labels).toContain("Zwillinge oder Mehrlinge");
+    expect(labels).toContain("Behinderung des Kindes");
+    expect(labels.includes("Frühgeburt")).toBe(offered);
+  });
+
+  it.each([
+    ["besonderheiten", "keine", ["mehrlinge", "behinderung"]],
+    ["e1_erwerb", "weiss_nicht", ["angestellt", "minijob"]],
+    ["e2_erwerb", "weiss_nicht", ["angestellt", "minijob"]],
+  ])("can't combine some answers with others: %s", async (fact, exclusive, others) => {
+    await show(FactPage, { fact });
+    initFactPage(document, { navigate: vi.fn() });
+    const click = (value: string) =>
+      document.querySelector<HTMLInputElement>(`input[value="${value}"]`)!.click();
+    const checked = () =>
+      [...document.querySelectorAll<HTMLInputElement>("input:checked")].map(({ value }) => value);
+
+    for (const other of others) click(other);
+    expect(checked()).toEqual(others);
+    click(exclusive);
+    expect(checked()).toEqual([exclusive]);
+    click(others[0]);
+    expect(checked()).toEqual([others[0]]);
+  });
+
   it("asks for at least one answer to a multiple choice question", async () => {
     await show(FactPage, { fact: "besonderheiten" });
     const navigate = vi.fn();
@@ -278,8 +313,8 @@ describe("question page", () => {
   it.each([
     // Nothing decided yet: every question may be asked
     ["kind_geboren", {}, "Frage 1 von 10", 1, 10],
-    // Not born: no question about Besonderheiten
-    ["bezugsdatum", { kind_geboren: ["nein"] }, "Frage 2 von 9", 2, 9],
+    // Not born: every question may be asked too
+    ["bezugsdatum", { kind_geboren: ["nein"] }, "Frage 2 von 10", 2, 10],
     // Single parent: no questions about the other parent
     ["e1_versicherung", { kind_geboren: ["ja"], familie: ["allein"] }, "Frage 5 von 8", 5, 8],
     // The last question
@@ -321,6 +356,31 @@ describe("detail page of a step", () => {
     initTaskPage(document);
 
     expect(visible("[data-deadline-text]")).toEqual(["bis 12.06.2027"]);
+  });
+
+  it("lists several deadlines, or shows the only one", async () => {
+    const deadlines = async (e1: string, e2: string) => {
+      await show(TaskPage, { id: "25" });
+      saveAnswers({
+        kind_geboren: ["ja"],
+        bezugsdatum: ["2026-12-12"],
+        familie: ["paar"],
+        e1_versicherung: [e1],
+        e2_versicherung: [e2],
+      });
+      initTaskPage(document);
+      return [visible("[data-deadline-text]"), visible("[data-deadline-list] li")];
+    };
+
+    expect(await deadlines("gesetzlich", "privat")).toEqual([
+      ["Die Frist hängt davon ab, wie Sie Ihr Kind versichern:"],
+      [
+        "Familienversicherung: keine feste Frist, bald anmelden",
+        "Private Versicherung: bis 12.02.2027",
+      ],
+    ]);
+    expect(await deadlines("privat", "privat")).toEqual([["bis 12.02.2027"], []]);
+    expect(await deadlines("gesetzlich", "gesetzlich")).toEqual([[], []]);
   });
 
   it("shows the deadline as written without answers", async () => {
@@ -477,7 +537,7 @@ describe("result page", () => {
 
     const current = titles("[data-tasks]");
     expect(visible("[data-task-count]")).toEqual([`${current.length} Schritte`]);
-    expect(current).toHaveLength(28);
+    expect(current).toHaveLength(27);
 
     const standesamt = card("[data-tasks]", "Geburt beim Standesamt anzeigen und Namen mitteilen");
     expect(standesamt?.textContent).toContain("bis 19.12.2026");
@@ -539,12 +599,26 @@ describe("result page", () => {
     const wohngeld = info("Wohngeld beantragen")!;
     expect(wohngeld.hidden).toBe(false);
     expect(wohngeld.textContent?.replace(/\s+/g, " ").trim()).toBe(
-      "Trifft vielleicht zu: nur relevant für Familien mit wenig Einkommen.",
+      "Trifft vielleicht zu: nur relevant für Familien mit wenig Einkommen, die noch kein Grundsicherungsgeld beziehen.",
     );
     // Applies for sure
     expect(info("Unterhaltsvorschuss beantragen")?.hidden).toBe(true);
     // Applies to everyone
     expect(info("Kindergeld beantragen")).toBeNull();
+  });
+
+  it("says so too if the answers are not enough to be sure, without the notice above", async () => {
+    await show(ResultPage);
+    saveAnswers({ ...single, e1_versicherung: ["gesetzlich"] });
+
+    initResultPage(document, { on: "2026-12-22" });
+
+    const info = card("[data-tasks]", "Mutterschaftsgeld beantragen")!.querySelector<HTMLElement>(
+      "[data-uncertain]",
+    )!;
+    expect(info.hidden).toBe(false);
+    expect(info.textContent).toContain("als Selbstständige mit Anspruch auf Krankengeld");
+    expect(visible("[data-unknown-notice] [data-unknown-questions]")).toEqual([]);
   });
 
   it("explains above the steps which answers are not known, only if there are any", async () => {

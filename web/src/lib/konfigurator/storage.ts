@@ -14,21 +14,25 @@ export const STORAGE_KEY = "familienservice.konfigurator.antworten";
 /** The marked steps ("Als erledigt markieren", "Das brauche ich nicht"), apart from the answers */
 export const MARKS_KEY = "familienservice.konfigurator.schritte";
 
-function knownValues(fact: Fact, given: unknown[]): string[] {
+function knownValues(fact: Fact, given: unknown[], answers: Answers): string[] {
   if (fact.type === "date") {
     return given
       .filter((value): value is string => typeof value === "string" && isDate(value))
       .slice(0, 1);
   }
-  const values = fact.answerOptions
-    .map((answerOption) => answerOption.value)
-    .filter((value) => given.includes(value));
+  const chosen = fact.answerOptions.filter(
+    (answerOption) => isAsked(answerOption, answers) && given.includes(answerOption.value),
+  );
+  // E.g. "Minijob" and "Weiß ich nicht" from an old version: the definite answer counts
+  const combinable = chosen.filter(({ exclusive }) => !exclusive);
+  const values = (combinable.length > 0 ? combinable : chosen).map(({ value }) => value);
   return fact.type === "single" ? values.slice(0, 1) : values;
 }
 
 /**
  * Only known facts and values; anything else (old versions, manual edits) is dropped. So are the
- * answers to skipped questions (see Fact.askIf), e.g. after an earlier answer was changed.
+ * answers to skipped questions and those not offered (see askIf), e.g. after an earlier answer was
+ * changed.
  */
 export function sanitizeAnswers(raw: unknown): Answers {
   const answers: Answers = {};
@@ -37,7 +41,7 @@ export function sanitizeAnswers(raw: unknown): Answers {
   for (const fact of facts) {
     const given: unknown = (raw as Record<string, unknown>)[fact.key];
     if (!Array.isArray(given) || !isAsked(fact, answers)) continue;
-    const values = knownValues(fact, given);
+    const values = knownValues(fact, given, answers);
     if (values.length > 0) answers[fact.key] = values;
   }
   return answers;

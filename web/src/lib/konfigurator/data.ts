@@ -74,7 +74,7 @@ const erwerbOptions = [
   { value: "selbststaendig", label: "Selbstständig" },
   { value: "alg1", label: "Arbeitslos mit Arbeitslosengeld I" },
   { value: "nicht_erwerbstaetig", label: "Gerade nicht erwerbstätig" },
-  { value: "weiss_nicht", label: "Weiß ich nicht" },
+  { value: "weiss_nicht", label: "Weiß ich nicht", exclusive: true },
 ] as const;
 
 const e1Erwerb = defineFact({
@@ -130,7 +130,7 @@ const einkommen = defineFact({
 
 const buergergeld = defineFact({
   key: "buergergeld",
-  question: "Beziehen Sie bereits Bürgergeld?",
+  question: "Beziehen Sie bereits Grundsicherungsgeld (früher Bürgergeld)?",
   type: "single",
   answerOptions: [
     { value: "ja", label: "Ja" },
@@ -146,15 +146,12 @@ const besonderheiten = defineFact({
   type: "multiple",
   answerOptions: [
     { value: "mehrlinge", label: "Zwillinge oder Mehrlinge" },
-    { value: "fruehgeburt", label: "Frühgeburt" },
-    {
-      value: "behinderung",
-      label: "Behinderung oder chronische Erkrankung des Kindes",
-    },
-    { value: "keine", label: "Nichts davon" },
+    // Only known after the birth
+    { value: "fruehgeburt", label: "Frühgeburt", askIf: is(kindGeboren, ["ja"]) },
+    { value: "behinderung", label: "Behinderung des Kindes" },
+    { value: "chronische_erkrankung", label: "Chronische Erkrankung des Kindes" },
+    { value: "keine", label: "Nichts davon", exclusive: true },
   ],
-  // Only known after the birth
-  askIf: is(kindGeboren, ["ja"]),
 });
 
 /** In this order; a question's askIf may only depend on the questions before it */
@@ -181,7 +178,7 @@ export const shortLabels: Record<string, string> = {
   e1_versicherung: "Krankenversicherung Mutter",
   e2_versicherung: "Krankenversicherung anderer Elternteil",
   einkommen: "Einkommen",
-  buergergeld: "Bürgergeld",
+  buergergeld: "Grundsicherungsgeld",
   besonderheiten: "Besonderheiten",
 };
 
@@ -203,13 +200,7 @@ const mutterschutzErwerb = is(e1Erwerb, [
   "studium",
   "beamtet",
 ]);
-const mutterschaftsgeldErwerb = is(e1Erwerb, [
-  "angestellt",
-  "minijob",
-  "ausbildung",
-  "selbststaendig",
-  "alg1",
-]);
+const mutterschaftsgeldErwerb = is(e1Erwerb, ["angestellt", "minijob", "ausbildung", "alg1"]);
 const e1Privat = is(e1Versicherung, ["privat"]);
 const e2Privat = is(e2Versicherung, ["privat"]);
 const e1Gesetzlich = is(e1Versicherung, ["gesetzlich"]);
@@ -220,6 +211,13 @@ export const rules = defineRules({
     description: "Mutterschutz gilt für die Mutter",
     relevantFor: "Mütter in Anstellung, Minijob, Ausbildung, Studium oder Beamtenverhältnis",
     condition: mutterschutzErwerb,
+  },
+  BESCHAEFTIGUNGSVERBOT: {
+    description:
+      "Mutter ist beschäftigt: Lohn oder Bezüge laufen bei einem Beschäftigungsverbot weiter",
+    relevantFor: "Mütter in Anstellung, Minijob, Ausbildung oder Beamtenverhältnis",
+    // Unlike MUTTERSCHUTZ not for students and pupils: they have no employer
+    condition: is(e1Erwerb, ["angestellt", "minijob", "ausbildung", "beamtet"]),
   },
   MUTTERSCHUTZ_VERLAENGERT: {
     description: "Mutterschutz gilt und Mehrlinge, Frühgeburt oder Behinderung",
@@ -232,15 +230,19 @@ export const rules = defineRules({
   MUTTERSCHAFTSGELD: {
     description: "Mutter hat Anspruch auf Mutterschaftsgeld",
     relevantFor:
-      "Mütter in Anstellung, Minijob, Ausbildung, Selbstständigkeit oder mit Arbeitslosengeld I",
-    condition: mutterschaftsgeldErwerb,
+      "Mütter in Anstellung, Minijob oder Ausbildung, mit Arbeitslosengeld I oder als Selbstständige mit Anspruch auf Krankengeld",
+    // Self-employed only: not with a private insurance, with a statutory one only if it includes
+    // Krankengeld, which is not asked
+    condition: any(mutterschaftsgeldErwerb, all(is(e1Erwerb, ["selbststaendig"]), not(e1Privat))),
+    certainIf: mutterschaftsgeldErwerb,
   },
   MUTTERSCHAFTSGELD_KRANKENKASSE: {
     description:
       "Mutterschaftsgeld über die gesetzliche Krankenkasse (die Mutter selbst ist nicht privat versichert)",
-    relevantFor: "Mütter mit Anspruch auf Mutterschaftsgeld, die nicht privat versichert sind",
+    relevantFor: "Mütter, die Mutterschaftsgeld von der gesetzlichen Krankenkasse bekommen",
     // The mother herself must not be privately insured
-    condition: all(mutterschaftsgeldErwerb, not(e1Privat)),
+    condition: all(any(mutterschaftsgeldErwerb, is(e1Erwerb, ["selbststaendig"])), not(e1Privat)),
+    certainIf: mutterschaftsgeldErwerb,
   },
   STEUERKLASSE: {
     description: "Verheiratet und mindestens ein Elternteil lohnsteuerpflichtig",
@@ -285,8 +287,8 @@ export const rules = defineRules({
   // Versicherung des Babys: both GKV -> Familienversicherung; both PKV -> PKV only; one each:
   // Familienversicherung possible, unless married and the PKV parent earns more than the
   // Jahresarbeitsentgeltgrenze (JAEG, 2026: 6.450 € a month) and more than the GKV parent. That is
-  // not asked, but explained in the detail view. No step depends on these three: they are for the
-  // detail view of step 25 (Kind krankenversichern).
+  // not asked, but explained on the detail page. These three hide no step: they decide which
+  // deadlines step 25 (Kind krankenversichern) shows.
   FAMILIENVERSICHERUNG_EINKOMMENSABHAENGIG: {
     description:
       "Verheiratet, ein Elternteil gesetzlich und einer privat versichert: Familienversicherung nur, wenn der privat versicherte Elternteil nicht über der JAEG und mehr als der andere verdient",
@@ -310,14 +312,22 @@ export const rules = defineRules({
     relevantFor: "Familien mit wenig Einkommen",
     condition: is(einkommen, ["knapp"]),
   },
+  BILDUNG_UND_TEILHABE: {
+    description: "Einkommen knapp oder Bezug von Grundsicherungsgeld",
+    relevantFor:
+      "Familien, die zum Beispiel Grundsicherungsgeld, Kinderzuschlag oder Wohngeld bekommen",
+    // Needs another benefit (§ 28 SGB II, § 6b BKGG). Only asked for Grundsicherungsgeld
+    condition: any(is(einkommen, ["knapp"]), is(buergergeld, ["ja"])),
+    certainIf: is(buergergeld, ["ja"]),
+  },
   BUERGERGELD_BEZUG: {
-    description: "Bezieht bereits Bürgergeld",
-    relevantFor: "Familien, die Bürgergeld beziehen",
+    description: "Bezieht bereits Grundsicherungsgeld",
+    relevantFor: "Familien, die Grundsicherungsgeld beziehen",
     condition: is(buergergeld, ["ja"]),
   },
   BUERGERGELD_PRUEFEN: {
-    description: "Einkommen knapp, noch kein Bürgergeld",
-    relevantFor: "Familien mit wenig Einkommen, die noch kein Bürgergeld beziehen",
+    description: "Einkommen knapp, noch kein Grundsicherungsgeld",
+    relevantFor: "Familien mit wenig Einkommen, die noch kein Grundsicherungsgeld beziehen",
     condition: all(is(einkommen, ["knapp"]), not(is(buergergeld, ["ja"]))),
   },
   ELTERNGELD: {
@@ -328,7 +338,7 @@ export const rules = defineRules({
   BEHINDERUNG: {
     description: "Behinderung oder chronische Erkrankung des Kindes",
     relevantFor: "Familien, deren Kind eine Behinderung oder chronische Erkrankung hat",
-    condition: is(besonderheiten, ["behinderung"]),
+    condition: is(besonderheiten, ["behinderung", "chronische_erkrankung"]),
   },
 });
 
@@ -358,11 +368,11 @@ export const tasks: Task[] = [
   },
   {
     id: 3,
-    title: "Schwangerschaft und ET dem Arbeitgeber mitteilen",
+    title: "Schwangerschaft und ET dem Arbeitgeber, der Schule oder der Hochschule mitteilen",
     phase: "schwangerschaft",
     rule: rules.MUTTERSCHUTZ,
     beforeBirth: true,
-    where: "Arbeitgeber",
+    where: "Arbeitgeber, Schule oder Hochschule",
     recommendation: "so früh wie möglich",
     content: "schwangerschaft-und-errechneten-entbindungs-termin-ihrem-arbeitgeber-mitteilen",
   },
@@ -370,7 +380,7 @@ export const tasks: Task[] = [
     id: 4,
     title: "Bei Beschäftigungsverbot: Attest beim Arbeitgeber vorlegen",
     phase: "schwangerschaft",
-    rule: rules.MUTTERSCHUTZ,
+    rule: rules.BESCHAEFTIGUNGSVERBOT,
     beforeBirth: true,
     where: "Arbeitgeber",
     recommendation: "so schnell wie möglich",
@@ -419,7 +429,7 @@ export const tasks: Task[] = [
     rule: rules.BUERGERGELD_BEZUG,
     beforeBirth: true,
     where: "Jobcenter",
-    deadline: "ab 27 Wochen vor ET",
+    deadline: "ab 28 Wochen vor ET",
     content: "leistungen-im-jobcenter",
   },
   {
@@ -518,7 +528,7 @@ export const tasks: Task[] = [
     phase: "schwangerschaft",
     rule: rules.MUTTERSCHUTZ,
     beforeBirth: true,
-    where: "Arbeitgeber (MuSchG)",
+    where: "Arbeitgeber, Schule oder Hochschule",
     deadline: "ab 6 Wochen vor ET",
     content: "mutterschutzfrist",
   },
@@ -535,8 +545,18 @@ export const tasks: Task[] = [
     title: "Verlängerten Mutterschutz klären (12 Wochen)",
     phase: "geburt",
     rule: rules.MUTTERSCHUTZ_VERLAENGERT,
-    where: "Arbeitgeber",
-    deadline: "bis 12 Wochen nach der Geburt",
+    where: "Arbeitgeber, Schule oder Hochschule",
+    // § 3 MuSchG: longer without an application after a Frühgeburt or for Mehrlinge. The diagnosis
+    // has to be in time, the application may still be possible afterwards
+    deadline: {
+      text: "Diagnose {bis 8 Wochen nach der Geburt}, Antrag nötig",
+      onlyIf: all(
+        is(besonderheiten, ["behinderung"]),
+        not(is(besonderheiten, ["mehrlinge", "fruehgeburt"])),
+      ),
+      forWhom: "bei Behinderung des Kindes",
+      neverExpires: true,
+    },
     content: "verlaengerten-mutterschutz-klaeren",
   },
   {
@@ -561,8 +581,29 @@ export const tasks: Task[] = [
     title: "Kind krankenversichern",
     phase: "geburt",
     where: "Krankenkasse",
-    deadline: "bis 2 Monate nach der Geburt",
+    // § 198 VVG, § 9 SGB V
+    deadline: {
+      intro: "Die Frist hängt davon ab, wie Sie Ihr Kind versichern:",
+      options: [
+        {
+          name: "Familienversicherung",
+          text: "keine feste Frist, bald anmelden",
+          onlyIf: rules.GKV_MOEGLICH.condition,
+        },
+        {
+          name: "Private Versicherung",
+          text: "bis 2 Monate nach der Geburt",
+          onlyIf: rules.PRIVAT_VERSICHERT.condition,
+        },
+        {
+          name: "Freiwillige gesetzliche Versicherung, falls die Familienversicherung wegen Ihres Einkommens nicht möglich ist",
+          text: "bis 3 Monate nach der Geburt",
+          onlyIf: rules.FAMILIENVERSICHERUNG_EINKOMMENSABHAENGIG.condition,
+        },
+      ],
+    },
     recommendation: "vor der Geburt klären, wie Ihr Kind versichert wird",
+    recommendationWithoutDeadline: "bald anmelden (Familienversicherung)",
     content: "anmeldung-bei-der-krankenkasse",
   },
   {
@@ -673,11 +714,11 @@ export const tasks: Task[] = [
   },
   {
     id: 38,
-    title: "Stillen dem Arbeitgeber mitteilen",
+    title: "Stillen dem Arbeitgeber, der Schule oder der Hochschule mitteilen",
     phase: "erstes-jahr",
     rule: rules.MUTTERSCHUTZ,
-    where: "Arbeitgeber",
-    recommendation: "vor der Rückkehr an den Arbeitsplatz",
+    where: "Arbeitgeber, Schule oder Hochschule",
+    recommendation: "vor der Rückkehr",
     content: "stillen-dem-arbeitgeber-mitteilen",
   },
   {
@@ -692,7 +733,7 @@ export const tasks: Task[] = [
     id: 40,
     title: "Wohngeld beantragen",
     phase: "durchgehend",
-    rule: rules.EINKOMMEN_GERING,
+    rule: rules.BUERGERGELD_PRUEFEN,
     where: "Wohngeldstelle / Bürgeramt",
     recommendation: "bei Bedarf, gilt ab Antragsmonat",
     content: "wohngeld-beantragen",
@@ -759,7 +800,7 @@ export const tasks: Task[] = [
     id: 48,
     title: "Bildung und Teilhabe beantragen",
     phase: "kleinkind",
-    rule: rules.EINKOMMEN_GERING,
+    rule: rules.BILDUNG_UND_TEILHABE,
     where: "Kommune / Jobcenter",
     recommendation: "mit dem Kita-Start",
     content: "bildung-und-teilhabe-beantragen",
