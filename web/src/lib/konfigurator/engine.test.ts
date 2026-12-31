@@ -344,6 +344,13 @@ describe("getRelevantTasks", () => {
     for (const id of [3, 4, 20, 38, 13, 11, 18, 19, 24, 37, 9]) expect(ids).not.toContain(id);
   });
 
+  it("asks for no Attest for the employer from mothers who only study or go to school", () => {
+    expect(taskIds({ e1_erwerb: ["studium"] })).toEqual(expect.arrayContaining([3, 20, 38]));
+    expect(taskIds({ e1_erwerb: ["studium"] })).not.toContain(4);
+    // With a job as well there is an employer
+    expect(taskIds({ e1_erwerb: ["studium", "minijob"] })).toContain(4);
+  });
+
   it("shows the steps that depend on the work if it is not known", () => {
     const mother = taskIds({
       kind_geboren: ["ja"],

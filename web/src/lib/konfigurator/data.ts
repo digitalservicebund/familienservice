@@ -215,6 +215,13 @@ export const rules = defineRules({
     relevantFor: "Mütter in Anstellung, Minijob, Ausbildung, Studium oder Beamtenverhältnis",
     condition: mutterschutzErwerb,
   },
+  BESCHAEFTIGUNGSVERBOT: {
+    description:
+      "Mutter ist beschäftigt: Lohn oder Bezüge laufen bei einem Beschäftigungsverbot weiter",
+    relevantFor: "Mütter in Anstellung, Minijob, Ausbildung oder Beamtenverhältnis",
+    // Unlike MUTTERSCHUTZ not for students and pupils: they have no employer
+    condition: is(e1Erwerb, ["angestellt", "minijob", "ausbildung", "beamtet"]),
+  },
   MUTTERSCHUTZ_VERLAENGERT: {
     description: "Mutterschutz gilt und Mehrlinge, Frühgeburt oder Behinderung",
     relevantFor: "Mütter im Mutterschutz bei Mehrlingen, Frühgeburt oder Behinderung des Kindes",
@@ -368,7 +375,7 @@ export const tasks: Task[] = [
     id: 4,
     title: "Bei Beschäftigungsverbot: Attest beim Arbeitgeber vorlegen",
     phase: "schwangerschaft",
-    rule: rules.MUTTERSCHUTZ,
+    rule: rules.BESCHAEFTIGUNGSVERBOT,
     beforeBirth: true,
     where: "Arbeitgeber",
     recommendation: "so schnell wie möglich",
@@ -675,7 +682,7 @@ export const tasks: Task[] = [
     phase: "erstes-jahr",
     rule: rules.MUTTERSCHUTZ,
     where: "Arbeitgeber, Schule oder Hochschule",
-    recommendation: "vor der Rückkehr an den Arbeitsplatz",
+    recommendation: "vor der Rückkehr",
     content: "stillen-dem-arbeitgeber-mitteilen",
   },
   {
