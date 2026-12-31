@@ -46,10 +46,10 @@ describe("Konfigurator data", () => {
     for (const condition of ruleConditions) expect(facts).toContain(condition.fact);
   });
 
-  it("only skips a question depending on the questions before it", () => {
+  it("only skips a question or an answer depending on the questions before it", () => {
     facts.forEach((fact, index) => {
-      if (!fact.askIf) return;
-      for (const condition of conditionsOf(fact.askIf)) {
+      const askIfs = [fact, ...fact.answerOptions].flatMap(({ askIf }) => askIf ?? []);
+      for (const condition of askIfs.flatMap(conditionsOf)) {
         expect(facts.slice(0, index), fact.key).toContain(condition.fact);
       }
     });
@@ -58,7 +58,9 @@ describe("Konfigurator data", () => {
   it("has known matching values for every condition", () => {
     const conditions = [
       ...ruleConditions,
-      ...facts.flatMap((fact) => (fact.askIf ? conditionsOf(fact.askIf) : [])),
+      ...facts
+        .flatMap((fact) => [fact, ...fact.answerOptions])
+        .flatMap(({ askIf }) => (askIf ? conditionsOf(askIf) : [])),
     ];
     for (const condition of conditions) {
       expect(condition.matchingValues, condition.fact.key).not.toHaveLength(0);

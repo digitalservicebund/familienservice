@@ -170,9 +170,20 @@ describe("isAsked", () => {
     expect(isAsked(fact("buergergeld"), { einkommen: ["keine_angabe"] })).toBe(true);
     expect(isAsked(fact("buergergeld"), { einkommen: ["reicht"] })).toBe(false);
 
-    expect(isAsked(fact("besonderheiten"), {})).toBe(true);
-    expect(isAsked(fact("besonderheiten"), { kind_geboren: ["ja"] })).toBe(true);
-    expect(isAsked(fact("besonderheiten"), { kind_geboren: ["nein"] })).toBe(false);
+    expect(isAsked(fact("besonderheiten"), { kind_geboren: ["nein"] })).toBe(true);
+  });
+
+  it("offers Frühgeburt only after the birth, everything else before it too", () => {
+    const offered = (answers: Answers) =>
+      fact("besonderheiten")
+        .answerOptions.filter((option) => isAsked(option, answers))
+        .map(({ value }) => value);
+    const beforeBirth = ["mehrlinge", "behinderung", "chronische_erkrankung", "keine"];
+
+    expect(offered({ kind_geboren: ["nein"] })).toEqual(beforeBirth);
+    expect(offered({ kind_geboren: ["ja"] })).toEqual(
+      expect.arrayContaining([...beforeBirth, "fruehgeburt"]),
+    );
   });
 });
 
@@ -288,20 +299,16 @@ describe("mayNotApply", () => {
 });
 
 describe("Besonderheiten", () => {
-  it("only count once the child is born", () => {
+  it("count before and after the birth", () => {
     const twins = { e1_erwerb: ["angestellt"], besonderheiten: ["mehrlinge"] };
 
     expect(evaluate(rules.MUTTERSCHUTZ_VERLAENGERT.condition, twins)).toBe("met");
     expect(
       evaluate(rules.MUTTERSCHUTZ_VERLAENGERT.condition, { ...twins, kind_geboren: ["ja"] }),
     ).toBe("met");
-    // Not asked before the birth: nothing chosen
     expect(
-      evaluate(rules.MUTTERSCHUTZ_VERLAENGERT.condition, {
-        e1_erwerb: ["angestellt"],
-        kind_geboren: ["nein"],
-      }),
-    ).toBe("unmet");
+      evaluate(rules.MUTTERSCHUTZ_VERLAENGERT.condition, { ...twins, kind_geboren: ["nein"] }),
+    ).toBe("met");
   });
 });
 

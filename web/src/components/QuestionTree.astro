@@ -3,7 +3,7 @@
 // that lead on, follow-up questions. Renders itself for the follow-up questions.
 import QuestionTree from "./QuestionTree.astro";
 import Badge from "./kern/Badge.astro";
-import { factLabel, followUps } from "../lib/konfigurator/overview";
+import { conditionalOptions, factLabel, followUps } from "../lib/konfigurator/overview";
 import type { Fact } from "../lib/konfigurator/types";
 
 interface Props {
@@ -22,6 +22,11 @@ const questions = facts.map((fact) => ({ fact, branches: followUps(fact) }));
           <strong>{factLabel(fact)}</strong>
         </p>
         <p class="kern-body kern-body--small">{fact.question}</p>
+        {conditionalOptions(fact).map(({ label, after }) => (
+          <p class="kern-body kern-body--small">
+            Antwort „{label}“ nur bei „{after}“
+          </p>
+        ))}
       </div>
       {branches.length > 0 && (
         <div class="branches">

@@ -128,6 +128,21 @@ describe("question page", () => {
     expect(navigate).toHaveBeenCalledWith("/konfigurator/e1_versicherung");
   });
 
+  it.each([
+    ["nein", false],
+    ["ja", true],
+  ])("offers Frühgeburt only once the child is born: %s", async (born, offered) => {
+    await show(FactPage, { fact: "besonderheiten" });
+    saveAnswers({ kind_geboren: [born] });
+
+    initFactPage(document, { navigate: vi.fn() });
+
+    const labels = [...document.querySelectorAll("form label")].map((l) => l.textContent?.trim());
+    expect(labels).toContain("Zwillinge oder Mehrlinge");
+    expect(labels).toContain("Behinderung des Kindes");
+    expect(labels.includes("Frühgeburt")).toBe(offered);
+  });
+
   it("asks for at least one answer to a multiple choice question", async () => {
     await show(FactPage, { fact: "besonderheiten" });
     const navigate = vi.fn();
@@ -278,8 +293,8 @@ describe("question page", () => {
   it.each([
     // Nothing decided yet: every question may be asked
     ["kind_geboren", {}, "Frage 1 von 10", 1, 10],
-    // Not born: no question about Besonderheiten
-    ["bezugsdatum", { kind_geboren: ["nein"] }, "Frage 2 von 9", 2, 9],
+    // Not born: every question may be asked too
+    ["bezugsdatum", { kind_geboren: ["nein"] }, "Frage 2 von 10", 2, 10],
     // Single parent: no questions about the other parent
     ["e1_versicherung", { kind_geboren: ["ja"], familie: ["allein"] }, "Frage 5 von 8", 5, 8],
     // The last question

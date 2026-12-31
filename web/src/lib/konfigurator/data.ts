@@ -146,13 +146,12 @@ const besonderheiten = defineFact({
   type: "multiple",
   answerOptions: [
     { value: "mehrlinge", label: "Zwillinge oder Mehrlinge" },
-    { value: "fruehgeburt", label: "Frühgeburt" },
+    // Only known after the birth
+    { value: "fruehgeburt", label: "Frühgeburt", askIf: is(kindGeboren, ["ja"]) },
     { value: "behinderung", label: "Behinderung des Kindes" },
     { value: "chronische_erkrankung", label: "Chronische Erkrankung des Kindes" },
     { value: "keine", label: "Nichts davon" },
   ],
-  // Only known after the birth
-  askIf: is(kindGeboren, ["ja"]),
 });
 
 /** In this order; a question's askIf may only depend on the questions before it */

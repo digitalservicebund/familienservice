@@ -1,5 +1,5 @@
 import { tasks } from "./data";
-import type { Expression, Fact, Task } from "./types";
+import type { AnswerOption, Expression, Fact, Task } from "./types";
 
 /** Fact.key -> chosen values */
 export type Answers = Record<string, string[]>;
@@ -10,9 +10,9 @@ export type Status = "met" | "open" | "unmet";
 /** "Weiß ich nicht" and "Möchte ich nicht sagen": such an answer never rules anything out */
 export const UNKNOWN_VALUES = ["weiss_nicht", "keine_angabe"];
 
-/** Whether the question is asked: its askIf is met or still open. */
-export function isAsked(fact: Fact, answers: Answers): boolean {
-  return !fact.askIf || evaluate(fact.askIf, answers) !== "unmet";
+/** Whether the question is asked, or the answer offered: its askIf is met or still open. */
+export function isAsked({ askIf }: Fact | AnswerOption, answers: Answers): boolean {
+  return !askIf || evaluate(askIf, answers) !== "unmet";
 }
 
 /**

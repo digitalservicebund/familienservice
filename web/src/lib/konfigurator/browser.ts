@@ -16,7 +16,7 @@ import {
   recommendationText,
   today,
 } from "./deadline";
-import { type Answers, mayNotApply, unknownFacts } from "./engine";
+import { type Answers, isAsked, mayNotApply, unknownFacts } from "./engine";
 import { answersFromFragment, shareUrl } from "./share";
 import { clearAnswers, loadAnswers, loadMarks, saveAnswers, saveMark } from "./storage";
 import type { Fact, Task, TaskMark } from "./types";
@@ -170,6 +170,12 @@ export function initFactPage(
   const form = root.querySelector<HTMLFormElement>("form[data-konfigurator-fact]");
   const fact = facts.find((other) => other.key === form?.dataset.konfiguratorFact);
   if (!form || !fact) return;
+
+  // E.g. no "Frühgeburt" before the birth
+  for (const option of fact.answerOptions) {
+    if (isAsked(option, loadAnswers())) continue;
+    form.querySelector(`input[value="${option.value}"]`)?.closest(".kern-form-check")?.remove();
+  }
 
   const inputs =
     fact.type === "date"
