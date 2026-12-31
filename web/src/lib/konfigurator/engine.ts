@@ -70,12 +70,10 @@ export function unknownFacts(task: Task, answers: Answers): Fact[] {
 export function mayNotApply(task: Task, answers: Answers): boolean {
   if (unknownFacts(task, answers).length > 0) return true;
   const { condition, certainIf } = task.rule ?? {};
-  return Boolean(
-    condition &&
-    certainIf &&
-    evaluate(condition, answers) !== "unmet" &&
-    evaluate(certainIf, answers) === "unmet",
-  );
+  if (!condition || !certainIf) return false;
+  const status = evaluate(condition, answers);
+  const certain = evaluate(certainIf, answers);
+  return (status === "met" && certain !== "met") || (status === "open" && certain === "unmet");
 }
 
 /** The child is born and the task was only relevant before: it lies in the past. */

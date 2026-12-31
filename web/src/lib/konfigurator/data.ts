@@ -315,6 +315,14 @@ export const rules = defineRules({
     relevantFor: "Familien mit wenig Einkommen",
     condition: is(einkommen, ["knapp"]),
   },
+  BILDUNG_UND_TEILHABE: {
+    description: "Einkommen knapp oder Bezug von Grundsicherungsgeld",
+    relevantFor:
+      "Familien, die zum Beispiel Grundsicherungsgeld, Kinderzuschlag oder Wohngeld bekommen",
+    // Needs another benefit (§ 28 SGB II, § 6b BKGG). Only asked for Grundsicherungsgeld
+    condition: any(is(einkommen, ["knapp"]), is(buergergeld, ["ja"])),
+    certainIf: is(buergergeld, ["ja"]),
+  },
   BUERGERGELD_BEZUG: {
     description: "Bezieht bereits Bürgergeld",
     relevantFor: "Familien, die Bürgergeld beziehen",
@@ -764,7 +772,7 @@ export const tasks: Task[] = [
     id: 48,
     title: "Bildung und Teilhabe beantragen",
     phase: "kleinkind",
-    rule: rules.EINKOMMEN_GERING,
+    rule: rules.BILDUNG_UND_TEILHABE,
     where: "Kommune / Jobcenter",
     recommendation: "mit dem Kita-Start",
     content: "bildung-und-teilhabe-beantragen",

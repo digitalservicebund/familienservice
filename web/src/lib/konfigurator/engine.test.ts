@@ -234,10 +234,9 @@ describe("unknownFacts", () => {
 });
 
 describe("mayNotApply", () => {
-  const MUTTERSCHAFTSGELD_TASKS = [18, 19, 24];
   /** Per step: hidden, shown as "Trifft vielleicht zu" (maybe) or for sure */
-  const shown = (answers: Answers) =>
-    MUTTERSCHAFTSGELD_TASKS.map((id) => {
+  const shown = (answers: Answers, ids = [18, 19, 24]) =>
+    ids.map((id) => {
       if (!taskIds(answers).includes(id)) return "hidden";
       return mayNotApply(
         tasks.find((task) => task.id === id)!,
@@ -269,6 +268,18 @@ describe("mayNotApply", () => {
       "sure",
       "hidden",
     ]);
+  });
+
+  it("Bildung und Teilhabe for sure only with Grundsicherungsgeld", () => {
+    const [knapp, unknown] = [{ einkommen: ["knapp"] }, { einkommen: ["keine_angabe"] }];
+    const but = (answers: Answers) => shown(answers, [48])[0];
+
+    expect(but({ ...knapp, buergergeld: ["ja"] })).toBe("sure");
+    expect(but({ ...unknown, buergergeld: ["ja"] })).toBe("sure");
+    expect(but({ ...knapp, buergergeld: ["nein"] })).toBe("maybe");
+    expect(but({ ...knapp, buergergeld: ["weiss_nicht"] })).toBe("maybe");
+    expect(but({ ...unknown, buergergeld: ["nein"] })).toBe("maybe");
+    expect(but({ einkommen: ["reicht"] })).toBe("hidden");
   });
 
   it("is only said once the question is answered", () => {
