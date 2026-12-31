@@ -582,27 +582,26 @@ export const tasks: Task[] = [
     phase: "geburt",
     where: "Krankenkasse",
     // § 198 VVG, § 9 SGB V
-    deadline: [
-      {
-        name: "Familienversicherung",
-        text: "bald anmelden",
-        onlyIf: rules.GKV_MOEGLICH.condition,
-        note: {
-          text: "je nach Einkommen",
+    deadline: {
+      intro: "Die Frist hängt davon ab, wie Sie Ihr Kind versichern:",
+      options: [
+        {
+          name: "Familienversicherung",
+          text: "keine feste Frist, bald anmelden",
+          onlyIf: rules.GKV_MOEGLICH.condition,
+        },
+        {
+          name: "Private Versicherung",
+          text: "bis 2 Monate nach der Geburt",
+          onlyIf: rules.PRIVAT_VERSICHERT.condition,
+        },
+        {
+          name: "Freiwillige gesetzliche Versicherung, falls die Familienversicherung wegen Ihres Einkommens nicht möglich ist",
+          text: "bis 3 Monate nach der Geburt",
           onlyIf: rules.FAMILIENVERSICHERUNG_EINKOMMENSABHAENGIG.condition,
         },
-      },
-      {
-        name: "privat",
-        text: "bis 2 Monate nach der Geburt",
-        onlyIf: rules.PRIVAT_VERSICHERT.condition,
-      },
-      {
-        name: "freiwillig gesetzlich",
-        text: "bis 3 Monate nach der Geburt",
-        onlyIf: rules.FAMILIENVERSICHERUNG_EINKOMMENSABHAENGIG.condition,
-      },
-    ],
+      ],
+    },
     recommendation: "vor der Geburt klären, wie Ihr Kind versichert wird",
     recommendationWithoutDeadline: "bald anmelden (Familienversicherung)",
     content: "anmeldung-bei-der-krankenkasse",

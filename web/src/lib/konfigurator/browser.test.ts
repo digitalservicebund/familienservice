@@ -338,6 +338,31 @@ describe("detail page of a step", () => {
     expect(visible("[data-deadline-text]")).toEqual(["bis 12.06.2027"]);
   });
 
+  it("lists several deadlines, or shows the only one", async () => {
+    const deadlines = async (e1: string, e2: string) => {
+      await show(TaskPage, { id: "25" });
+      saveAnswers({
+        kind_geboren: ["ja"],
+        bezugsdatum: ["2026-12-12"],
+        familie: ["paar"],
+        e1_versicherung: [e1],
+        e2_versicherung: [e2],
+      });
+      initTaskPage(document);
+      return [visible("[data-deadline-text]"), visible("[data-deadline-list] li")];
+    };
+
+    expect(await deadlines("gesetzlich", "privat")).toEqual([
+      ["Die Frist hängt davon ab, wie Sie Ihr Kind versichern:"],
+      [
+        "Familienversicherung: keine feste Frist, bald anmelden",
+        "Private Versicherung: bis 12.02.2027",
+      ],
+    ]);
+    expect(await deadlines("privat", "privat")).toEqual([["bis 12.02.2027"], []]);
+    expect(await deadlines("gesetzlich", "gesetzlich")).toEqual([[], []]);
+  });
+
   it("shows the deadline as written without answers", async () => {
     await show(TaskPage, { id: "27" });
 

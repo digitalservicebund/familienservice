@@ -108,8 +108,9 @@ describe("Konfigurator data", () => {
 
     /** Also the part in braces, or each of several deadlines, if they depend on the answers */
     const texts = ({ deadline }: Task) => {
-      if (Array.isArray(deadline)) return deadline.map(({ text }) => text);
-      return [typeof deadline === "object" ? /\{(.+)\}/.exec(deadline.text)?.[1] : deadline];
+      if (typeof deadline !== "object") return [deadline];
+      if ("options" in deadline) return deadline.options.map(({ text }) => text);
+      return [/\{(.+)\}/.exec(deadline.text)?.[1]];
     };
 
     expect(tasks.filter((task) => texts(task).some(computed)).map((task) => task.id)).toEqual([

@@ -4,6 +4,7 @@ import { tasks } from "./data";
 import {
   addOffset,
   dateFromParts,
+  deadlineList,
   deadlineStatus,
   deadlineText,
   formatDate,
@@ -139,32 +140,50 @@ describe("several deadlines: Kind krankenversichern", () => {
     e1_versicherung: [e1],
     ...(e2 && { e2_versicherung: [e2] }),
   });
-  const ALL =
-    "Familienversicherung (je nach Einkommen): bald anmelden; privat: bis 12.02.2027; freiwillig gesetzlich: bis 12.03.2027";
+  const INTRO = "Die Frist hängt davon ab, wie Sie Ihr Kind versichern:";
+  const FAMILY = "Familienversicherung: keine feste Frist, bald anmelden";
+  const PRIVATE = "Private Versicherung: bis 12.02.2027";
+  const VOLUNTARY =
+    "Freiwillige gesetzliche Versicherung, falls die Familienversicherung wegen Ihres Einkommens nicht möglich ist: bis 12.03.2027";
 
   it.each([
-    ["all GKV", answers("verheiratet", "gesetzlich", "gesetzlich"), undefined],
-    ["single parent, GKV", answers("allein", "gesetzlich"), undefined],
-    ["all PKV", answers("verheiratet", "privat", "privat"), "bis 12.02.2027"],
-    ["single parent, PKV", answers("allein", "privat"), "bis 12.02.2027"],
-    [
-      "one each, not married",
-      answers("paar", "gesetzlich", "privat"),
-      "Familienversicherung: bald anmelden; privat: bis 12.02.2027",
-    ],
-    ["one each, married", answers("verheiratet", "privat", "gesetzlich"), ALL],
-    ["not known, married", answers("verheiratet", "weiss_nicht", "weiss_nicht"), ALL],
-    [
-      "not known, single parent",
-      answers("allein", "weiss_nicht"),
-      "Familienversicherung: bald anmelden; privat: bis 12.02.2027",
-    ],
-    ["not answered", born, ALL],
-  ])("shows what is possible: %s", (_, given, text) => {
-    expect(deadlineText(task(25), given)).toBe(text);
+    ["all GKV", answers("verheiratet", "gesetzlich", "gesetzlich")],
+    ["single parent, GKV", answers("allein", "gesetzlich")],
+  ])("has none if only the Familienversicherung is possible: %s", (_, given) => {
+    expect(deadlineText(task(25), given)).toBeUndefined();
+    expect(deadlineList(task(25), given)).toEqual([]);
     expect(recommendationText(task(25), given)).toBe(
-      text ? RECOMMENDATION : "Empfehlung: bald anmelden (Familienversicherung)",
+      "Empfehlung: bald anmelden (Familienversicherung)",
     );
+  });
+
+  it.each([
+    ["all PKV", answers("verheiratet", "privat", "privat")],
+    ["single parent, PKV", answers("allein", "privat")],
+  ])("is a single date if only a private insurance is possible: %s", (_, given) => {
+    expect(deadlineText(task(25), given)).toBe("bis 12.02.2027");
+    expect(deadlineList(task(25), given)).toEqual([]);
+    expect(recommendationText(task(25), given)).toBe(RECOMMENDATION);
+  });
+
+  it.each([
+    ["one each, not married", answers("paar", "gesetzlich", "privat"), [FAMILY, PRIVATE]],
+    ["not known, single parent", answers("allein", "weiss_nicht"), [FAMILY, PRIVATE]],
+    [
+      "one each, married",
+      answers("verheiratet", "privat", "gesetzlich"),
+      [FAMILY, PRIVATE, VOLUNTARY],
+    ],
+    [
+      "not known, married",
+      answers("verheiratet", "weiss_nicht", "weiss_nicht"),
+      [FAMILY, PRIVATE, VOLUNTARY],
+    ],
+    ["not answered", born, [FAMILY, PRIVATE, VOLUNTARY]],
+  ])("lists what is possible: %s", (_, given, list) => {
+    expect(deadlineText(task(25), given)).toBe(INTRO);
+    expect(deadlineList(task(25), given)).toEqual(list);
+    expect(recommendationText(task(25), given)).toBe(RECOMMENDATION);
   });
 
   it("has only expired if no way is left", () => {

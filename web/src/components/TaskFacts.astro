@@ -1,7 +1,7 @@
 ---
 // When and where of a checklist step, on its card and its detail page. Rendered as written; the
 // browser computes the dates (updateCard in lib/konfigurator/browser.ts).
-import { deadlineText } from "../lib/konfigurator/deadline";
+import { deadlineList, deadlineText } from "../lib/konfigurator/deadline";
 import type { Task } from "../lib/konfigurator/types";
 
 interface Props {
@@ -10,6 +10,7 @@ interface Props {
 
 const { task } = Astro.props;
 const deadline = deadlineText(task, {}) ?? "";
+const deadlines = deadlineList(task, {});
 const recommendation = task.recommendation ? `Empfehlung: ${task.recommendation}` : "";
 ---
 
@@ -17,9 +18,17 @@ const recommendation = task.recommendation ? `Empfehlung: ${task.recommendation}
   <div class="task-facts__fact" data-deadline hidden={!deadline}>
     <span class="kern-sr-only">Frist</span>
     <span class="kern-icon kern-icon--calendar-today" aria-hidden="true"></span>
-    <span class="kern-body" data-deadline-text>
-      {deadline}
-    </span>
+    <div class="kern-body">
+      <span data-deadline-text>{deadline}</span>
+      {/* Several ways with their own deadlines, e.g. to insure the child */}
+      {deadlines.length > 0 && (
+        <ul class="kern-list kern-list--bullet" data-deadline-list>
+          {deadlines.map((text) => (
+            <li>{text}</li>
+          ))}
+        </ul>
+      )}
+    </div>
   </div>
   <div class="task-facts__fact" data-recommendation hidden={!recommendation}>
     <span class="kern-icon kern-icon--info" aria-hidden="true"></span>
@@ -67,7 +76,8 @@ const recommendation = task.recommendation ? `Empfehlung: ${task.recommendation}
   .task-facts__fact > .task-facts__icon {
     color: var(--kern-color-layout-text-muted);
   }
-  .task-facts__fact[hidden] {
+  .task-facts__fact[hidden],
+  .task-facts__fact [hidden] {
     display: none;
   }
   .task-facts__icon {

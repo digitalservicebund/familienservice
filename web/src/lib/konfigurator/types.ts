@@ -72,17 +72,21 @@ export type ConditionalDeadline = {
 };
 
 /**
- * One of several ways to do a step, each with its own deadline. Those that are possible with the
- * answers are shown, or may be.
+ * Several ways to do a step, each with its own deadline: those that are possible with the answers
+ * are listed, or may be.
  */
+export type DeadlineOptions = {
+  /** Before the list, says what the deadline depends on */
+  intro: string;
+  options: DeadlineOption[];
+};
+
 export type DeadlineOption = {
-  /** Shown if there is more than one way, e.g. "privat" */
+  /** Shown if there is more than one way, e.g. "Private Versicherung" */
   name: string;
   /** Computed like Task.deadline. Any other text means that there is no fixed deadline. */
   text: string;
   onlyIf: Expression;
-  /** Added to the name, unless its condition is unmet */
-  note?: { text: string; onlyIf: Expression };
 };
 
 export type Task = {
@@ -101,7 +105,7 @@ export type Task = {
    * A date relative to the ET or the birth, e.g. "bis 1 Woche nach der Geburt", is computed (see
    * ./deadline.ts), any other text is shown as it is.
    */
-  deadline?: string | ConditionalDeadline | DeadlineOption[];
+  deadline?: string | ConditionalDeadline | DeadlineOptions;
   /** Computed like the deadline, but it never expires */
   recommendation?: string;
   /** Instead of the recommendation if there is no deadline with these answers */

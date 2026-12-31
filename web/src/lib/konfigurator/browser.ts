@@ -9,6 +9,7 @@
 import { type Checklist, createChecklist, dispatchChecklistCreated } from "./checklist";
 import {
   dateFromParts,
+  deadlineList,
   deadlineStatus,
   deadlineText,
   formatDate,
@@ -259,6 +260,16 @@ function updateCard(card: HTMLElement, answers: Answers, on: string, mark?: Task
   if (deadline && deadlineTextElement) {
     deadline.hidden = !text;
     deadlineTextElement.textContent = text ?? "";
+  }
+  const list = card.querySelector<HTMLElement>("[data-deadline-list]");
+  if (list) {
+    const items = deadlineList(task, answers).map((item) => {
+      const element = list.ownerDocument.createElement("li");
+      element.textContent = item;
+      return element;
+    });
+    list.replaceChildren(...items);
+    list.hidden = items.length === 0;
   }
 
   const status = mark ? undefined : deadlineStatus(task, answers, on);

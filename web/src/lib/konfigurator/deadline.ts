@@ -14,10 +14,10 @@
  * no date. Dates are YYYY-MM-DD, as stored.
  *
  * A deadline can depend on the answers, and there can be several, see ConditionalDeadline and
- * DeadlineOption in ./types.ts.
+ * DeadlineOptions in ./types.ts.
  */
 import { type Answers, evaluate } from "./engine";
-import type { DeadlineOption, Offset, Task } from "./types";
+import type { DeadlineOption, DeadlineOptions, Offset, Task } from "./types";
 
 /** "Frist läuft bald ab": this many days before a deadline */
 export const SOON_DAYS = 28;
@@ -159,32 +159,31 @@ function possibleOptions(options: DeadlineOption[], answers: Answers): DeadlineO
   return options.filter(({ onlyIf }) => evaluate(onlyIf, answers) !== "unmet");
 }
 
-/**
- * E.g. "Familienversicherung: bald anmelden; privat: bis 12.02.2027", or just "bis 12.02.2027" if
- * there is only one way. Nothing if none of them has a fixed deadline.
- */
-function optionsText(options: DeadlineOption[], answers: Answers): string | undefined {
+/** With several ways to do a step: each with its deadline, e.g. "Private Versicherung: bis …" */
+export function deadlineList({ deadline }: Task, answers: Answers): string[] {
+  if (typeof deadline !== "object" || !("options" in deadline)) return [];
+  const possible = possibleOptions(deadline.options, answers);
+  if (possible.length < 2) return [];
+  return possible.map(({ name, text }) => `${name}: ${dates(text, answers) ?? text}`);
+}
+
+/** The text above the list, or the deadline of the only way. Nothing if that one has none. */
+function optionsText({ intro, options }: DeadlineOptions, answers: Answers): string | undefined {
   const possible = possibleOptions(options, answers);
-  if (!possible.some(({ text }) => parseSpan(text))) return undefined;
-  const withDates = (text: string) => dates(text, answers) ?? text;
-  if (possible.length === 1) return withDates(possible[0].text);
-  return possible
-    .map(({ name, text, note }) => {
-      const noted = note && evaluate(note.onlyIf, answers) !== "unmet" ? ` (${note.text})` : "";
-      return `${name}${noted}: ${withDates(text)}`;
-    })
-    .join("; ");
+  if (possible.length > 1) return intro;
+  const [only] = possible;
+  return only && parseSpan(only.text) && (dates(only.text, answers) ?? only.text);
 }
 
 /**
  * The card's date field: the deadline as dates, or as written. Without answers it is what the server
- * renders.
+ * renders. See also deadlineList.
  */
 export function deadlineText({ deadline }: Task, answers: Answers): string | undefined {
   if (deadline === undefined || typeof deadline === "string") {
     return deadline && (dates(deadline, answers) ?? deadline);
   }
-  if (Array.isArray(deadline)) return optionsText(deadline, answers);
+  if ("options" in deadline) return optionsText(deadline, answers);
   const { text, onlyIf, forWhom } = deadline;
   const status = evaluate(onlyIf, answers);
   if (status === "unmet") return undefined;
@@ -199,8 +198,8 @@ export function deadlineText({ deadline }: Task, answers: Answers): string | und
 function deadlineEnds({ deadline }: Task, answers: Answers): { texts: string[]; final: boolean } {
   if (deadline === undefined) return { texts: [], final: false };
   if (typeof deadline === "string") return { texts: [deadline], final: true };
-  if (Array.isArray(deadline)) {
-    const possible = possibleOptions(deadline, answers).map(({ text }) => text);
+  if ("options" in deadline) {
+    const possible = possibleOptions(deadline.options, answers).map(({ text }) => text);
     const texts = possible.filter((text) => parseSpan(text));
     // A way without a fixed deadline stays possible
     return { texts, final: texts.length === possible.length };
